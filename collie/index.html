@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Колі Тайкун</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Meadow idle game. Layout: money header, tappable collie scene, business list, fixed tab bar. */
+:root {
+  --bg: #eaf4e2;
+  --card: #ffffff;
+  --card-2: #f4f9ef;
+  --ink: #1d2a1c;
+  --dim: #5f6f5c;
+  --line: rgba(29, 42, 28, 0.12);
+  --sky-top: #a9dcff;
+  --sky-bot: #e4f5ff;
+  --grass: #79c24f;
+  --grass-d: #4f9a33;
+  --accent: #ffb400;
+  --accent-ink: #3a2700;
+  --good: #2e9b4f;
+  --bar: #e3eedb;
+  --collie: #171717;
+  --shadow: 0 2px 10px rgba(40, 70, 30, 0.10);
+  --round: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1910; --card: #17261a; --card-2: #1c2e20; --ink: #e8f3e4; --dim: #9fb39a; --line: rgba(255, 255, 255, 0.1);
+    --sky-top: #0b1838; --sky-bot: #1e3560; --grass: #2f6e2a; --grass-d: #22521f; --accent: #ffc233; --accent-ink: #2e2000;
+    --good: #5fd383; --bar: #23382a; --collie: #050505; --shadow: 0 2px 12px rgba(0, 0, 0, 0.4); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1910; --card: #17261a; --card-2: #1c2e20; --ink: #e8f3e4; --dim: #9fb39a; --line: rgba(255, 255, 255, 0.1);
+  --sky-top: #0b1838; --sky-bot: #1e3560; --grass: #2f6e2a; --grass-d: #22521f; --accent: #ffc233; --accent-ink: #2e2000;
+  --good: #5fd383; --bar: #23382a; --collie: #050505; --shadow: 0 2px 12px rgba(0, 0, 0, 0.4); color-scheme: dark;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { min-height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font-family: var(--round); font-size: 15px;
+  user-select: none; -webkit-user-select: none;
+}
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+#app {
+  max-width: 560px; margin: 0 auto;
+  padding-block: 10px calc(86px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 12px;
+}
+
+/* ---------- Header ---------- */
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.brand { font-weight: 900; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.money { font-weight: 900; font-size: clamp(28px, 8vw, 38px); line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.rate { font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.rate b { color: var(--good); }
+.medal-chip { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 999px; background: var(--card); box-shadow: var(--shadow); font-weight: 800; font-size: 13px; white-space: nowrap; }
+
+/* ---------- Scene ---------- */
+.scene {
+  position: relative; height: 210px; border-radius: 22px; overflow: hidden; cursor: pointer; touch-action: manipulation;
+  background: linear-gradient(var(--sky-top), var(--sky-bot) 62%, transparent 62%);
+  box-shadow: var(--shadow);
+}
+.scene::before, .scene::after { content: ""; position: absolute; border-radius: 50%; }
+.scene::before { left: -20%; right: 30%; bottom: -60px; height: 150px; background: var(--grass-d); }
+.scene::after { left: 20%; right: -25%; bottom: -70px; height: 150px; background: var(--grass); }
+.sun { position: absolute; top: 16px; right: 22px; width: 38px; height: 38px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 30px var(--accent); opacity: 0.9; }
+.dog { position: absolute; left: 50%; bottom: 14px; width: 132px; height: 132px; transform: translateX(-50%); z-index: 3; transition: transform 0.08s; pointer-events: none; }
+.dog.squish { transform: translateX(-50%) scale(1.08, 0.92); }
+.dog .tongue { transition: transform 0.15s; transform-origin: 60px 84px; transform: scaleY(0.4); }
+.dog.squish .tongue { transform: scaleY(1); }
+.tap-hint { position: absolute; left: 12px; top: 12px; z-index: 4; font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.85); color: #1d2a1c; }
+.tap-val { position: absolute; right: 12px; bottom: 12px; z-index: 4; font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.35); color: #fff; font-variant-numeric: tabular-nums; }
+.sheep { position: absolute; z-index: 2; font-size: 26px; pointer-events: none; animation: run 1.6s linear forwards; }
+@keyframes run { from { transform: translateX(0) translateY(0); } 25% { transform: translateX(25vw) translateY(-6px); } 50% { transform: translateX(50vw) translateY(0); } 75% { transform: translateX(75vw) translateY(-6px); } to { transform: translateX(105vw) translateY(0); } }
+.float { position: absolute; z-index: 5; font-weight: 900; font-size: 18px; color: #fff; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); pointer-events: none; animation: floatUp 0.9s ease-out forwards; font-variant-numeric: tabular-nums; }
+@keyframes floatUp { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -60px); } }
+.bark { position: absolute; z-index: 5; left: calc(50% + 50px); bottom: 130px; padding: 4px 10px; border-radius: 12px; background: #fff; color: #1d2a1c; font-weight: 900; font-size: 14px; animation: floatUp 0.9s ease-out forwards; pointer-events: none; }
+
+/* ---------- Controls ---------- */
+.row-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.row-head h2 { margin: 0; font-size: 18px; font-weight: 900; }
+.seg { display: inline-flex; background: var(--card); border-radius: 12px; padding: 3px; box-shadow: var(--shadow); }
+.seg button { border: none; background: transparent; padding: 6px 10px; border-radius: 9px; font-weight: 800; font-size: 13px; color: var(--dim); }
+.seg button.on { background: var(--accent); color: var(--accent-ink); }
+
+/* ---------- Business cards ---------- */
+.list { display: flex; flex-direction: column; gap: 10px; }
+.biz { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding: 12px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); align-items: center; }
+.biz.locked { opacity: 0.62; }
+.icon-btn {
+  position: relative; width: 64px; height: 64px; border-radius: 50%; border: none; background: var(--card-2);
+  font-size: 32px; display: grid; place-items: center; box-shadow: inset 0 0 0 3px var(--line);
+}
+.icon-btn.ready { box-shadow: inset 0 0 0 3px var(--accent); animation: bob 1.2s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-3px); } }
+.icon-btn .lvl { position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); padding: 1px 7px; border-radius: 999px; background: var(--ink); color: var(--card); font-size: 11px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.biz-main { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.biz-name { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.biz-name b { font-size: 15px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.biz-name small { color: var(--dim); font-size: 11px; white-space: nowrap; }
+.bar { position: relative; height: 26px; border-radius: 9px; background: var(--bar); overflow: hidden; cursor: pointer; }
+.bar .fill { position: absolute; inset: 0; background: linear-gradient(90deg, var(--grass), var(--grass-d)); transform-origin: left; transform: scaleX(0); }
+.bar .fill.fast { transform: scaleX(1); background: repeating-linear-gradient(-45deg, var(--grass), var(--grass) 8px, var(--grass-d) 8px, var(--grass-d) 16px); background-size: 200% 100%; animation: stripes 0.6s linear infinite; }
+@keyframes stripes { to { background-position: -22.6px 0; } }
+.bar span { position: relative; z-index: 1; display: flex; height: 100%; align-items: center; justify-content: center; font-weight: 900; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink); }
+.biz-bottom { display: flex; gap: 8px; align-items: stretch; }
+.timer { flex: 0 0 64px; display: flex; align-items: center; justify-content: center; border-radius: 9px; background: var(--card-2); font-size: 12px; font-weight: 800; color: var(--dim); font-variant-numeric: tabular-nums; }
+.buy {
+  flex: 1; min-width: 0; border: none; border-radius: 10px; padding: 7px 10px; background: var(--accent); color: var(--accent-ink);
+  display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 900; font-size: 13px; font-variant-numeric: tabular-nums;
+}
+.buy:disabled { background: var(--bar); color: var(--dim); cursor: default; }
+.buy:not(:disabled):active, .act:not(:disabled):active { transform: scale(0.97); }
+.ms { height: 4px; border-radius: 2px; background: var(--bar); overflow: hidden; }
+.ms i { display: block; height: 100%; background: var(--accent); }
+.ms-label { font-size: 10.5px; color: var(--dim); margin-top: -2px; }
+
+/* ---------- Managers / upgrades ---------- */
+.item { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: center; padding: 12px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); }
+.item .pic { width: 52px; height: 52px; border-radius: 50%; background: var(--card-2); display: grid; place-items: center; font-size: 26px; overflow: hidden; }
+.item .pic svg { width: 46px; height: 46px; }
+.item h3 { margin: 0 0 2px; font-size: 15px; font-weight: 900; }
+.item p { margin: 0; font-size: 12.5px; color: var(--dim); line-height: 1.35; }
+.act { border: none; border-radius: 12px; padding: 10px 12px; background: var(--accent); color: var(--accent-ink); font-weight: 900; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.act:disabled { background: var(--bar); color: var(--dim); cursor: default; }
+.done-tag { font-weight: 900; font-size: 13px; color: var(--good); white-space: nowrap; }
+.empty { text-align: center; color: var(--dim); padding: 24px 12px; font-size: 14px; line-height: 1.5; }
+
+/* ---------- Glory ---------- */
+.glory { padding: 18px; border-radius: 20px; background: var(--card); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px; }
+.glory .big { font-size: 44px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.glory p { margin: 0; color: var(--dim); line-height: 1.5; font-size: 14px; }
+.glory p b { color: var(--ink); }
+.stats { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 13px; }
+.stats dt { color: var(--dim); }
+.stats dd { margin: 0; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+.act.wide { width: 100%; padding: 14px; font-size: 15px; }
+.link-btn { border: none; background: none; color: var(--dim); text-decoration: underline; font-size: 13px; padding: 6px; align-self: center; }
+
+/* ---------- Tabs ---------- */
+.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--card); border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px));
+}
+.tabs-in { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); }
+.tabs button { position: relative; border: none; background: none; padding: 9px 2px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 800; color: var(--dim); }
+.tabs button .e { font-size: 22px; line-height: 1; filter: grayscale(0.6); opacity: 0.7; }
+.tabs button.on { color: var(--ink); }
+.tabs button.on .e { filter: none; opacity: 1; }
+.tabs .dot { position: absolute; top: 6px; left: calc(50% + 10px); width: 9px; height: 9px; border-radius: 50%; background: #ff4d4d; box-shadow: 0 0 0 2px var(--card); }
+
+/* ---------- Modal ---------- */
+#modal { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(10, 20, 10, 0.55); padding-block: 16px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.m-card { width: 100%; max-width: 380px; background: var(--card); border-radius: 22px; padding: 22px; text-align: center; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3); animation: pop 0.22s ease; }
+.m-card .m-emoji { font-size: 48px; line-height: 1; }
+.m-card h2 { margin: 0; font-size: 22px; font-weight: 900; }
+.m-card p { margin: 0; color: var(--dim); line-height: 1.5; }
+.m-card p b { color: var(--ink); }
+.m-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 4px; }
+.btn-ghost { border: none; border-radius: 12px; padding: 10px 14px; background: var(--bar); color: var(--ink); font-weight: 800; font-size: 13px; }
+@keyframes pop { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.toast { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 40; padding: 10px 16px; border-radius: 14px; background: var(--ink); color: var(--card); font-weight: 800; font-size: 14px; box-shadow: var(--shadow); animation: pop 0.2s ease; max-width: calc(100% - 32px); text-align: center; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div>
+      <div class="brand">🐾 Колі Тайкун</div>
+      <div class="money" id="money">₴0</div>
+      <div class="rate" id="rate">+₴0/с</div>
+    </div>
+    <button class="medal-chip" id="medalChip" title="Медалі чемпіонів">🏅 <span id="medalCount">0</span></button>
+  </header>
+
+  <section class="scene" id="scene" aria-label="Торкніться собаки, щоб зігнати овець">
+    <div class="sun"></div>
+    <div class="tap-hint" id="tapHint">Тапай, щоб гнати овець!</div>
+    <svg class="dog" id="dog" viewBox="0 0 120 120" aria-hidden="true">
+      <ellipse cx="60" cy="112" rx="38" ry="18" fill="#fff"/>
+      <path d="M20 46 L26 6 Q40 14 50 32 Z" fill="var(--collie)"/>
+      <path d="M100 46 L94 6 Q80 14 70 32 Z" fill="var(--collie)"/>
+      <path d="M28 36 L30 16 Q38 22 44 32 Z" fill="#c98b8b"/>
+      <path d="M92 36 L90 16 Q82 22 76 32 Z" fill="#c98b8b"/>
+      <ellipse cx="60" cy="60" rx="40" ry="36" fill="var(--collie)"/>
+      <path d="M55 24 Q60 20 65 24 L73 70 Q60 82 47 70 Z" fill="#fff"/>
+      <ellipse cx="60" cy="80" rx="24" ry="17" fill="#fff"/>
+      <circle cx="43" cy="55" r="5.5" fill="#5a3418"/>
+      <circle cx="77" cy="55" r="5.5" fill="#5a3418"/>
+      <circle cx="44.6" cy="53.4" r="1.8" fill="#fff"/>
+      <circle cx="78.6" cy="53.4" r="1.8" fill="#fff"/>
+      <path class="tongue" d="M55 83 Q60 98 65 83 Z" fill="#ff7b8a"/>
+      <ellipse cx="60" cy="72" rx="7.5" ry="5.2" fill="#111"/>
+      <path d="M60 77 Q55 84 49 80 M60 77 Q65 84 71 80" stroke="#111" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </svg>
+    <div class="tap-val" id="tapVal">+₴1 за тап</div>
+  </section>
+
+  <div class="row-head" id="listHead">
+    <h2 id="tabTitle">Бізнеси</h2>
+    <div class="seg" id="buySeg"></div>
+  </div>
+  <main class="list" id="list"></main>
+</div>
+
+<nav class="tabs" aria-label="Розділи"><div class="tabs-in" id="tabs"></div></nav>
+<div id="modal" hidden></div>
+
+<script>
+(() => {
+  // ---------- Data ----------
+  const BIZ = [
+    { name: 'Пасовище', e: '🐑', cost: 4, coef: 1.07, time: 0.6, rev: 1 },
+    { name: 'Стрижка вовни', e: '✂️', cost: 60, coef: 1.15, time: 3, rev: 60 },
+    { name: 'Прядильня', e: '🧶', cost: 720, coef: 1.14, time: 6, rev: 540 },
+    { name: 'Сироварня', e: '🧀', cost: 8640, coef: 1.13, time: 12, rev: 4320 },
+    { name: 'Школа дресирування', e: '🎓', cost: 103680, coef: 1.12, time: 24, rev: 51840 },
+    { name: 'Аджиліті-арена', e: '🏅', cost: 1.244e6, coef: 1.11, time: 96, rev: 622080 },
+    { name: 'Фрісбі-ліга', e: '🥏', cost: 1.493e7, coef: 1.10, time: 384, rev: 7.465e6 },
+    { name: 'Розплідник чемпіонів', e: '🏆', cost: 1.792e8, coef: 1.09, time: 1536, rev: 8.958e7 },
+    { name: 'Кіностудія «Колі»', e: '🎬', cost: 2.15e9, coef: 1.08, time: 6144, rev: 1.075e9 },
+    { name: 'Колі Глобал', e: '🌍', cost: 2.58e10, coef: 1.07, time: 36864, rev: 2.98e10 }
+  ];
+  const MANAGERS = [
+    { name: 'Бім', cost: 1e3, note: 'Ніколи не губить жодної вівці' },
+    { name: 'Тінь', cost: 1.5e4, note: 'Стриже швидше, ніж ти встигаєш моргнути' },
+    { name: 'Ріо', cost: 1e5, note: 'Знає кожен вузлик на пряжі' },
+    { name: 'Луна', cost: 5e5, note: 'Нюхом відчуває ідеальну витримку сиру' },
+    { name: 'Джек', cost: 1.2e6, note: 'Вчить цуценят команді «лежати» за день' },
+    { name: 'Мія', cost: 1e7, note: 'Чемпіонка з аджиліті трьох сезонів' },
+    { name: 'Фред', cost: 1.11e8, note: 'Ловить фрісбі в польоті з будь-якої відстані' },
+    { name: 'Ейс', cost: 5.55e8, note: 'Чує талант у цуценяти з першого «гав»' },
+    { name: 'Зірка', cost: 1e10, note: 'Зіграла головну роль у дванадцяти фільмах' },
+    { name: 'Барон', cost: 1e11, note: 'Тримає лапу на пульсі світових ринків' }
+  ];
+  const MILESTONES = [25, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000];
+  const UPG_NAMES = ['Нові свистки', 'М’які щітки', 'Золоті веретена', 'Альпійська закваска', 'Клікер-тренажери', 'Нові бар’єри', 'Легкі фрісбі', 'Родовід із медалями', 'Кінокамери 8K', 'Глобальна логістика'];
+  // Upgrade ladder: each one triples one business's profit; every 11th triples all.
+  const UPGRADES = Array.from({ length: 44 }, (_, n) => {
+    const target = n % 11; // 10 = all
+    return { cost: 2.5e5 * Math.pow(3.4, n), target: target === 10 ? -1 : target, mult: 3, tier: Math.floor(n / 11) + 1 };
+  });
+  const TAP_UPG = Array.from({ length: 16 }, (_, k) => ({ cost: 50 * Math.pow(9, k) }));
+  const DOG_COLORS = ['#171717', '#6b3b1f', '#3d4a5c', '#171717', '#8a5a2b', '#171717', '#4a4a4a', '#6b3b1f', '#171717', '#2f2f40'];
+
+  // ---------- Helpers ----------
+  const $ = id => document.getElementById(id);
+  const UNITS = ['', ' тис', ' млн', ' млрд', ' трлн', ' квдрлн', ' квінтлн', ' секстлн', ' септлн', ' октлн', ' нонлн', ' децлн'];
+  function num(n) {
+    if (!isFinite(n)) return '∞';
+    if (n < 1000) return n < 10 && n % 1 ? n.toFixed(1).replace('.', ',') : Math.floor(n).toLocaleString('uk-UA');
+    let k = Math.floor(Math.log10(n) / 3);
+    if (k >= UNITS.length) return n.toExponential(2).replace('.', ',');
+    const v = n / Math.pow(1000, k);
+    return (v >= 100 ? v.toFixed(1) : v.toFixed(2)).replace('.', ',') + UNITS[k];
+  }
+  const money = n => '₴' + num(n);
+  function dur(s) {
+    if (s < 1) return s.toFixed(1).replace('.', ',') + ' с';
+    s = Math.ceil(s);
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    if (h) return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+    if (m) return `${m}:${String(sec).padStart(2, '0')}`;
+    return sec + ' с';
+  }
+  function h(tag, attrs, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'html') el.innerHTML = v;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v);
+    }
+    for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(c));
+    return el;
+  }
+  const SAVE = 'collie-tycoon-v1';
+  const store = {
+    load() { try { return JSON.parse(localStorage.getItem(SAVE)); } catch (e) { return null; } },
+    save(v) { try { localStorage.setItem(SAVE, JSON.stringify(v)); } catch (e) {} }
+  };
+
+  // ---------- State ----------
+  const fresh = (keep = {}) => ({
+    money: 0, run: 0, total: keep.total || 0, medals: keep.medals || 0, medalsEarned: keep.medalsEarned || 0,
+    biz: BIZ.map((_, i) => ({ lvl: i === 0 ? 1 : 0, prog: 0, running: false, mgr: false })),
+    upg: [], tap: 0, taps: keep.taps || 0, resets: keep.resets || 0, started: Date.now(), saved: Date.now()
+  });
+  let S = store.load() || fresh();
+  let tab = 'biz', buyN = 1;
+
+  // ---------- Economy ----------
+  const medalBonus = () => 1 + 0.02 * S.medals;
+  const milestonesHit = i => MILESTONES.filter(m => S.biz[i].lvl >= m).length;
+  const speed = i => Math.pow(2, milestonesHit(i));
+  const cycleTime = i => BIZ[i].time / speed(i);
+  function profitMult(i) {
+    let m = medalBonus();
+    for (const u of S.upg) { const U = UPGRADES[u]; if (U.target === i || U.target === -1) m *= U.mult; }
+    return m;
+  }
+  const revenue = i => BIZ[i].rev * S.biz[i].lvl * profitMult(i);
+  const perSec = () => S.biz.reduce((s, b, i) => s + (b.lvl && b.mgr ? revenue(i) / cycleTime(i) : 0), 0);
+  const tapValue = () => Math.pow(2, S.tap) * medalBonus() + perSec() * 0.04;
+  function costFor(i, n) {
+    const B = BIZ[i], L = S.biz[i].lvl;
+    return B.cost * Math.pow(B.coef, L) * (Math.pow(B.coef, n) - 1) / (B.coef - 1);
+  }
+  function maxAfford(i) {
+    const B = BIZ[i], L = S.biz[i].lvl;
+    const n = Math.floor(Math.log(S.money * (B.coef - 1) / (B.cost * Math.pow(B.coef, L)) + 1) / Math.log(B.coef));
+    return Math.max(0, n);
+  }
+  function buyCount(i) {
+    if (buyN === 'max') return Math.max(1, maxAfford(i));
+    return buyN;
+  }
+  const potentialMedals = () => Math.floor(10 * Math.sqrt(S.total / 1e9));
+  const claimable = () => Math.max(0, potentialMedals() - S.medalsEarned);
+
+  function earn(v) { S.money += v; S.run += v; S.total += v; }
+
+  function tick(dt) {
+    let got = 0;
+    S.biz.forEach((b, i) => {
+      if (!b.lvl || !(b.running || b.mgr)) return;
+      b.prog += dt / cycleTime(i);
+      if (b.prog >= 1) {
+        const cycles = b.mgr ? Math.floor(b.prog) : 1;
+        const v = revenue(i) * cycles;
+        earn(v); got += v;
+        if (b.mgr) b.prog -= cycles; else { b.prog = 0; b.running = false; }
+      }
+    });
+    return got;
+  }
+
+  // ---------- Actions ----------
+  function startBiz(i) {
+    const b = S.biz[i];
+    if (!b.lvl || b.running || b.mgr) return;
+    b.running = true; b.prog = 0;
+  }
+  function buyBiz(i) {
+    const n = buyCount(i), c = costFor(i, n);
+    if (S.money < c) return;
+    const before = milestonesHit(i), wasZero = !S.biz[i].lvl;
+    S.money -= c; S.biz[i].lvl += n;
+    if (wasZero) toast(`${BIZ[i].e} ${BIZ[i].name} відкрито! Тапни по іконці, щоб заробити.`);
+    else if (milestonesHit(i) > before) toast(`${BIZ[i].e} ${BIZ[i].name}: швидкість ×2!`);
+    renderList(); save();
+  }
+  function hire(i) {
+    if (S.biz[i].mgr || S.money < MANAGERS[i].cost) return;
+    S.money -= MANAGERS[i].cost; S.biz[i].mgr = true;
+    toast(`${MANAGERS[i].name} тепер керує: ${BIZ[i].name}`);
+    renderList(); save();
+  }
+  function buyUpg(u) {
+    if (S.upg.includes(u) || S.money < UPGRADES[u].cost) return;
+    S.money -= UPGRADES[u].cost; S.upg.push(u); renderList(); save();
+  }
+  function buyTap() {
+    const t = TAP_UPG[S.tap]; if (!t || S.money < t.cost) return;
+    S.money -= t.cost; S.tap++; renderList(); save();
+  }
+  function retire() {
+    const add = claimable(); if (!add) return;
+    const keep = { total: S.total, medals: S.medals + add, medalsEarned: S.medalsEarned + add, taps: S.taps, resets: S.resets + 1 };
+    S = fresh(keep); tab = 'biz';
+    renderTabs(); renderList(); save();
+    modal({ emoji: '🏅', title: `+${add} ${plural(add, 'медаль', 'медалі', 'медалей')}!`, text: `Нова імперія стартує з бонусом <b>+${num(S.medals * 2)}%</b> до всіх прибутків.` });
+  }
+
+  // ---------- Tap ----------
+  const scene = $('scene'), dog = $('dog');
+  scene.addEventListener('pointerdown', e => {
+    const v = tapValue(); earn(v); S.taps++;
+    const r = scene.getBoundingClientRect();
+    scene.append(h('div', { class: 'float', style: `left:${e.clientX - r.left}px;top:${e.clientY - r.top - 20}px` }, '+' + money(v)));
+    dog.classList.add('squish'); setTimeout(() => dog.classList.remove('squish'), 90);
+    if (Math.random() < 0.35) {
+      const sh = h('div', { class: 'sheep', style: `left:-30px;bottom:${8 + Math.random() * 40}px;animation-duration:${1.2 + Math.random() * 0.8}s` }, '🐑');
+      scene.append(sh); setTimeout(() => sh.remove(), 2100);
+    }
+    if (S.taps % 25 === 0) { const b = h('div', { class: 'bark' }, 'Гав!'); scene.append(b); setTimeout(() => b.remove(), 900); }
+    const f = scene.querySelectorAll('.float'); if (f.length > 12) f[0].remove();
+    setTimeout(() => { const x = scene.querySelector('.float'); x && x.remove(); }, 900);
+    $('tapHint').hidden = S.taps > 30;
+  });
+
+  // ---------- UI: tabs ----------
+  const TABS = [
+    { id: 'biz', e: '🏡', label: 'Бізнеси', title: 'Бізнеси' },
+    { id: 'mgr', e: '🐕', label: 'Менеджери', title: 'Менеджери' },
+    { id: 'upg', e: '⬆️', label: 'Покращення', title: 'Покращення' },
+    { id: 'glory', e: '🏅', label: 'Слава', title: 'Слава чемпіонів' }
+  ];
+  const tabBtns = {};
+  function renderTabs() {
+    const wrap = $('tabs'); wrap.innerHTML = '';
+    for (const t of TABS) {
+      const b = h('button', { class: t.id === tab ? 'on' : '', onclick: () => { tab = t.id; renderTabs(); renderList(); window.scrollTo({ top: 0, behavior: 'smooth' }); } },
+        h('span', { class: 'e' }, t.e), t.label, h('span', { class: 'dot', hidden: true }));
+      tabBtns[t.id] = b; wrap.append(b);
+    }
+    $('tabTitle').textContent = TABS.find(t => t.id === tab).title;
+    $('buySeg').hidden = tab !== 'biz';
+  }
+  function renderSeg() {
+    const seg = $('buySeg'); seg.innerHTML = '';
+    for (const n of [1, 10, 100, 'max']) seg.append(h('button', { class: buyN === n ? 'on' : '', onclick: () => { buyN = n; renderSeg(); refresh(true); } }, n === 'max' ? 'МАКС' : '×' + n));
+  }
+
+  // ---------- UI: lists ----------
+  let refs = [];
+  const list = $('list');
+  function renderList() {
+    list.innerHTML = ''; refs = [];
+    if (tab === 'biz') renderBiz();
+    if (tab === 'mgr') renderMgr();
+    if (tab === 'upg') renderUpg();
+    if (tab === 'glory') renderGlory();
+    refresh(true);
+  }
+  function collieSvg(color) {
+    return `<svg viewBox="0 0 120 120"><path d="M20 46 L26 6 Q40 14 50 32 Z" fill="${color}"/><path d="M100 46 L94 6 Q80 14 70 32 Z" fill="${color}"/><ellipse cx="60" cy="60" rx="40" ry="36" fill="${color}"/><path d="M55 24 Q60 20 65 24 L73 70 Q60 82 47 70 Z" fill="#fff"/><ellipse cx="60" cy="80" rx="24" ry="17" fill="#fff"/><circle cx="43" cy="55" r="5.5" fill="#5a3418"/><circle cx="77" cy="55" r="5.5" fill="#5a3418"/><ellipse cx="60" cy="72" rx="7.5" ry="5.2" fill="#111"/></svg>`;
+  }
+  function renderBiz() {
+    BIZ.forEach((B, i) => {
+      const b = S.biz[i];
+      const icon = h('button', { class: 'icon-btn', onclick: () => { startBiz(i); refresh(); }, 'aria-label': `Запустити: ${B.name}` }, B.e, h('span', { class: 'lvl' }));
+      const fill = h('div', { class: 'fill' }), barTxt = h('span');
+      const bar = h('div', { class: 'bar', onclick: () => { startBiz(i); refresh(); } }, fill, barTxt);
+      const timer = h('div', { class: 'timer' });
+      const buyLbl = h('span'), buyCost = h('span');
+      const buy = h('button', { class: 'buy', onclick: () => buyBiz(i) }, buyLbl, buyCost);
+      const msFill = h('i'), msLabel = h('div', { class: 'ms-label' });
+      const card = h('div', { class: 'biz' }, icon, h('div', { class: 'biz-main' },
+        h('div', { class: 'biz-name' }, h('b', null, B.name), h('small', { class: 'mgr-note' })),
+        bar, h('div', { class: 'biz-bottom' }, timer, buy),
+        h('div', { class: 'ms' }, msFill), msLabel));
+      list.append(card);
+      refs.push({ i, card, icon, fill, barTxt, timer, buy, buyLbl, buyCost, msFill, msLabel, note: card.querySelector('.mgr-note') });
+    });
+  }
+  function renderMgr() {
+    let shown = 0;
+    MANAGERS.forEach((M, i) => {
+      const owned = S.biz[i].mgr;
+      if (!owned && !S.biz[i].lvl && i > 0 && !S.biz[i - 1].lvl) return;
+      shown++;
+      const btn = owned ? h('span', { class: 'done-tag' }, 'Працює ✓') : h('button', { class: 'act', onclick: () => hire(i) }, money(M.cost));
+      list.append(h('div', { class: 'item' }, h('div', { class: 'pic', html: collieSvg(DOG_COLORS[i]) }),
+        h('div', null, h('h3', null, `${M.name} · ${BIZ[i].e} ${BIZ[i].name}`), h('p', null, owned ? M.note : `${M.note}. Сам запускає цикл, навіть коли тебе немає.`)), btn));
+      if (!owned) refs.push({ kind: 'cost', btn, cost: M.cost });
+    });
+    if (!shown) list.append(h('div', { class: 'empty' }, 'Відкрий більше бізнесів, щоб найняти менеджерів.'));
+  }
+  function renderUpg() {
+    const items = [];
+    if (TAP_UPG[S.tap]) items.push({ cost: TAP_UPG[S.tap].cost, e: '🦴', name: 'Смачніші ласощі', text: `Тап приносить ×2 (зараз ${money(Math.pow(2, S.tap) * medalBonus())} + 4% доходу/с)`, buy: buyTap });
+    UPGRADES.forEach((U, u) => {
+      if (S.upg.includes(u)) return;
+      const tgt = U.target === -1 ? 'усі бізнеси' : BIZ[U.target].name;
+      const name = U.target === -1 ? `Пастуша слава ${'I'.repeat(U.tier)}` : `${UPG_NAMES[U.target]}${U.tier > 1 ? ' ' + 'I'.repeat(U.tier) : ''}`;
+      items.push({ cost: U.cost, e: U.target === -1 ? '🌟' : BIZ[U.target].e, name, text: `${tgt}: прибуток ×${U.mult}`, buy: () => buyUpg(u) });
+    });
+    items.sort((a, b) => a.cost - b.cost).slice(0, 14).forEach(it => {
+      const btn = h('button', { class: 'act', onclick: it.buy }, money(it.cost));
+      list.append(h('div', { class: 'item' }, h('div', { class: 'pic' }, it.e), h('div', null, h('h3', null, it.name), h('p', null, it.text)), btn));
+      refs.push({ kind: 'cost', btn, cost: it.cost });
+    });
+    if (!items.length) list.append(h('div', { class: 'empty' }, 'Усі покращення куплено. Ти легенда пасовищ!'));
+  }
+  function renderGlory() {
+    const add = claimable();
+    const btn = h('button', { class: 'act wide', onclick: () => {
+      modal({ emoji: '🏅', title: 'Піти на пенсію?', text: `Ти отримаєш <b>${add}</b> ${plural(add, 'медаль', 'медалі', 'медалей')}. Гроші, бізнеси, менеджери й покращення обнуляться, а медалі лишаться назавжди.`,
+        actions: [{ label: 'Ще ні' }, { label: 'Так, з медалями!', primary: true, on: retire }] });
+    } }, add ? `Отримати ${add} ${plural(add, 'медаль', 'медалі', 'медалей')} і почати знову` : 'Поки що медалей немає');
+    btn.disabled = !add;
+    const g = h('div', { class: 'glory' },
+      h('div', null, h('div', { class: 'big' }, `🏅 ${S.medals}`), h('p', null, 'Медалі чемпіонів')),
+      h('p', { html: `Кожна медаль дає <b>+2%</b> до всіх прибутків і тапів. Зараз бонус: <b>+${num(S.medals * 2)}%</b>.` }),
+      h('p', { html: `Медалі нараховуються за всі гроші, зароблені за всю гру. Можна отримати зараз: <b>${add}</b>.` }),
+      btn,
+      h('dl', { class: 'stats' },
+        h('dt', null, 'Зароблено за всю гру'), h('dd', null, money(S.total)),
+        h('dt', null, 'Зароблено цієї імперії'), h('dd', null, money(S.run)),
+        h('dt', null, 'Тапів'), h('dd', null, num(S.taps)),
+        h('dt', null, 'Перезапусків'), h('dd', null, num(S.resets))),
+      h('button', { class: 'link-btn', onclick: () => modal({ emoji: '⚠️', title: 'Стерти весь прогрес?', text: 'Зникнуть і медалі. Це не можна скасувати.', actions: [{ label: 'Скасувати' }, { label: 'Стерти', primary: true, on: () => { S = fresh(); tab = 'biz'; renderTabs(); renderList(); save(); } }] }) }, 'Почати гру з нуля'));
+    list.append(g);
+    refs.push({ kind: 'glory', btn, add });
+  }
+
+  // Updates numbers, bars and button states without rebuilding the list.
+  let lastSlow = 0;
+  function refresh(force) {
+    $('money').textContent = money(S.money);
+    const now = performance.now(), slow = force || now - lastSlow > 150;
+    for (const r of refs) {
+      if (r.kind === 'cost') { if (slow) r.btn.disabled = S.money < r.cost; continue; }
+      if (r.kind === 'glory') continue;
+      const i = r.i, b = S.biz[i], B = BIZ[i], t = cycleTime(i);
+      const fast = b.mgr && t < 0.25;
+      r.fill.classList.toggle('fast', fast);
+      if (!fast) r.fill.style.transform = `scaleX(${b.lvl ? Math.min(1, b.prog) : 0})`;
+      if (!slow) continue;
+      r.card.classList.toggle('locked', !b.lvl);
+      r.icon.classList.toggle('ready', b.lvl > 0 && !b.mgr && !b.running);
+      r.icon.querySelector('.lvl').textContent = b.lvl;
+      r.barTxt.textContent = b.lvl ? (fast ? money(revenue(i) / t) + '/с' : money(revenue(i))) : `${money(B.rev * profitMult(i))} за цикл`;
+      r.timer.textContent = !b.lvl ? '🔒' : fast ? '⚡' : b.running || b.mgr ? dur((1 - b.prog) * t) : dur(t);
+      r.note.textContent = b.mgr ? `🐕 ${MANAGERS[i].name}` : '';
+      const n = buyCount(i), c = costFor(i, n);
+      r.buyLbl.textContent = b.lvl ? `Купити ×${n}` : 'Відкрити';
+      r.buyCost.textContent = money(c);
+      r.buy.disabled = S.money < c;
+      const next = MILESTONES.find(m => m > b.lvl), prev = [...MILESTONES].reverse().find(m => m <= b.lvl) || 0;
+      if (next) { r.msFill.style.width = ((b.lvl - prev) / (next - prev) * 100) + '%'; r.msLabel.textContent = `${b.lvl}/${next} до швидкості ×2`; }
+      else { r.msFill.style.width = '100%'; r.msLabel.textContent = 'Максимальна швидкість'; }
+    }
+    if (slow) {
+      lastSlow = now;
+      $('rate').innerHTML = `<b>+${money(perSec())}/с</b> від менеджерів`;
+      $('tapVal').textContent = `+${money(tapValue())} за тап`;
+      $('medalCount').textContent = S.medals;
+      // Badges on tabs when something affordable waits there.
+      if (tabBtns.mgr) {
+        tabBtns.mgr.querySelector('.dot').hidden = !MANAGERS.some((M, i) => !S.biz[i].mgr && S.biz[i].lvl && S.money >= M.cost);
+        const cheapest = Math.min(TAP_UPG[S.tap] ? TAP_UPG[S.tap].cost : Infinity, ...UPGRADES.map((U, u) => S.upg.includes(u) ? Infinity : U.cost));
+        tabBtns.upg.querySelector('.dot').hidden = S.money < cheapest;
+        tabBtns.glory.querySelector('.dot').hidden = claimable() < Math.max(1, Math.ceil(S.medals * 0.5));
+      }
+    }
+  }
+
+  // ---------- Modal & toast ----------
+  function modal({ emoji, title, text, actions = [{ label: 'Добре', primary: true }] }) {
+    const m = $('modal'); m.innerHTML = '';
+    const acts = h('div', { class: 'm-actions' });
+    for (const a of actions) acts.append(h('button', { class: a.primary ? 'act' : 'btn-ghost', onclick: () => { m.hidden = true; a.on && a.on(); } }, a.label));
+    m.append(h('div', { class: 'm-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, emoji ? h('div', { class: 'm-emoji' }, emoji) : null, h('h2', null, title), h('p', { html: text }), acts));
+    m.hidden = false;
+    m.onclick = e => { if (e.target === m) m.hidden = true; };
+  }
+  let toastT = null;
+  function toast(msg) {
+    document.querySelectorAll('.toast').forEach(t => t.remove());
+    const t = h('div', { class: 'toast' }, msg); document.body.append(t);
+    clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 2200);
+  }
+  function plural(n, one, few, many) {
+    const a = n % 10, b = n % 100;
+    if (a === 1 && b !== 11) return one;
+    if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return few;
+    return many;
+  }
+
+  // ---------- Loop, saving, offline ----------
+  function save() { S.saved = Date.now(); store.save(S); }
+  function catchUp(seconds, announce) {
+    if (seconds < 2) return;
+    const capped = Math.min(seconds, 8 * 3600);
+    const got = tick(capped);
+    if (announce && got > 0) modal({ emoji: '🐕', title: 'Поки тебе не було…', text: `Твої собаки-менеджери працювали ${dur(capped)} і заробили <b>${money(got)}</b>.${seconds > capped ? '<br>Максимум офлайн-заробітку — 8 годин.' : ''}` });
+  }
+  let last = performance.now();
+  function frame(t) {
+    const dt = Math.min((t - last) / 1000, 1); last = t;
+    tick(dt); refresh();
+    requestAnimationFrame(frame);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) save();
+    else { catchUp((Date.now() - S.saved) / 1000, true); last = performance.now(); refresh(true); }
+  });
+  window.addEventListener('pagehide', save);
+  setInterval(save, 5000);
+  $('medalChip').onclick = () => { tab = 'glory'; renderTabs(); renderList(); };
+
+  renderTabs(); renderSeg(); renderList();
+  catchUp((Date.now() - (S.saved || Date.now())) / 1000, true);
+  if (!S.taps && !S.run) modal({ emoji: '🐾', title: 'Колі Тайкун', text: 'Тапай по колі, щоб гнати овець і заробляти гривні. Купуй пасовища, відкривай нові бізнеси, наймай собак-менеджерів, які працюють самі, і будуй пастушу імперію!', actions: [{ label: 'Гав, поїхали!', primary: true }] });
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
