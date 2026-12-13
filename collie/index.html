@@ -2771,7 +2771,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       + 0.1 * Object.values(S.mk.route).reduce((a, b) => a + b, 0) + 0.02 * S.ach.length
       + MK_KEYS.filter(mkOpen).reduce((a, k) => a + Math.max(0, mkPrice[k]) * 2, 0) + 0.2 * S.wi.crowns;
   }
-  const wiBoard = () => [{ id: 'me', e: '🐾', n: 'Твоя імперія', v: S.wi.me, me: 1 }, ...S.wi.riv.map(r => Object.assign({}, RIVALS.find(x => x.id === r.id), { v: r.v }))].sort((a, b) => b.v - a.v);
+  const wiBoard = () => [{ id: 'me', e: '🐾', n: 'Імперія К’юті Патуті', v: S.wi.me, me: 1 }, ...S.wi.riv.map(r => Object.assign({}, RIVALS.find(x => x.id === r.id), { v: r.v }))].sort((a, b) => b.v - a.v);
   const wiRank = () => wiBoard().findIndex(x => x.me) + 1;
   // All worlds: ×1,5 for each rival below you, ×3 more for first place, ×2 per crown.
   function lWorld() {
