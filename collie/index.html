@@ -164,7 +164,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .row-head h2, .sec-h { margin: 0; font-size: 18px; font-weight: 900; }
 .sec-h { font-size: 15px; margin-top: 4px; }
 .seg { display: inline-flex; background: var(--card); border-radius: 12px; padding: 3px; box-shadow: var(--shadow); }
-.seg button { border: none; background: transparent; padding: 6px 10px; border-radius: 9px; font-weight: 800; font-size: 13px; color: var(--dim); }
+.seg button { border: none; background: transparent; padding: 6px 8px; white-space: nowrap; border-radius: 9px; font-weight: 800; font-size: 13px; color: var(--dim); }
 .seg button.on { background: var(--accent); color: var(--accent-ink); }
 
 /* ---------- Orders ---------- */
@@ -337,6 +337,10 @@ body.calm .scene .cloud { display: none; }
 .act.ball, .act.plat, .act.medal { display: inline-flex; align-items: center; gap: 4px; }
 .act img { width: 20px; height: 20px; }
 .boost.auto { background: linear-gradient(180deg, #d9f2ff, #9fd6ff); color: #0d3550; box-shadow: 0 2px 0 #5aa5d6; }
+.ic { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -0.28em; background: url(art/icons.webp) no-repeat; background-size: 800% 800%; flex: none; }
+img.ic { background: none; object-fit: contain; margin: 0 !important; }
+.item .pic .ic { width: 40px; height: 40px; }
+.m-card .m-emoji .ic { width: 64px; height: 64px; }
 </style>
 </head>
 <body>
@@ -348,8 +352,8 @@ body.calm .scene .cloud { display: none; }
       <div class="rate" id="rate">+₴0/с</div>
     </div>
     <div class="top-r">
-      <button class="chip" id="streakChip" title="Серія днів">🔥 <span id="streakCount">0</span></button>
-      <button class="chip" id="medalChip" title="Медалі чемпіонів">🏅 <span id="medalCount">0</span></button>
+      <button class="chip" id="streakChip" title="Серія днів" aria-label="Серія днів">🔥 <span id="streakCount">0</span></button>
+      <button class="chip" id="medalChip" title="Медалі чемпіонів" aria-label="Медалі чемпіонів">🏅 <span id="medalCount">0</span></button>
       <button class="chip" id="setBtn" aria-label="Налаштування">⚙️</button>
     </div>
   </header>
@@ -684,16 +688,63 @@ body.calm .scene .cloud { display: none; }
     const B = BIZ[i], L = S.biz[i].lvl;
     return Math.max(0, Math.floor(Math.log(S.money * (B.coef - 1) / (B.cost * Math.pow(B.coef, L)) + 1) / Math.log(B.coef)));
   }
-  const buyCount = i => buyN === 'max' ? Math.max(1, maxAfford(i)) : buyN;
+  const toNext = lvl => lvl ? (MILESTONES.find(m => m > lvl) || lvl + 100) - lvl : 1;
+  const buyCount = i => buyN === 'max' ? Math.max(1, maxAfford(i)) : buyN === 'next' ? toNext(S.biz[i].lvl) : buyN;
   const potentialMedals = () => Math.floor(Math.sqrt(S.total / 1e10));
   const claimable = () => Math.max(0, potentialMedals() - S.medalsEarned);
   function earn(v) { S.money += v; S.run += v; S.total += v; }
   function addBoost(mult, sec, label) { S.boosts.push({ mult, until: now() + sec * boostDur() * 1000, label }); renderEvents(); }
 
   // ================= RESOURCES: treats, balls, platinum =================
+
+  // ---- Icons: every emoji in game text is drawn as a clay icon from the icons sprite (8×8) ----
+  const IC_ORDER = 'sheep fire medal sparkle dog gift bone paw box flag farm drum up scroll tap snow party cloud gear trophy globe rocket veteran moneybag backpack rain basket star lock bolt scissors yarn cheese grad clapper bronze silver goldmedal wolf coins crown note calendar bank nose moon wave shell bulb target sun thumb warn wall clock heart coin portal sign clover sound hourglass search doghouse'.split(' ');
+  const EMO = {
+    '🐑': 'sheep', '🔥': 'fire', '🏅': 'medal', '✨': 'sparkle', '🐕': 'dog', '🎁': 'gift', '🦴': 'bone', '🐾': 'paw',
+    '📦': 'box', '🏁': 'flag', '❄': 'snow', '👆': 'tap', '🏡': 'farm', '🥁': 'drum', '⏳': 'hourglass', '⬆': 'up',
+    '📜': 'scroll', '🎉': 'party', '☁': 'cloud', '⚙': 'gear', '🏆': 'trophy', '🌍': 'globe', '🚀': 'rocket', '🎖': 'veteran',
+    '💰': 'moneybag', '🎒': 'backpack', '↩': 'sign', '🌧': 'rain', '🧺': 'basket', '🌟': 'star', '🔒': 'lock', '⚡': 'bolt',
+    '✂': 'scissors', '🧶': 'yarn', '🧀': 'cheese', '🎓': 'grad', '🎬': 'clapper', '🥉': 'bronze', '🥈': 'silver', '🥇': 'goldmedal',
+    '🐺': 'wolf', '💯': 'coins', '👑': 'crown', '🎵': 'note', '📅': 'calendar', '🏦': 'bank', '👃': 'nose', '🌙': 'moon',
+    '🌊': 'wave', '🐚': 'shell', '💡': 'bulb', '🎯': 'target', '☀': 'sun', '👍': 'thumb', '⚠': 'warn', '🧱': 'wall',
+    '🎾': () => ART.ball, '🍪': () => ART.t.x2, '📯': () => ART.t.auto, '🥏': () => ART.toy.frisbee, '\uE001': () => ART.plat
+  };
+  const EMO_RE = new RegExp('(?:' + Object.keys(EMO).sort((a, b) => b.length - a.length).join('|') + ')\uFE0F?', 'gu');
+  function icon(ch) {
+    const v = EMO[ch.replace(/\uFE0F/g, '')];
+    if (typeof v === 'function') { const i = img(v(), 'ic'); i.setAttribute('aria-hidden', 'true'); return i; }
+    const n = IC_ORDER.indexOf(v), el = document.createElement('i');
+    el.className = 'ic'; el.setAttribute('aria-hidden', 'true');
+    el.style.backgroundPosition = `${(n % 8) * 100 / 7}% ${Math.floor(n / 8) * 100 / 7}%`;
+    return el;
+  }
+  const SKIP_IC = new Set(['SCRIPT', 'STYLE', 'TITLE', 'TEXTAREA', 'INPUT', 'OPTION']);
+  function iconText(t) {
+    const s = t.data; EMO_RE.lastIndex = 0;
+    if (!EMO_RE.test(s) || !t.parentNode || SKIP_IC.has(t.parentNode.nodeName)) return;
+    EMO_RE.lastIndex = 0;
+    const frag = document.createDocumentFragment(); let last = 0, m;
+    while ((m = EMO_RE.exec(s))) {
+      if (m.index > last) frag.append(s.slice(last, m.index));
+      frag.append(icon(m[0])); last = m.index + m[0].length;
+    }
+    if (last < s.length) frag.append(s.slice(last));
+    t.replaceWith(frag);
+  }
+  function iconize(root) {
+    if (root.nodeType === 3) return iconText(root);
+    if (root.nodeType !== 1 || SKIP_IC.has(root.nodeName)) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = [];
+    while (w.nextNode()) list.push(w.currentNode);
+    list.forEach(iconText);
+  }
+  new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') iconText(m.target); else m.addedNodes.forEach(iconize); } })
+    .observe(document.body, { childList: true, subtree: true, characterData: true });
+  iconize(document.body);
+
   const RES = {
     x2: { e: '🍪', art: () => ART.t.x2 }, warp: { e: '⏳', art: () => ART.t.warp }, auto: { e: '📯', art: () => ART.t.auto },
-    balls: { e: '🎾', art: () => ART.ball }, plat: { e: '🐑', art: () => ART.plat }, medals: { e: '🏅' }
+    balls: { e: '🎾', art: () => ART.ball }, plat: { e: '\uE001', art: () => ART.plat }, medals: { e: '🏅' }
   };
   const resText = r => Object.entries(r).filter(([, n]) => n > 0).map(([k, n]) => `${RES[k].e}×${n}`).join(' ');
   function grant(r) {
@@ -760,7 +811,7 @@ body.calm .scene .cloud { display: none; }
   const evTapBase = () => 1 + evPerSec() * 0.05;
   function evCostFor(i, n) { const B = EV_BIZ[i], L = S.ev.biz[i].lvl; return B.cost * Math.pow(B.coef, L) * (Math.pow(B.coef, n) - 1) / (B.coef - 1); }
   function evMaxAfford(i) { const B = EV_BIZ[i], L = S.ev.biz[i].lvl; return Math.max(0, Math.floor(Math.log(S.ev.money * (B.coef - 1) / (B.cost * Math.pow(B.coef, L)) + 1) / Math.log(B.coef))); }
-  const evBuyCount = i => buyN === 'max' ? Math.max(1, evMaxAfford(i)) : buyN;
+  const evBuyCount = i => buyN === 'max' ? Math.max(1, evMaxAfford(i)) : buyN === 'next' ? toNext(S.ev.biz[i].lvl) : buyN;
   function evEarn(v) {
     S.ev.money += v; S.ev.total += v;
     while (S.ev.tier < EV_TIERS.length && S.ev.total >= EV_TIERS[S.ev.tier].p) {
@@ -1064,7 +1115,7 @@ body.calm .scene .cloud { display: none; }
       g.remove(); if (gold === g) gold = null;
       if (!rain) track('gold');
       sfx.gold(); buzz([60, 30, 90]); confetti(e.clientX, e.clientY, rain ? 25 : 60, plat ? ['#e8e8ff', '#c9c9e8', '#ffffff'] : ['#ffd23f', '#ffb400', '#fff3c4']);
-      if (plat) { grant({ plat: 1 }); quake(); floatText(x, y, '+1 🐑 платинова!', 'big'); celebrate('🐑 Платинова вівця! Її можна обміняти на унікальне покращення', 'fanfare'); return; }
+      if (plat) { grant({ plat: 1 }); quake(); floatText(x, y, '+1 \uE001 платинова!', 'big'); celebrate('\uE001 Платинова вівця! Її можна обміняти на унікальне покращення', 'fanfare'); return; }
       if (rain) { brk && brk.caught++; const v = incomeFor(20); earn(v); floatText(x, y, '+' + money(v), 'big'); if (Math.random() < 0.06) { grant({ balls: 1 }); toast('🎾 У вівці був м’ячик!'); } return; }
       quake();
       const ball = Math.random() < 0.1 ? ' і 🎾 ' + grant({ balls: 1 }) : '';
@@ -1397,7 +1448,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       return;
     }
     seg.hidden = !(world === 'ev' || tab === 'biz');
-    for (const n of [1, 10, 100, 'max']) seg.append(h('button', { class: buyN === n ? 'on' : '', onclick: () => { buyN = n; sfx.tick(); renderSeg(); refresh(true); } }, n === 'max' ? 'МАКС' : '×' + n));
+    for (const n of [1, 10, 100, 'next', 'max']) seg.append(h('button', { class: buyN === n ? 'on' : '', title: n === 'next' ? 'Купити рівно стільки, щоб дійти до наступного ×2 швидкості' : '', onclick: () => { buyN = n; sfx.tick(); renderSeg(); refresh(true); } }, n === 'max' ? 'МАКС' : n === 'next' ? 'ДО ×2' : '×' + n));
   }
 
   // ================= UI: lists =================
@@ -1505,7 +1556,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     if (hasP(P.id)) return;
     if (S.plat < P.cost) return deny(btn);
     S.plat -= P.cost; S.plats.push(P.id);
-    celebrate(`🐑 ${P.n}: ${P.d}`, 'fanfare'); renderList(); save();
+    celebrate(`\uE001 ${P.n}: ${P.d}`, 'fanfare'); renderList(); save();
   }
   function renderTreasury() {
     list.append(h('div', { class: 'card' }, walletEl(),
@@ -1517,7 +1568,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       if (!own) { btn.addEventListener('click', () => buyToy(T, btn)); refs.push({ kind: 'cost', btn, cost: T.cost, have: () => S.balls }); }
       list.append(h('div', { class: 'item' + (own ? ' owned' : '') }, h('div', { class: 'pic' }, img(T.art === 'ball' ? ART.ball : ART.toy[T.art], 'icon')), h('div', null, h('h3', null, T.n), h('p', null, T.d)), btn));
     });
-    list.append(h('div', { class: 'sec-h' }, '🐑 Платинові дива'));
+    list.append(h('div', { class: 'sec-h' }, '\uE001 Платинові дива'));
     PLATS.forEach(P => {
       const own = hasP(P.id);
       const btn = own ? h('span', { class: 'done-tag' }, 'Є ✓') : h('button', { class: 'act plat' }, img(ART.plat), String(P.cost));
