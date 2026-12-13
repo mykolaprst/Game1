@@ -62,6 +62,7 @@ async function open(browser, opts = {}) {
   // sessionStorage: a storage write made just before page.reload() is sometimes lost in Chromium (the old
   // renderer's write never reaches the new document), and a lost flag would silently re-seed the old save.
   await ctx.addInitScript(seedsIn => {
+    window.__seedLog = (window.__seedLog || '') + `[${location.protocol} name=${window.name} len=${(() => { try { return localStorage.length; } catch (e) { return 'x'; } })()}]`;
     if (location.protocol !== 'file:' || window.name === '__collie_seeded') return; // init scripts also run on about:blank
     window.name = '__collie_seeded';
     localStorage.clear();
