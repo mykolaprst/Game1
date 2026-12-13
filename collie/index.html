@@ -567,6 +567,49 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
 .wi-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Autopilots: the dashboard above already shows purchases/s and influence, so only the two new numbers stay. */
 .map.emp .ap-kpi > div:nth-child(1),.map.emp .ap-kpi > div:nth-child(4){display:none}
+/* Chronicle: the story card on top of Imperia, the one-line chapter goal on the farm and the full list in a modal. */
+.story-line{padding:7px 12px;background:color-mix(in srgb,#ffd23f 14%,var(--card))}
+.story-line .eta{font-size:20px;color:var(--dim);line-height:1}
+.story-line small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.story-line .gb i{background:#e0a100}
+.chr-card{border-radius:18px;background:color-mix(in srgb,#ffd23f 14%,var(--card));box-shadow:var(--shadow);padding:10px 12px;margin:0 0 12px;text-align:left}
+.chr-head{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:40px minmax(0,1fr) 16px;gap:10px;align-items:center;width:100%;min-height:44px}
+.chr-e{font-size:28px;line-height:1;text-align:center}
+.chr-head b{display:block;font-size:16px;font-weight:900}
+.chr-k{display:block;font-size:11px;font-weight:900;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
+.chr-t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;color:var(--ink);opacity:.85;font-style:italic;line-height:1.35;margin-top:2px}
+.chr-more{font-size:22px;color:var(--dim);text-align:right}
+.chr-goal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.chr-goal b{display:block;font-size:13px}
+.chr-goal .chr-s{display:block;font-size:11.5px;color:var(--dim);line-height:1.3}
+.chr-goal .gb{height:5px;border-radius:3px;background:var(--bar);overflow:hidden;margin-top:5px}
+.chr-goal .gb i{display:block;height:100%;width:0;background:#e0a100;transition:width .3s}
+.chr-goal .act.sm{min-height:40px}
+.chr-list{display:flex;flex-direction:column;gap:6px;max-height:58vh;overflow-y:auto;text-align:left;margin:4px 0 8px}
+.chr-it{display:grid;grid-template-columns:32px minmax(0,1fr);gap:8px;align-items:start;padding:8px 10px;border-radius:12px;border:1px solid var(--line)}
+.chr-it .chr-e{font-size:22px}
+.chr-it b{display:block;font-size:13.5px}
+.chr-it small{display:block;font-size:12px;color:var(--dim);line-height:1.35}
+.chr-it.cur{border-color:#ffd23f;background:color-mix(in srgb,#ffd23f 16%,var(--card))}
+.chr-it.lock{opacity:.6}
+body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
+/* Rival moves on the World tab and the underdeveloped-world call to action on Ринки. */
+.riv-live{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.riv-live > div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:8px 10px;border-radius:12px;border:1px solid var(--line);font-size:12.5px;background:var(--card)}
+.riv-live > div.bad{border-color:color-mix(in srgb,var(--hot) 45%,transparent)}
+.riv-live small{display:block;color:var(--dim);font-size:11px;font-variant-numeric:tabular-nums}
+.riv-live .act.sm{min-height:40px}
+.mk-news > div > .act.sm{align-self:flex-start;min-height:40px}
+.mk-cta{width:100%;min-height:44px;white-space:normal;text-align:center}
+.toast.tap{pointer-events:auto;cursor:pointer}
+/* 360 px: long world titles let the buy selector wrap under them; long price words wrap inside the button. */
+.row-head{flex-wrap:wrap;row-gap:6px}
+.row-head h2{min-width:0}
+.item{grid-template-columns:56px minmax(0,1fr) auto}
+.item > .act{max-width:128px;white-space:normal;line-height:1.2;overflow-wrap:anywhere}
+.goal-line{grid-template-columns:auto minmax(0,1fr) auto}
+.goal-line > div{min-width:0}
+.hire-mini{min-height:40px}
 </style>
 </head>
 <body>
@@ -601,6 +644,7 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
   <div class="events" id="events"></div>
 
   <button class="goal-line" id="goalLine" hidden></button>
+  <button class="goal-line story-line" id="storyLine" hidden></button>
 
   <div class="row-head" id="listHead">
     <h2 id="tabTitle">Бізнеси</h2>
@@ -709,10 +753,10 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
     { id: 'league5', e: '🏆', n: 'Еліта', d: 'Дійди до 5-ї ліги', t: () => (S.league || 0) >= 5 },
     { id: 'lvl2500', e: '🧗', n: 'Глибина', d: 'Бізнес 2500 рівня', t: () => S.biz.some(b => b.lvl >= 2500) },
     { id: 'auto1k', e: '🤖', n: 'Повна автоматизація', d: 'Автопілоти купили 1 000 речей', t: () => (S.autoBuys || 0) >= 1000 },
-    { id: 'road1', e: '🛣️', n: 'Перша дорога', d: 'Збудуй дорогу на Карті', t: () => Object.values(S.mk.route).some(x => x > 0) },
+    { id: 'road1', e: '🛣️', n: 'Перша дорога', d: 'Збудуй дорогу між світами', t: () => Object.values(S.mk.route).some(x => x > 0) },
     { id: 'road25', e: '🗺️', n: 'Мережа доріг', d: '25 рівнів доріг', t: () => Object.values(S.mk.route).reduce((a, b) => a + b, 0) >= 25 },
     { id: 'hype10', e: '🔥', n: 'Король ажіотажу', d: '10 разів Ажіотаж', t: () => S.mk.hypes >= 10 },
-    { id: 'inf100', e: '⭐', n: 'Впливовий', d: 'Отримай 100⭐ Впливу', t: () => S.mk.earned >= 100 },
+    { id: 'inf100', e: '⭐', n: 'Впливовий', d: 'Отримай 100⭐', t: () => S.mk.earned >= 100 },
     { id: 'olig1', e: '👑', n: 'Перший олігарх', d: 'Підвищ колі до олігарха', t: () => S.eco.c[5] >= 1 },
     { id: 'off5', e: '🏝️', n: 'Острівна імперія', d: '5 офшорів', t: () => S.eco.off >= 5 },
     { id: 'audit1', e: '📦', n: 'Контрабандист', d: 'Проверни 3 контрабанди', t: () => S.eco.audits >= 1 || S.eco.smug >= 3 },
@@ -961,6 +1005,7 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
       mk: { inf: 5, earned: 0, mag: {}, route: {}, ev: [], news: [], sk: {}, hypes: 0 },
       ap: { turbo: 0, bulk: 0, night: 0, stake: 0 },
       wi: { season: -1, me: 0, rate: 0, riv: [], crowns: 0, uses: {}, hist: [], total: 0 },
+      story: { ch: -1 },
       eco: { on: 0, v: 2, cap: ZERO, c: [0, 0, 0, 0, 0, 0], off: 0, audits: 0, smug: 0, smugAt: 0, ag: { up: { lv: 0, on: true }, deal: { lv: 0, on: true } } },
       auto: { main: { on: true, lv: 0 }, town: { on: true, lv: 0 }, fab: { on: true, lv: 0 }, port: { on: true, lv: 0 }, lab: { on: true, lv: 0 } }
     };
@@ -1041,6 +1086,7 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
       }
       for (const k of ['blk', 'lobby', 's', 'risk', 'kennel', 'ban']) delete E[k];
       const ag = o.eco.ag && typeof o.eco.ag === 'object' ? o.eco.ag : {}; o.eco.ag = { up: Object.assign({ lv: 0, on: true }, ag.up), deal: Object.assign({ lv: 0, on: true }, ag.deal) }; }
+    { const st = o.story && typeof o.story === 'object' ? o.story : {}; o.story = { ch: Number.isInteger(st.ch) ? Math.max(-1, Math.min(12, st.ch)) : -1 }; }
     o.orders.forEach(x => { if (x && x.type === 'earn' && !fin(x.got)) x.got = fin(x.base) ? lsub(o.total, x.base) : ZERO; });
     return o;
   }
@@ -2189,6 +2235,8 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
     },
     // 2nd or 3rd place at the end of a season.
     podium() { duck(2.5); [0, 4, 7, 12].forEach((s, k) => vox(st(523.25, s), 0.2, { type: 'triangle', vol: 0.12, when: k * 0.1, wet: 0.2 })); [0, 4, 7].forEach(s => vox(st(1046.5, s), 0.9, { type: 'sine', vol: 0.06, when: 0.45, wet: 0.4 })); },
+    // A rival passed you: two soft falling notes, no alarm.
+    overtaken() { vox(659.25, 0.2, { type: 'sine', vol: 0.06, wet: 0.3 }); vox(523.25, 0.32, { type: 'sine', vol: 0.06, when: 0.16, wet: 0.3 }); },
     // Ladder 6: Oligarchy era begins — deep swell, then a cascade of coins.
     era() {
       duck(3.5);
@@ -2220,15 +2268,27 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
     }
   };
   // Passive overtakes in the Світова рада get their own sound (checked every 2 s; silent if a button already played it).
-  let rankSeen = { s: -1, r: 0 }, rankAt = 0;
+  let rankSeen = { s: -1, r: 0, ids: [] }, rankAt = 0, rankDownAt = -1e9;
+  // A rank change in the Rada is a moment: who you passed (with their sore-loser line) or who passed you.
+  function rankDrama(ids, r, up) {
+    const R = RIVALS.find(x => x.id === ids[ids.length - 1]); if (!R || !$('modal').hidden) return;
+    const onWorld = world === 'emp' && mapView === 'world', T = RIV_TXT[R.id] || { v: 'в', lose: '' };
+    if (up) { toast(`${R.e} ${R.n} позаду, ти #${r}! «${T.lose}»`, onWorld ? null : () => toEmp('world'), 4200, 1); return; }
+    const t = performance.now(); if (t - rankDownAt < 45000) return; rankDownAt = t;
+    sfx.overtaken();
+    toast(`${R.e} ${R.n} обігна${T.v} тебе, ти #${r}.${onWorld ? '' : ' Відповісти: Світ →'}`, onWorld ? null : () => toEmp('world'), 4200, 1);
+  }
   function rankWatch() {
     const t = performance.now(); if (t - rankAt < 2000) return; rankAt = t;
     try {
       if (!S.wi || !townUnlocked() || !S.wi.riv.length || !(S.wi.me > 0)) return;
-      const r = wiRank();
-      if (rankSeen.s === S.wi.season && r < rankSeen.r && t - (sfxLast.overtake || -1e9) > 4000) sfx.overtake(r);
-      rankSeen = { s: S.wi.season, r };
-    } catch (e) {}
+      const B = wiBoard(), r = B.findIndex(x => x.me) + 1, above = B.slice(0, r - 1).map(x => x.id);
+      if (rankSeen.s === S.wi.season && r !== rankSeen.r) {
+        if (r < rankSeen.r && t - (sfxLast.overtake || -1e9) > 4000) sfx.overtake(r);
+        rankDrama(r < rankSeen.r ? rankSeen.ids.filter(id => !above.includes(id)) : above.filter(id => !rankSeen.ids.includes(id)), r, r < rankSeen.r);
+      }
+      rankSeen = { s: S.wi.season, r, ids: above };
+    } catch (e) { console.error(e); }
   }
   // Calm optional music (off by default): I–vi–IV–V pads at 70 BPM, a soft bass and a sparse pentatonic melody with echo.
   const BEAT_S = 60 / 70, CHORDS = [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]], MEL = [0, 2, 4, 7, 9, 12, 14];
@@ -2673,7 +2733,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     if (!gain) return;
     M.inf += gain; M.earned += gain; wiGain(30 * gain);
     const tn = now();
-    if (tn - mkMagToast > 15000 && !document.hidden) { mkMagToast = tn; toast(`⭐ Новий розряд: ${MK_W[best.k].e} ${MK_W[best.k].n} — 10${supN(best.f)} · +${gain}⭐ Впливу`); sfx.magnitude(); }
+    if (tn - mkMagToast > 15000 && !document.hidden) { mkMagToast = tn; toast(`⭐ Рекорд: ${MK_W[best.k].e} ${MK_W[best.k].n} — уже 10${supN(best.f)} за весь час · +${gain}⭐`); sfx.magnitude(); }
     mapLive();
   }
   const NEWS_UP = ['🎪 Ярмарок', '🚢 Іноземні купці скуповують усе', '📱 Блогерка зняла ролик — черги до каси', '🌾 Свято врожаю', '🎉 Місто гуляє', '🏆 Твій товар переміг на виставці'];
@@ -2691,13 +2751,13 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       n = { t: `🤝 Купець пропонує контракт: ${W.e} ${W.n} ×${25 + 5 * agLv('deal')} на 3 хв за 2⭐`, k, deal: { c: 2, m: 25 + 5 * agLv('deal'), sec: 180 }, until: tn + 150000 };
     } else if (r < 0.84) {
       M.ev.push({ k, l: Math.log10(0.5), until: tn + 90000, id });
-      n = { t: `${mkPick(NEWS_DOWN)}: ${W.e} ${W.n} ×0,5 на 1,5 хв. Можна залагодити за 1⭐`, k, fix: id, until: tn + 90000, bad: 1 };
+      n = { t: `${mkPick(NEWS_DOWN)}: ${W.e} ${W.n} ×0,5 на 1,5 хв. Залагодь за 1⭐`, k, fix: id, until: tn + 90000, bad: 1 };
     } else {
       const g = mkInt(1, 3); M.inf += g; M.earned += g; wiGain(30 * g);
-      n = { t: `📰 Газета написала про твою імперію: +${g}⭐ Впливу`, good: 1 };
+      n = { t: `📰 Газета написала про твою імперію: +${g}⭐`, good: 1 };
     }
     n.at = tn; n.id = id; M.news.unshift(n); if (M.news.length > 8) M.news.length = 8;
-    toast(n.t + (n.deal || n.fix ? ' · відкрий 🗺 Карту' : ''));
+    toast(n.t + (n.deal || n.fix ? ' · Імперія → Ринки' : ''), n.deal || n.fix ? () => toEmp('mk') : null);
     if (n.bad) sfx.error(); else sfx.sparkle();
     mapLive(true);
   }
@@ -2719,17 +2779,19 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     document.body.append(el); setTimeout(() => el.remove(), 2400);
     const dx = has(before) && d > 0.001 ? d : 1; if (snd) sfx[snd](); else sfx.burst(dx); buzz(dx >= 2 ? [40, 30, 80, 40, 120] : [40, 30, 80]); confetti(innerWidth / 2, innerHeight * 0.36, 40);
   }
-  function mkSpend(c, btn) { if (S.mk.inf < c) { deny(btn); toast(`Треба ${c}⭐ Впливу. ⭐ дають нові розряди ×10 у будь-якому світі`); return false; } S.mk.inf -= c; return true; }
+  function mkSpend(c, btn) { if (S.mk.inf < c) { deny(btn); toast(`Треба ${c}⭐. Зірки дають рекорди ×10 у будь-якому світі`); return false; } S.mk.inf -= c; return true; }
+  const MK_ACC = { town: 'Містечко', fab: 'Фабрику', port: 'Порт', lab: 'Лабораторію' };
+  const MK_GEN = { main: 'Ферми', town: 'Містечка', fab: 'Фабрики', port: 'Порту', lab: 'Лабораторії' };
   function buyRoute(k, btn) {
     const l = routeLv(k), c = routeCost(l); if (!mkSpend(c, btn)) return;
     const before = incL(k); S.mk.route[k] = l + 1;
-    burst(k, before, `Дорога до «${MK_W[k].n}» ${roman(l + 1)}`); save(); openMap(true);
+    burst(k, before, `Дорога до ${MK_GEN[k] || MK_W[k].n} ${roman(l + 1)}`); save(); openMap(true);
   }
   function hype(k, btn) {
     if (!mkSpend(HYPE_C, btn)) return;
     const before = incL(k), m = mkSk('pr') ? Math.log10(20) : HYPE_L;
     S.mk.ev.push({ k, l: m, until: now() + 180000, hype: 1 }); S.mk.hypes++; wiGain(60);
-    burst(k, before, `Ажіотаж: ${MK_W[k].n} ×10 на 3 хв!`); save(); openMap(true);
+    burst(k, before, `Ажіотаж: ${MK_W[k].n} ×${mkSk('pr') ? 20 : 10} на 3 хв!`); save(); openMap(true);
   }
   function takeDeal(n, btn) {
     if (n.done || n.until <= now()) return deny(btn);
@@ -2887,7 +2949,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   const capMoney = a => '💼 ' + numL(a), blkMoney = capMoney;
   function ecoSpend(cost, btn, cur) {
     const E = S.eco;
-    if (cur === 'inf') { if (S.mk.inf < cost) { deny(btn); toast(`Треба ${cost}⭐ Впливу`); return false; } S.mk.inf -= cost; return true; }
+    if (cur === 'inf') { if (S.mk.inf < cost) { deny(btn); toast(`Треба ${cost}⭐`); return false; } S.mk.inf -= cost; return true; }
     if (E.cap < cost) { deny(btn); toast(`Треба ${capMoney(cost)}`); return false; }
     E.cap = lsub(E.cap, cost); return true;
   }
@@ -2993,7 +3055,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     const k1 = h('b'), k2 = h('b'), k3 = h('b'), k4 = h('b');
     node.append(h('div', { class: 'ap-kpi' },
       h('div', null, k1, h('small', null, 'покупок/с разом')), h('div', null, k2, h('small', null, 'куплено за весь час')),
-      h('div', null, k3, h('small', null, 'вартість для стейкхолдерів')), h('div', null, k4, h('small', null, '⭐ Впливу'))));
+      h('div', null, k3, h('small', null, 'бонус до всіх світів')), h('div', null, k4, h('small', null, '⭐ зірок'))));
     upd.push(() => {
       const r = ['main', 'town', 'fab', 'port', 'lab'].reduce((a, k) => a + (S.auto[k].on && (k === 'main' || LD[k].st()) ? autoRateOf(k) : 0), 0);
       setText(k1, num(r)); setText(k2, num(S.autoBuys || 0)); setText(k3, '×' + xN(lStake())); setText(k4, num(Math.floor(S.mk.inf)));
@@ -3014,7 +3076,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     const E = S.eco;
     const agRows = Object.keys(AGENTS).map(id => {
       const A = AGENTS[id], st = E.ag[id], l = st.lv, c = l < A.max ? A.cost(l) : null;
-      if (id === 'up' && !E.on) return h('div', { class: 'ol-row locked' }, img(A.art()), h('div', null, h('b', null, `🔒 ${A.n}`)), h('small', null, 'Наймається за 💼 Капітал. Відкрий Олігархат на Карті'), h('span'));
+      if (id === 'up' && !E.on) return h('div', { class: 'ol-row locked' }, img(A.art()), h('div', null, h('b', null, `🔒 ${A.n}`)), h('small', null, 'Платиш 💼 Капіталом. Спершу відкрий 🏦 Олігархат'), h('span'));
       const eff = id === 'up' ? (l ? `${num(6 * l * apTurbo())} покупок за хвилину` : 'ще не найнятий') : (l ? `знижка ${Math.min(30, 3 * l)}% на рівні бізнесів · контракти ×${25 + 5 * l}` : 'ще не найнятий');
       const label = c == null ? null : (l ? '⬆ ' : 'Найняти ') + (A.cur === 'inf' ? `${c}⭐` : capMoney(c));
       const main = c == null ? h('span', { class: 'done-tag' }, 'Макс ✓') : btn(label, null, b => { buyAgent(id, b); apLive(); }, () => A.cur === 'inf' ? S.mk.inf >= c : E.cap >= c);
@@ -3028,7 +3090,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       const b = maxed ? h('span', { class: 'done-tag' }, 'Макс ✓') : btn(`${c}⭐`, null, bb => buyApUp(U, bb), () => S.mk.inf >= c);
       return h('div', { class: 'mk-sk' }, h('b', null, `${U.e} ${U.n}${l ? ' ' + roman(l) : ''}`), h('small', null, U.d(Math.max(1, l + (maxed ? 0 : 1))) + (maxed ? '' : l ? ' (наступний рівень)' : '')), b);
     });
-    node.append(olSec('🚀 Масштабування автопілотів', h('div', { class: 'ol-note' }, 'Платиш ⭐ Впливом. Діє на всіх управителів і агентів одразу.'), ...ups));
+    node.append(olSec('🚀 Масштабування автопілотів', h('div', { class: 'ol-note' }, 'Платиш ⭐ зірками. Діє на всіх управителів і агентів одразу.'), ...ups));
   }
 
   // ================= WORLD COUNCIL: influence race against rival empires =================
@@ -3042,6 +3104,20 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     { id: 'dachs', e: '🌭', n: 'Такса-Трест', r: 0.75 },
     { id: 'shep', e: '🐶', n: 'Коргі-Королівство', r: 0.55 }
   ];
+  // Rival voices: two brags while they lead you, one sore-loser line once you are ahead. v = past-tense ending.
+  const RIV_TXT = {
+    cat: { v: 'ла', brag: ['Парад на тисячу лап. Рада аплодує стоячи.', 'Колі? Та, що бігає за вівцями? Мило.'], lose: 'Це тимчасово. Доберман-Імперія не програє, вона перегруповується.' },
+    husky: { v: 'в', brag: ['Хаскі виють у прямому ефірі третю годину. Рейтинги ростуть.', 'Аууу! Ми тягнемо сани, а ти — овець. Відчуваєш різницю?'], lose: 'Хаскі-Холдинг виє від образи. Сусіди скаржаться.' },
+    poodle: { v: 'ла', brag: ['Пудель-Корпорація запатентувала кучері. Юристи вже в дорозі.', 'Вовна? Як вульгарно. Ми продаємо стиль.'], lose: 'Пуделі терміново міняють зачіски й пресслужбу.' },
+    dachs: { v: 'в', brag: ['Такса-Трест виграв тендер, якого ніхто не бачив.', 'Ми низенькі, зате під нами весь ринок. Перевір свої склади.'], lose: 'Такса-Трест риє тунель під Раду. Каже, що випадково.' },
+    shep: { v: 'ло', brag: ['Коргі-Королівство оголосило триденне чаювання. Економіка стоїть, рейтинг росте.', 'Королі не бігають. Але тебе ми, здається, обігнали.'], lose: 'Коргі-Королівство надіслало тобі запрошення на бал. Дрес-код: короткі лапи.' }
+  };
+  const rivTurn = {};
+  function rivalSay(R, st) {
+    const T = RIV_TXT[R.id]; if (!T) return `${R.e} ${R.n}: гучна кампанія`;
+    const ahead = !st || st.v > S.wi.me, i = rivTurn[R.id] = ((rivTurn[R.id] || 0) + 1) % 2;
+    return `${R.e} ${R.n}: «${ahead ? T.brag[i] : T.lose}»`;
+  }
   let wiAcc = 0, wiT = 0, wiCacheT = -1e9, wiCacheL = 0, rivalNext = now() + rand(150, 300) * 1000;
   function wiGain(v) { if (!S.wi) return; S.wi.me = Math.max(0, S.wi.me + v); S.wi.total += Math.max(0, v); wiAcc += v; wiCacheT = -1e9; }
   function wiNews(n) { if (n.riv) { wiGain(n.wi || 0); const R = S.wi.riv.find(x => x.id === n.riv); if (R && n.rwi) R.v += n.rwi; } else wiGain(n.deal ? 120 : 30); }
@@ -3068,7 +3144,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       if (r === 1) W.crowns++;
       if (rw) { S.mk.inf += rw[1]; S.mk.earned += rw[1]; }
       W.hist.unshift({ d: W.season, r, v: Math.round(W.me) }); W.hist.length = Math.min(W.hist.length, 10);
-      setTimeout(() => (sfx[r === 1 ? 'crown' : r <= 3 ? 'podium' : 'coins'](), buzz(r === 1 ? [60, 40, 60, 40, 160] : [30, 40, 60]), modal({ emoji: r === 1 ? '👑' : r <= 3 ? '🏅' : '🌍', title: `Сезон Світової ради: #${r}`, text: `Ти набрав <b>${num(Math.round(W.me))}</b> світового впливу і посів <b>${r} місце</b> з ${RIVALS.length + 1}.${rw ? `<br>Нагорода: <b>${rw[2]}</b>.` : '<br>Цього разу без нагороди — новий сезон уже почався!'}` })), 1500);
+      setTimeout(() => (sfx[r === 1 ? 'crown' : r <= 3 ? 'podium' : 'coins'](), buzz(r === 1 ? [60, 40, 60, 40, 160] : [30, 40, 60]), modal({ emoji: r === 1 ? '👑' : r <= 3 ? '🏅' : '🌍', title: `Сезон Світової ради: #${r}`, text: `Імперія К’юті Патуті зібрала <b>${num(Math.round(W.me))}🌍</b> і посіла <b>${r} місце</b> з ${RIVALS.length + 1}.${rw ? `<br>Нагорода: <b>${rw[2]}</b>.` : '<br>Нагороди — за 1–3 місця. Новий сезон уже почався: відіграйся!'}` })), 1500);
     }
     W.season = d; W.me = 0; W.uses = {};
     W.riv = RIVALS.map(R => ({ id: R.id, v: Math.round(rand(0, 60) * R.r) }));
@@ -3092,15 +3168,15 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     let n;
     if (r < 0.5) {
       S.mk.ev.push({ k, l: Math.log10(0.6), until: tn + 120000, id });
-      n = { t: `${R.e} ${R.n} скуповує вплив: ${W.e} ${W.n} ×0,6 на 2 хв. Відбити за 1⭐ (+80🌍)`, k, fix: id, until: tn + 120000, bad: 1, riv: R.id, wi: 80 };
+      n = { t: `${R.e} ${R.n} переманює покупців: ${W.e} ${W.n} ×0,6 на 2 хв. Відбий за 1⭐ і отримай +80🌍`, k, fix: id, until: tn + 120000, bad: 1, riv: R.id, wi: 80 };
     } else if (r < 0.8) {
-      n = { t: `${R.e} ${R.n} пропонує альянс: ${W.e} ${W.n} ×8 на 3 хв і +250🌍 тобі (їм +120) за 2⭐`, k, deal: { c: 2, m: 8, sec: 180 }, until: tn + 150000, riv: R.id, wi: 250, rwi: 120 };
+      n = { t: `${R.e} ${R.n} пропонує альянс за 2⭐: ${W.e} ${W.n} ×8 на 3 хв, тобі +250🌍, їм +120🌍`, k, deal: { c: 2, m: 8, sec: 180 }, until: tn + 150000, riv: R.id, wi: 250, rwi: 120 };
     } else {
       const g = Math.round(200 + 0.03 * st.v); st.v += g;
-      n = { t: `${R.e} ${R.n}: гучна кампанія, +${num(g)}🌍 їм. Не відставай!`, riv: R.id };
+      n = { t: `${rivalSay(R, st)} · +${num(g)}🌍 їм`, riv: R.id };
     }
     n.at = tn; n.id = id; S.mk.news.unshift(n); if (S.mk.news.length > 8) S.mk.news.length = 8;
-    toast(n.t + (n.deal || n.fix ? ' · 🗺 Карта' : '')); if (n.bad) sfx.error(); else sfx.sparkle();
+    toast(n.t + (n.deal || n.fix ? ' · Імперія → Ринки' : ''), n.deal || n.fix ? () => toEmp('mk') : null); if (n.bad) sfx.error(); else sfx.sparkle();
     mapLive(true);
   }
   // Influence operations: spend what you have to win the race.
@@ -3111,7 +3187,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   ];
   function wiOp(O, btn) {
     const u = S.wi.uses[O.id] || 0, c = O.cost(u);
-    if (!O.need()) { deny(btn); return toast('Потрібен Олігархат: відкрий його на Карті'); }
+    if (!O.need()) { deny(btn); return toast('Спершу відкрий Олігархат: Імперія → 🏦'); }
     if (O.cur === 'inf' ? !mkSpend(c, btn) : !ecoSpend(c, btn, O.cur)) return;
     S.wi.uses[O.id] = u + 1;
     const r0 = wiRank(), before = incL('main'), t = O.go(), r1 = wiRank();
@@ -3127,8 +3203,12 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       const r = wiRank();
       setText(big, `🌍 ${num(Math.round(W.me))} · #${r}`);
       setText(sub, `+${num(Math.round((W.rate || wiPassive()) * 60))}/хв · сезон закінчиться через ${durLong(end() / 1000)}`);
-      setText(dom, `Бонус за місце: усі світи ×${xN(lWorld() - W.crowns * L2)}${W.crowns ? ` · корони 👑×${W.crowns}: ще ×${xN(W.crowns * L2)}` : ''}. Перше місце дає корону (×2 назавжди).`);
+      setText(dom, `Твоє місце дає всім світам ×${xN(lWorld() - W.crowns * L2)}: ×1,5 за кожного суперника позаду. Будь першим наприкінці сезону — отримаєш корону 👑 (×2 назавжди).${W.crowns ? ` Твої корони 👑×${W.crowns}: ще ×${xN(W.crowns * L2)}.` : ''}`);
     });
+    // Rival moves you can answer right now (the same ones as in Ринки news).
+    const tn = now(), live = S.mk.news.filter(n => n.riv && (n.deal || n.fix) && !n.done && n.until > tn);
+    if (live.length) node.append(h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, '⚔️ Ходи суперників'),
+      h('div', { class: 'riv-live' }, live.map(n => { const when = h('small'), row = h('div', { class: n.bad ? 'bad' : '' }, h('div', null, h('span', null, n.t), when)); row.append(newsAct(n, row, when, upd)); return row; }))));
     // Leaderboard.
     const board = h('div', { class: 'wi-board' });
     const draw = () => {
@@ -3145,7 +3225,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     const ops = WI_OPS.map(O => {
       const u = W.uses[O.id] || 0, c = O.cost(u), ok = O.need();
       const label = !ok ? '🔒' : O.cur === 'inf' ? `${c}⭐` : O.cur === 'cap' ? capMoney(c) : blkMoney(c);
-      return h('div', { class: 'mk-sk' }, h('b', null, `${O.e} ${O.n}`), h('small', null, O.d + (ok ? (u ? ` · використано ${u} раз(и), дорожчає` : '') : ' · потрібен Олігархат')),
+      return h('div', { class: 'mk-sk' }, h('b', null, `${O.e} ${O.n}`), h('small', null, O.d + (ok ? (u ? ` · сьогодні вже ${u} ${plural(u, 'раз', 'рази', 'разів')}, наступний дорожчий` : '') : ' · потрібен Олігархат')),
         btn(label, b => wiOp(O, b), () => ok && (O.cur === 'inf' ? S.mk.inf >= c : O.cur === 'cap' ? S.eco.cap >= c : S.eco.blk >= c)));
     });
     node.append(h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, '🎯 Операції впливу'), ...ops,
@@ -3153,6 +3233,138 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     if (W.hist.length) node.append(h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, '📜 Минулі сезони'),
       h('div', { class: 'mk-tags' }, W.hist.map(x => h('span', { class: 'mk-tag' }, `${x.r === 1 ? '👑' : '#' + x.r} · ${num(x.v)}🌍`)))));
   }
+  // ================= CHRONICLE: the story of Імперія К’юті Патуті =================
+  // Twelve chapters and a finale. S.story.ch is the last chapter reached (-1 = not started). Each chapter's goal
+  // is the next chapter's condition. An old save that already meets several jumps to the newest one at once.
+  const rivOk = () => !!(S.wi && townUnlocked() && S.wi.riv.length && S.wi.me > 0);
+  const bizOpen = (a, b) => S.biz.slice(a, b).filter(x => x.lvl > 0).length;
+  const toFarm = t => { if (world !== 'main') switchWorld('main'); if (tab !== t) setTab(t); };
+  const toEmp = v => { if (!townUnlocked()) return toFarm('glory'); if (world === 'emp') { if (mapView !== v) setETab(v); } else { mapView = v; switchWorld('emp'); } };
+  const toLayer = k => { if (LD[k] && LD[k].st()) switchWorld(k); else toEmp('mk'); };
+  const STORY = [
+    { n: 'Одна вівця', e: '🐑', t: 'Одна вівця, один бордер-колі й велика мрія. Світом поки правлять інші породи, але все колись починається з пасовища.',
+      at: () => S.stats.taps > 30 || S.biz[1].lvl > 0 || S.resets > 0, r: { x2: 1 }, snd: 'milestone',
+      g: { t: 'Відкрий 🧀 Сироварню', p: () => bizOpen(1, 4) / 3, s: () => `${bizOpen(1, 4)}/3: ✂️ Стрижка → 🧶 Прядильня → 🧀 Сироварня`, go: () => toFarm('biz') } },
+    { n: 'Лист із печаткою', e: '✉️', t: 'Лист від Доберман-Імперії: «Мила ферма. Продай, поки просимо ввічливо». Ти не продаєш.',
+      at: () => S.biz[3].lvl > 0, r: { balls: 3 }, snd: 'fanfare',
+      g: { t: 'Відкрий 🌍 Колі Глобал', p: () => bizOpen(0, 10) / 10, s: () => `${bizOpen(0, 10)}/10 бізнесів ферми`, go: () => toFarm('biz') } },
+    { n: 'Двері Ради', e: '🚪', t: 'Світова рада відповідає: «Фермерів не приймаємо. Приходьте з медалями».',
+      at: () => S.biz[9].lvl > 0, r: { balls: 5 }, snd: 'fanfare',
+      g: { t: 'Почни нову імперію за 🏅 медалі', p: () => has(claimable()) ? 1 : 0, s: () => has(claimable()) ? `Готово: +${numL(claimable())} 🏅 · вкладка «Слава»` : 'Медалі накопичуються з заробітком · вкладка «Слава»', go: () => toFarm('glory') } },
+    { n: 'Не пенсія, а ребрендинг', e: '🏅', t: 'Гроші згоріли, легенда лишилась. Медалі — твоя репутація.',
+      at: () => S.resets >= 1, r: { plat: 1 }, snd: 'fanfare',
+      g: { t: `Дійди до ліги «${leagueName(TOWN_LEAGUE)}»: там відкриється Містечко`, p: () => Math.max(0, Math.min(1, S.medalsEarned / leagueAt(TOWN_LEAGUE))),
+        s: () => `Зараз: ${leagueName(S.league || 0)} · ${Math.min(S.league || 0, TOWN_LEAGUE)}/${TOWN_LEAGUE}`, go: () => toFarm('glory') } },
+    { n: 'Шосте крісло', e: '🪑', t: 'Містечко на карті, і Рада нарешті дала тобі крісло. Останнє, шосте, поруч із Коргі.',
+      at: () => !!S.town, r: { inf: 5 }, snd: 'newWorld',
+      g: { t: 'Стань #5 у Світовій раді', p: () => { if (!rivOk()) return 0; const B = wiBoard(); return Math.min(1, S.wi.me / Math.max(1, B[4].v)); },
+        s: () => rivOk() ? `Зараз #${wiRank()} з 6 · Імперія → 🌍 Світ` : 'Набирай 🌍 світовий вплив · Імперія → 🌍 Світ', go: () => toEmp('world') } },
+    { n: 'Коргі позаду', e: '🫖', t: 'Коргі оголосили жалобу з чаюванням. Кожен суперник позаду — усі твої світи ×1,5. Ось навіщо Рада.',
+      at: () => rivOk() && wiRank() <= 5, r: { inf: 5 }, snd: 'overtake',
+      g: { t: 'Відкрий 🏦 Олігархат', p: () => 0, s: () => 'Імперія → 🏦 Олігархат', go: () => toEmp('olig') } },
+    { n: 'Своя еліта', e: '🎩', t: 'Доберман-Імперію тримають генерали й офшори. Тепер у тебе свої.',
+      at: () => ecoOn(), r: { cap: 1 }, snd: 'era',
+      g: { t: 'Відкрий ⚓ Порт', p: () => S.fab ? S.fab.biz.filter(b => b.lvl > 0).length / 5 : 0,
+        s: () => S.fab ? `Фабрика: ${S.fab.biz.filter(b => b.lvl > 0).length}/5 бізнесів, останній відкриває Порт` : 'Спершу відкрий Фабрику: Містечко → Експортний дім', go: () => toLayer(S.fab ? 'fab' : 'town') } },
+    { n: 'За море', e: '🚢', t: 'Хаскі-Холдинг роками тримав морські шляхи. Сьогодні з твого Порту вийшов перший корабель. Хаскі виють.',
+      at: () => !!S.port, r: { inf: 10 }, snd: 'newWorld',
+      g: { t: 'Збери 3 офшори 🏝', p: () => Math.min(1, (S.eco.off || 0) / 3), s: () => `${S.eco.off || 0}/3 · Імперія → 🏦 Олігархат`, go: () => toEmp('olig') } },
+    { n: 'Офшорна імперія', e: '🏝', t: 'Три острови, три печатки, жодного зайвого питання. Пуделі вже пишуть скаргу до Ради.',
+      at: () => (S.eco.off || 0) >= 3, r: { plat: 1 }, snd: 'fanfare',
+      g: { t: 'Відкрий 🧪 Лабораторію', p: () => S.port ? S.port.biz.filter(b => b.lvl > 0).length / 5 : 0,
+        s: () => S.port ? `Порт: ${S.port.biz.filter(b => b.lvl > 0).length}/5 бізнесів, останній відкриває Лабораторію` : 'Спершу відкрий Порт', go: () => toLayer(S.port ? 'port' : 'fab') } },
+    { n: 'Патенти Пуделів', e: '🧪', t: 'Пудель-Корпорація запатентувала навіть кучері. Твоя відповідь — дослідження без кінця.',
+      at: () => !!S.lab, r: { inf: 15 }, snd: 'newWorld',
+      g: { t: 'Виграй сезон Ради й отримай корону 👑', p: () => rivOk() ? (6 - wiRank()) / 5 : 0, s: () => rivOk() ? `Зараз #${wiRank()} з 6 · сезон закінчується опівночі` : 'Імперія → 🌍 Світ', go: () => toEmp('world') } },
+    { n: 'Корона', e: '👑', t: 'Рада вперше віддала корону колі. Доберман-Імперія мовчить — найгучніше, що вона робила.',
+      at: () => S.wi.crowns >= 1, r: { balls: 10 }, snd: 'crown',
+      g: { t: 'Збери 3 корони 👑', p: () => Math.min(1, S.wi.crowns / 3), s: () => `${S.wi.crowns}/3 · щодня новий сезон`, go: () => toEmp('world') } },
+    { n: 'Три корони', e: '👑', t: 'Суперники вже не сміються, вони рахують.',
+      at: () => S.wi.crowns >= 3, r: { plat: 2 }, snd: 'crown',
+      g: { t: 'Велика Отара: 👑7 · 🏝10 · Ліга легенд', p: () => (Math.min(1, S.wi.crowns / 7) + Math.min(1, (S.eco.off || 0) / 10) + Math.min(1, (S.league || 0) / 6)) / 3,
+        s: () => `👑 ${Math.min(S.wi.crowns, 7)}/7 · 🏝 ${Math.min(S.eco.off || 0, 10)}/10 · ${(S.league || 0) >= 6 ? '✓ ' : ''}${leagueName(Math.min(S.league || 0, 6))}`, go: () => toEmp('world') } },
+    { n: 'Велика Отара', e: '🌟', fin: 1, t: 'Рада зібралась востаннє й проголосувала одноголосно. Навіть Такса-Трест. Відтепер світ — одна велика отара, і пасеш її ти.',
+      at: () => S.wi.crowns >= 7 && (S.eco.off || 0) >= 10 && (S.league || 0) >= 6, r: { inf: 25 }, snd: 'crown' }
+  ];
+  const chNum = i => STORY[i].fin ? '★' : String(i + 1);
+  // Story rewards: grant() covers treats, balls and platinum; ⭐ and a start of 💼 capital are added here.
+  function storyGive(r) {
+    const out = [];
+    const g = {}; for (const k of ['x2', 'balls', 'plat']) if (r[k]) g[k] = r[k];
+    if (Object.keys(g).length) out.push(grant(g));
+    if (r.inf) { S.mk.inf += r.inf; S.mk.earned += r.inf; out.push(`+${r.inf}⭐`); }
+    if (r.cap) { const c = Math.max(Math.log10(1000), (ecoOn() ? capRateL() : 0) + Math.log10(600)); S.eco.cap = ladd(S.eco.cap, c); out.push(capMoney(c)); }
+    return out.join(' ');
+  }
+  let storyAt = 0;
+  function storyCheck(tn) {
+    if (tn - storyAt < 1500 || tn - lastTap < 1500) return; storyAt = tn;
+    const st = S.story; let top = st.ch;
+    for (let i = STORY.length - 1; i > st.ch; i--) { let ok = false; try { ok = STORY[i].at(); } catch (e) {} if (ok) { top = i; break; } }
+    if (top <= st.ch) return;
+    const from = st.ch, sum = {};
+    for (let i = from + 1; i <= top; i++) for (const [k, v] of Object.entries(STORY[i].r)) sum[k] = k === 'cap' ? 1 : (sum[k] || 0) + v;
+    const gift = storyGive(sum);
+    st.ch = top; save();
+    const C = STORY[top], skip = top - from - 1;
+    // A save that already went far (first look at the chronicle, or several chapters at once) catches up quietly:
+    // a tappable toast with the newest chapter and the rewards, no modal over whatever the player is doing.
+    if (skip > 0) { toast(`📜 Хроніка: розділ ${chNum(top)} «${C.n}» · ${gift}`, openChronicle, 5000); sfx.magnitude(); storyLive(); return; }
+    sfx[C.snd || 'fanfare'](); buzz([30, 40, 60]); if (!SET.calm) confetti(innerWidth / 2, innerHeight * 0.3, 60);
+    const nx = C.g ? `<br><br><b>Далі:</b> ${C.g.t}` : '';
+    modal({ emoji: C.e, title: `Розділ ${chNum(top)}: «${C.n}»`,
+      text: `<i>${C.t}</i><br><br>Нагорода: <b>${gift}</b>${nx}`,
+      actions: C.g ? [{ label: 'Пізніше' }, { label: 'До мети →', primary: true, on: () => C.g.go() }] : [{ label: 'Добре', primary: true }] });
+    storyLive();
+  }
+  // The full chronicle: every chapter reached, the current goal, the ones still ahead as locked lines.
+  function openChronicle() {
+    const ch = S.story.ch, box = h('div', { class: 'chr-list' });
+    STORY.forEach((C, i) => {
+      if (i <= ch) box.append(h('div', { class: 'chr-it' + (i === ch ? ' cur' : '') }, h('span', { class: 'chr-e' }, C.e),
+        h('div', null, h('b', null, `${chNum(i)}. ${C.n}`), h('small', null, C.t))));
+      else box.append(h('div', { class: 'chr-it lock' }, h('span', { class: 'chr-e' }, '🔒'), h('div', null, h('b', null, `${chNum(i)}. ${i === ch + 1 ? C.n : '…'}`), h('small', null, i === ch + 1 && STORY[ch] && STORY[ch].g ? 'Мета: ' + STORY[ch].g.t : 'Попереду'))));
+    });
+    const C = STORY[ch], go = C && C.g ? [{ label: 'Закрити' }, { label: 'До мети →', primary: true, on: () => C.g.go() }] : [{ label: 'Закрити', primary: true }];
+    modal({ emoji: null, title: '📜 Хроніка імперії', node: box, actions: go });
+    const cur = box.querySelector('.cur'); if (cur) setTimeout(() => cur.scrollIntoView({ block: 'center' }), 0);
+  }
+  // The compact card at the top of the Imperia screen.
+  function storyCard(upd) {
+    const ch = S.story.ch; if (ch < 0) return null;
+    const C = STORY[ch], G = C.g;
+    const fill = h('i'), sub = h('small', { class: 'chr-s' });
+    const card = h('div', { class: 'chr-card' + (G ? '' : ' fin') },
+      h('button', { class: 'chr-head', 'aria-label': 'Відкрити хроніку' }, h('span', { class: 'chr-e' }, C.e),
+        h('div', null, h('small', { class: 'chr-k' }, `📜 Хроніка · розділ ${chNum(ch)} з ${STORY.length - 1}`), h('b', null, C.n), h('small', { class: 'chr-t' }, C.t)), h('span', { class: 'chr-more' }, '›')));
+    card.firstChild.addEventListener('click', () => { sfx.tick(); openChronicle(); });
+    if (G) {
+      const go = h('button', { class: 'act sm' }, 'До мети →'); go.addEventListener('click', () => { sfx.tick(); G.go(); });
+      card.append(h('div', { class: 'chr-goal' }, h('div', null, h('b', null, '🎯 ' + G.t), sub, h('div', { class: 'gb' }, fill)), go));
+      upd.push(() => { let p = 0; try { p = G.p(); } catch (e) {} fill.style.width = (Math.max(0, Math.min(1, p)) * 100).toFixed(1) + '%'; try { setText(sub, G.s()); } catch (e) {} });
+    }
+    return card;
+  }
+  // One line on the farm, under the scene and the boosts: the chapter's goal and how far it is.
+  let storyKey = '';
+  function renderStoryLine() {
+    const el = $('storyLine'), ch = S.story.ch, C = STORY[ch];
+    const show = world === 'main' && ch >= 0 && C && !!C.g;
+    if (el.hidden === show) el.hidden = !show;
+    if (!show) return;
+    const key = ch + '';
+    if (key !== storyKey) {
+      storyKey = key; el.innerHTML = '';
+      el.append(h('span', { class: 'ge' }, '📜'), h('div', null, h('b', null, C.g.t), h('small')), h('span', { class: 'eta' }, '›'), h('div', { class: 'gb' }, h('i')));
+      el.onclick = () => { sfx.tick(); C.g.go(); };
+      el.setAttribute('aria-label', `Розділ ${chNum(ch)}: ${C.n}. Мета: ${C.g.t}`);
+    }
+    let p = 0; try { p = C.g.p(); } catch (e) {}
+    el.querySelector('.gb i').style.width = (Math.max(0, Math.min(1, p)) * 100).toFixed(1) + '%';
+    let s = ''; try { s = C.g.s(); } catch (e) {}
+    setText(el.querySelector('small'), `Розділ ${chNum(ch)} · ${s}`);
+  }
+  function storyLive() { storyKey = ''; renderStoryLine(); if (world === 'emp') mapLive(true); }
   let mapView = 'mk';
   const olSec = (title, ...kids) => h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, title), ...kids);
   const etaTxt = s => !isFinite(s) ? '—' : s < 3600 ? mmss(s * 1000) : durLong(s);
@@ -3239,7 +3451,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     { id: 'world', e: '🌍', label: 'Світ', title: '🌍 Світова рада' }, { id: 'auto', e: '🤖', label: 'Авто', title: '🤖 Автопілоти' }];
   function empDash(upd) {
     const chip = (id, e, lab) => { const v = h('b'), b = h('button', { class: 'emp-k' + (mapView === id ? ' on' : '') }, h('span', { class: 'e' }, e), v, h('small', null, lab)); b.addEventListener('click', () => { if (mapView !== id) setETab(id); }); return [b, v]; };
-    const [b1, v1] = chip('mk', '⭐', 'Вплив'), [b2, v2] = chip('olig', '💼', 'Капітал'), [b3, v3] = chip('world', '🌍', 'Місце'), [b4, v4] = chip('auto', '🤖', 'покупок/с');
+    const [b1, v1] = chip('mk', '⭐', 'Зірки'), [b2, v2] = chip('olig', '💼', 'Капітал'), [b3, v3] = chip('world', '🌍', 'Місце'), [b4, v4] = chip('auto', '🤖', 'покупок/с');
     upd.push(() => {
       setText(v1, num(Math.floor(S.mk.inf)));
       setText(v2, ecoOn() ? numL(S.eco.cap) : '🔒');
@@ -3253,6 +3465,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     list.innerHTML = ''; refs = [];
     const node = h('div', { class: 'map emp' + (mapView === 'auto' ? ' aphq' : '') });
     if (mapView === 'auto') buildAuto(node, upd); else buildMap(node, upd);
+    const sc = storyCard(upd); if (sc) list.append(sc);
     list.append(empDash(upd), node);
     upd.forEach(f => f());
     window.scrollTo(0, y);
@@ -3276,12 +3489,24 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   }
   // Called when something on the map changed by itself (news, ⭐): redraw if the map is open.
   function mapLive(redraw) { if (mapIsOpen()) { if (redraw) openMap(true); else mapNeedsDraw = true; } }
+  // The action of a live deal or attack, with a countdown. When it runs out, the button goes and the line dims.
+  function newsAct(n, row, when, upd, pre) {
+    const b = h('button', { class: 'act sm' }, n.deal ? `Підписати · ${n.deal.c}⭐` : `${n.riv ? 'Відбити' : 'Залагодити'} · ${FIX_C}⭐`);
+    b.addEventListener('click', () => n.deal ? takeDeal(n, b) : fixNews(n, b));
+    refsCost(b, () => S.mk.inf >= (n.deal ? n.deal.c : FIX_C));
+    upd.push(() => {
+      const left = n.until - now(), p = pre ? pre() + ' · ' : '';
+      if (n.done || left <= 0) { if (b.isConnected) b.remove(); row.classList.add('old'); setText(when, p + (n.done ? '✓ зроблено' : 'час минув')); return; }
+      setText(when, `${p}ще ${mmss(left)}`);
+    });
+    return b;
+  }
   function buildMap(node, upd) {
     const M = S.mk, tn = now();
     if (mapView === 'world') renderWorld(node, upd); else if (mapView === 'olig') renderOlig(node, upd); else {
     const infB = h('div', { class: 'big' });
     upd.push(() => setText(infB, `⭐ ${num(Math.floor(M.inf))}`));
-    node.append(h('div', { class: 'mk-top inf' }, infB, h('div', null, h('b', null, 'Вплив'), h('small', null, 'Кожен новий розряд (×10) у будь-якому світі дає +1⭐. Витрачай на дороги, ажіотаж і контракти.'))));
+    node.append(h('div', { class: 'mk-top inf' }, infB, h('div', null, h('b', null, 'Зірки'), h('small', null, '+1⭐ щоразу, коли «Зароблено» будь-якого світу росте в 10 разів. Витрачай на дороги, ажіотаж, контракти й лобі в Раді.'))));
     MAP_ORDER.forEach((M2, j) => {
       const k = M2.k, L = k === 'main' ? null : LD[k].st(), open = k === 'main' || !!L;
       const W = WORLD_NAV.find(x => x.k === k);
@@ -3292,8 +3517,10 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       if (open) {
         const price = h('span'), sp = h('span', { class: 'mk-sp' }), tags = h('div', { class: 'mk-tags' });
         body.append(h('div', { class: 'mk-row' }, '📊 Ринок', sp, price), tags);
-        const hy = h('button', { class: 'act sm' }, `🔥 Ажіотаж ×${mkSk('pr') ? 20 : 10} · ${HYPE_C}⭐`);
-        hy.addEventListener('click', () => hype(k, hy));
+        // A world that has barely started (no managers or a handful of levels) gets one clear next step instead of hype.
+        const behind = k !== 'main' && (!L.biz.some(b => b.mgr) || lvSum(L) < 25);
+        const hy = behind ? h('button', { class: 'act mk-cta' }, `Наступний крок: відбудуй ${MK_ACC[k] || M2.n}\u00a0→`) : h('button', { class: 'act sm' }, `🔥 Ажіотаж ×${mkSk('pr') ? 20 : 10} · ${HYPE_C}⭐`);
+        hy.addEventListener('click', () => { if (behind) { $('modal').hidden = true; switchWorld(k); } else hype(k, hy); });
         body.append(h('div', { class: 'mk-acts' }, hy));
         let lastSp = '';
         upd.push(() => {
@@ -3306,7 +3533,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
           const txt = evs.map(e => `${e.l < 0 ? '⚠️' : e.hype ? '🔥' : '✨'} ×${xN(e.l)} ${mmss(e.until - t2)}`).join('|') + (routeLv(k) ? `|🛣 ×${numL(routeLv(k) * ROUTE_L)}` : '');
           if (tags.dataset.t !== txt) { tags.dataset.t = txt; tags.innerHTML = ''; txt.split('|').filter(Boolean).forEach(x => tags.append(h('span', { class: 'mk-tag' + (x.startsWith('⚠️') ? ' bad' : '') }, x))); }
         });
-        refsCost(hy, () => S.mk.inf >= HYPE_C);
+        if (!behind) refsCost(hy, () => S.mk.inf >= HYPE_C);
       }
       node.append(h('div', { class: 'map-st' + (open ? '' : ' locked') + (world === k ? ' here' : '') }, img(M2.pic(), 'map-pic'), body));
       // The arrow to the next stage carries its link and the road you can upgrade.
@@ -3326,14 +3553,11 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     const news = h('div', { class: 'mk-news' });
     if (!M.news.length) news.append(h('div', { class: 'old' }, 'Поки тихо. Новини з’являються кожні кілька хвилин.'));
     M.news.forEach(n => {
-      const live = (n.deal || n.fix) && !n.done && n.until > tn;
-      const row = h('div', { class: (n.until && n.until <= tn) || n.done ? 'old' : '' }, h('span', null, n.t), h('small', null, `${durLong(Math.max(1, (tn - n.at) / 1000))} тому${n.done ? ' · ✓ зроблено' : ''}`));
-      if (live) {
-        const b = h('button', { class: 'act sm' }, n.deal ? `Підписати · ${n.deal.c}⭐` : `Залагодити · ${FIX_C}⭐`);
-        b.addEventListener('click', () => n.deal ? takeDeal(n, b) : fixNews(n, b));
-        refsCost(b, () => S.mk.inf >= (n.deal ? n.deal.c : FIX_C));
-        row.append(b);
-      }
+      const live = (n.deal || n.fix) && !n.done && n.until > tn, when = h('small');
+      const ago = () => `${durLong(Math.max(1, (now() - n.at) / 1000))} тому`;
+      const row = h('div', { class: (n.until && n.until <= tn) || n.done ? 'old' : '' }, h('span', null, n.t), when);
+      setText(when, `${ago()}${n.done ? ' · ✓ зроблено' : (n.deal || n.fix) && !live ? ' · час минув' : ''}`);
+      if (live) { row.append(newsAct(n, row, when, upd, ago)); }
       news.append(row);
     });
     node.append(h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, '📰 Новини ринку'), news));
@@ -3691,7 +3915,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
         $('rate').innerHTML = `<b>+${money(perSec())}/с</b> від менеджерів${bm > 1 ? ` · ✨×${num(bm)}` : ''}`;
         $('tapVal').textContent = `+${money(tapBase() + Math.log10(fz))} за тап`;
       }
-      renderGoal();
+      renderGoal(); renderStoryLine();
       $('medalCount').textContent = numL(S.medals);
       $('streakCount').textContent = S.streak.count;
       for (const f of evRefs) f();
@@ -3718,10 +3942,16 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     m.onclick = e => { if (e.target === m && !sticky) m.hidden = true; };
   }
   let toastT = null;
-  function toast(msg) {
+  // A priority toast (a rank change in the Rada) is not replaced by ordinary ones; they wait their turn.
+  let toastHold = 0;
+  function toast(msg, on, ms, prio) {
+    const tp = performance.now();
+    if (!prio && tp < toastHold) { setTimeout(() => toast(msg, on, ms), toastHold - tp + 60); return; }
+    if (prio) toastHold = tp + (ms || 3600);
     document.querySelectorAll('.toast').forEach(t => t.remove());
-    const t = h('div', { class: 'toast', role: 'status' }, msg); document.body.append(t);
-    clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 2600);
+    const t = h('div', { class: 'toast' + (on ? ' tap' : ''), role: 'status' }, msg); document.body.append(t);
+    if (on) t.addEventListener('click', () => { t.remove(); sfx.tick(); on(); });
+    clearTimeout(toastT); toastT = setTimeout(() => t.remove(), ms || (on ? 3600 : 2600));
   }
   function openSettings() {
     const row = (key, title, sub) => {
@@ -3812,8 +4042,10 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     if (autoUntil && tn > autoUntil) { autoUntil = 0; renderEvents(); }
     if (ensureEv()) { if (world === 'ev') { switchWorld('main'); toast('🎉 Подія завершилась — у світі вже нова!'); } else updateSceneBtns(); }
     mkEvents(tn);
-    if (document.hidden || !$('modal').hidden) return;
+    // A chapter never lands right on top of another modal: it waits ~4 s after the last one closes.
+    if (document.hidden || !$('modal').hidden) { storyAt = tn + 2500; return; }
     if (leagueFor(S.medalsEarned) > (S.league || 0)) return checkLeague();
+    storyCheck(tn);
     if (world === 'main') {
       if (!gold && !escape && tn > nextGold) { spawnGold(); nextGold = tn + rand(60, 180) * 1000 / goldFreq(); }
       if (!escape && !gold && tn > nextEscape && S.stats.taps > 20 && !(brk && brk.state === 'run')) spawnEscape();
@@ -3993,7 +4225,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   save();
   requestAnimationFrame(frame);
   cloudInit();
-  if (location.hash === '#debug') window.__collie = { get S() { return S; }, freshLayer, LAB_BIZ, switchWorld, autoRun, autoRateOf, wiTick, wiRank, wiSeason, rivalMoves, lWorld, wiGain, openAuto, nightShift, lStake, startOlig, ecoTick, upgraderBuy, lEco, ecoWL, capRateL, capPlan, agPlan, capCands, hire, buyOff, buySmug, autoPick, get agLast() { return agLast; }, mkNews, mkTick, burst, spawnGold, spawnLayerGold, mysteryCrate, autoReport, spawnEscape, offerRace, startRace, startFrenzy, renderList, setTab, cloudSave, get cloud() { return cloud; }, grant, switchWorld, offerBreak, startBreak, useTreat, catchUp, openPantry, get world() { return world; }, get brk() { return brk; }, nearestGoal, brkWall, ensureEv, ensureLayers, autoRun, LD, lTick, openMap, setLTab, LAYERS, resLv, upgAt, openUpg, lOpenUpg, tapLc, get ltab() { return ltab; } };
+  if (location.hash === '#debug') window.__collie = { get S() { return S; }, freshLayer, LAB_BIZ, switchWorld, autoRun, autoRateOf, wiTick, wiRank, wiSeason, rivalMoves, lWorld, wiGain, openAuto, nightShift, lStake, startOlig, ecoTick, upgraderBuy, lEco, ecoWL, capRateL, capPlan, agPlan, capCands, hire, buyOff, buySmug, autoPick, get agLast() { return agLast; }, mkNews, mkTick, burst, spawnGold, spawnLayerGold, mysteryCrate, autoReport, spawnEscape, offerRace, startRace, startFrenzy, renderList, setTab, cloudSave, get cloud() { return cloud; }, grant, switchWorld, offerBreak, startBreak, useTreat, catchUp, openPantry, get world() { return world; }, get brk() { return brk; }, nearestGoal, brkWall, ensureEv, ensureLayers, autoRun, LD, lTick, openMap, setLTab, LAYERS, resLv, upgAt, openUpg, lOpenUpg, tapLc, get ltab() { return ltab; }, openChronicle, storyCheck, toEmp, setETab, STORY, get rankSeen() { return rankSeen; }, rankDrama };
 
   // Installable app when served from its own site (not inside the Claude viewer).
   if ('serviceWorker' in navigator && !window.claude && /^https:$|^http:$/.test(location.protocol) && !/claude/.test(location.hostname) && document.querySelector('link[rel=manifest]')) {
