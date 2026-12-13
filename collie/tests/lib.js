@@ -103,7 +103,8 @@ async function settle(page, ms = 1800) { await page.waitForTimeout(ms); await cl
 // Horizontal overflow of the page; lists the widest offenders.
 async function overflow(page) {
   return page.evaluate(() => {
-    const W = document.documentElement.clientWidth, dx = document.documentElement.scrollWidth - W;
+    // In mobile emulation a too-wide page grows the layout viewport (innerWidth > clientWidth) instead of scrolling.
+    const W = document.documentElement.clientWidth, dx = Math.max(document.documentElement.scrollWidth, innerWidth) - W;
     const off = [];
     if (dx > 0) for (const el of document.querySelectorAll('body *')) {
       const r = el.getBoundingClientRect(); if (!r.width || r.right <= W + 1) continue;
@@ -140,7 +141,9 @@ async function badState(page) {
 }
 
 const tabNames = page => page.evaluate(() => [...document.querySelectorAll('#tabs button')].map(b => b.textContent.trim()));
-async function clickTab(page, i) { await page.locator('#tabs button').nth(i).click(); await page.waitForTimeout(250); }
+// Clicks through the DOM: when a page overflows at 360 px the bottom bar can sit outside the visual viewport,
+// and a pointer click would hang; overflow itself is checked by layout.test.js.
+async function clickTab(page, i) { await page.evaluate(i => document.querySelectorAll('#tabs button')[i].click(), i); await page.waitForTimeout(250); }
 async function goWorld(page, k) {
   if (k === 'emp') await page.locator('#worlds .wd-map').click();
   else if (k === 'ev') await page.locator('#worlds .wd-ev').click();

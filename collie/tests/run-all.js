@@ -28,7 +28,7 @@ async function runTests(tests, filters = []) {
     try {
       await Promise.race([T.run(t), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout after ' + TIMEOUT / 1000 + 's')), TIMEOUT))]);
     } catch (e) {
-      result = 'FAIL'; err = e instanceof Error ? (e.constructor.name === 'AssertError' ? e.message : (e.stack || e.message).split('\n').slice(0, 2).join(' ')) : String(e);
+      result = 'FAIL'; err = e instanceof Error ? (e.constructor.name === 'AssertError' ? e.message : e.message.split('\n').slice(0, 8).join(' ').replace(/\u001b\[[0-9;]*m/g, '').replace(/\s+/g, ' ')) : String(e);
     }
     // Any page error or console error anywhere in the test fails it.
     const errs = [...new Set(games.flatMap(g => g.errors))];
