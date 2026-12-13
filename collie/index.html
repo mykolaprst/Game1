@@ -514,7 +514,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   };
   // Treats: boosts the player keeps and uses when they choose.
   const TREATS = {
-    x2: { n: 'Медове печиво', d: 'Прибуток ферми ×2 на 10 хв' },
+    x2: { n: 'Медове печиво', d: 'Прибуток ферми ×2 на 10 хв. Кожне наступне: +1 до множника (до ×11), далі +час' },
     warp: { n: 'Пісочний годинник', d: 'Одразу дохід ферми за 1 годину' },
     auto: { n: 'Свисток', d: 'Зграя тапає за тебе 1 хв (8 тапів/с)' }
   };
@@ -653,6 +653,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
+  const COOKIE = 'Печиво', COOKIE_CAP = 11;
   const SAVE = 'collie-tycoon-v2', SAVE_V1 = 'collie-tycoon-v1', SETTINGS = 'collie-settings';
 
   // ================= SETTINGS =================
@@ -776,17 +777,29 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   const potentialMedals = () => Math.floor(Math.sqrt(S.total / 1e10));
   const claimable = () => Math.max(0, potentialMedals() - S.medalsEarned);
   function earn(v) { S.money += v; S.run += v; S.total += v; }
-  // Boosts of the same kind don't multiply each other: a second cookie adds its time to the first one.
+  // Boosts of the same kind don't multiply each other. Cookies add +1 to the multiplier up to ×11; after that they add time.
+  // Every other boost adds its time to the one already running.
   function mergeBoosts(list) {
     const t = now(), out = [];
     for (const b of list) {
       if (!(b.until > t)) continue;
-      const same = out.find(o => o.label === b.label && o.mult === b.mult);
-      if (same) same.until += b.until - t; else out.push(Object.assign({}, b));
+      const cookie = b.label === COOKIE;
+      const same = out.find(o => o.label === b.label && (cookie || o.mult === b.mult));
+      if (!same) out.push(Object.assign({}, b));
+      else if (cookie && same.mult < COOKIE_CAP) { same.mult = Math.min(COOKIE_CAP, same.mult + b.mult - 1); same.until = Math.max(same.until, b.until); }
+      else same.until += b.until - t;
     }
     return out;
   }
-  function addBoost(mult, sec, label) { S.boosts = mergeBoosts(S.boosts.concat({ mult, until: now() + sec * boostDur() * 1000, label })); renderEvents(); }
+  function addBoost(mult, sec, label) {
+    const t = now(), ms = sec * boostDur() * 1000;
+    S.boosts = S.boosts.filter(b => b.until > t);
+    const same = S.boosts.find(b => b.label === label && (label === COOKIE || b.mult === mult));
+    if (!same) S.boosts.push({ mult, until: t + ms, label });
+    else if (label === COOKIE && same.mult < COOKIE_CAP) { same.mult++; same.until = Math.max(same.until, t + ms); }
+    else same.until += ms;
+    renderEvents();
+  }
 
   // ================= RESOURCES: treats, balls, platinum =================
 
@@ -856,7 +869,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   function useTreat(k, btn) {
     if (!(S.inv[k] > 0)) return deny(btn);
     S.inv[k]--;
-    if (k === 'x2') { addBoost(2, 600, 'Печиво'); const b = S.boosts.find(x => x.label === 'Печиво'); celebrate(`🍪 Прибуток ×2 · разом ${dur((b.until - now()) / 1000)}`, 'gold'); }
+    if (k === 'x2') { addBoost(2, 600, 'Печиво'); const b = S.boosts.find(x => x.label === COOKIE); celebrate(`🍪 Прибуток ×${b.mult}${b.mult >= COOKIE_CAP ? ' (максимум, далі додається час)' : ''} · ${durLong((b.until - now()) / 1000)}`, 'gold'); }
     if (k === 'warp') { const v = incomeFor(3600); earn(v); celebrate(`⏳ Стрибок у часі: +${money(v)}`, 'coins'); }
     if (k === 'auto') { autoUntil = Math.max(now(), autoUntil) + 60000 * boostDur(); renderEvents(); celebrate('📯 Зграя тапає за тебе!', 'bark'); }
     updateSceneBtns(); save();
