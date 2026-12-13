@@ -149,7 +149,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---------- Buttons with press depth ---------- */
 .buy, .act {
   border: none; background: var(--accent); color: var(--accent-ink); font-weight: 900; font-variant-numeric: tabular-nums;
-  box-shadow: 0 3px 0 var(--accent-d); transform: translateY(0); transition: transform 0.06s, box-shadow 0.06s;
+  box-shadow: 0 3px 0 var(--accent-d); transform: translateY(0); transition: transform 0.06s, box-shadow 0.06s, background-color 0.3s, color 0.3s;
 }
 .buy:active, .act:active { transform: translateY(3px); box-shadow: 0 0 0 var(--accent-d); }
 .buy.off, .act.off { background: var(--bar); color: var(--dim); box-shadow: 0 3px 0 var(--bar-d); }
@@ -1944,7 +1944,8 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   // ================= UI: lists =================
   let refs = [];
   const list = $('list');
-  const setOff = (btn, off) => { off = !!off; btn.classList.toggle('off', off); btn.setAttribute('aria-disabled', off ? 'true' : 'false'); };
+  // Touches the DOM only when the state really changes, so buttons never flicker.
+  const setOff = (btn, off) => { off = !!off; if (btn.classList.contains('off') === off && btn.hasAttribute('aria-disabled')) return; btn.classList.toggle('off', off); btn.setAttribute('aria-disabled', off ? 'true' : 'false'); };
   function renderList() {
     list.innerHTML = ''; refs = []; ordersEl = null;
     if (isLayer(world)) { renderLayer(world); refresh(true); return; }
