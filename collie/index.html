@@ -341,9 +341,17 @@ body.calm .scene .cloud { display: none; }
 .map-back div { display: flex; gap: 6px; align-items: center; }
 .map-back div b { margin-left: auto; color: var(--good); }
 .map-back .ic { width: 16px; height: 16px; }
+.wi-board { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+.wi-row { display: grid; grid-template-columns: 30px 1fr auto; gap: 2px 8px; align-items: center; padding: 7px 10px; border-radius: 12px; border: 1px solid var(--line); font-size: 13px; text-align: left; }
+.wi-row.me { border-color: #ffd23f; background: color-mix(in srgb, #ffd23f 22%, var(--card)); font-weight: 800; }
+.wi-pl { font-weight: 900; color: var(--dim); }
+.wi-row b { font-variant-numeric: tabular-nums; }
+.wi-bar { grid-column: 2 / 4; height: 5px; border-radius: 4px; background: color-mix(in srgb, var(--line) 80%, transparent); overflow: hidden; }
+.wi-bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.wi-row.me .wi-bar i { background: #ffb400; }
 /* ---- Oligarchy ---- */
-.map-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: color-mix(in srgb, var(--line) 60%, transparent); margin-bottom: 10px; }
-.map-seg button { all: unset; cursor: pointer; text-align: center; padding: 9px 6px; border-radius: 10px; font-weight: 800; font-size: 13.5px; position: relative; }
+.map-seg { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: color-mix(in srgb, var(--line) 60%, transparent); margin-bottom: 10px; }
+.map-seg button { all: unset; cursor: pointer; text-align: center; padding: 9px 2px; border-radius: 10px; font-weight: 800; font-size: 12.5px; position: relative; }
 .map-seg button.on { background: var(--card); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15); }
 .map-seg .dot { position: absolute; top: 6px; right: 10px; }
 .ol-intro { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px; }
@@ -469,6 +477,24 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
 .league p { margin: 6px 0 0; font-size: 13.5px; }
 .league .up { color: var(--good); }
 .league .lg-rw { color: var(--dim); font-size: 12.5px; }
+
+/* v4.6 UI audit fixes */
+.act.wide{white-space:normal;line-height:1.25;text-wrap:balance}
+.tabs-in{grid-auto-columns:minmax(0,1fr)} .tabs button{min-width:0}
+.bar .fill.fast{animation:none}
+.order.ready,.icon-btn.ready,.scene-btn.glow{animation:none}
+.order.ready,.scene-btn.glow{box-shadow:0 0 0 2px var(--accent),0 0 12px color-mix(in srgb,var(--accent) 45%,transparent),var(--shadow)}
+.icon-btn.ready{box-shadow:inset 0 0 0 3px var(--accent),0 0 12px color-mix(in srgb,var(--accent) 50%,transparent)}
+body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-31px}
+.toast{pointer-events:none}
+.burst{background:rgba(24,18,4,.97)}
+#buySeg button,.chip,.order .act,.buy,.map .act.sm,.link-btn{min-height:40px}
+.chip{min-width:40px;justify-content:center}
+:root{--good-ink:#1d7a3a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--good-ink:#5fd383}}
+:root[data-theme="dark"]{--good-ink:#5fd383}
+.rate b,.done-tag,.link-row>b,.map-inc,.mk-up,.league .up{color:var(--good-ink)}
+#modal .m-card .m-actions{position:sticky;bottom:-22px;background:linear-gradient(transparent,var(--card) 35%);padding-top:14px;z-index:2}
 </style>
 </head>
 <body>
@@ -618,7 +644,9 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     { id: 'olig1', e: '👑', n: 'Перший олігарх', d: 'Підвищ колі до олігарха', t: () => S.eco.c[5] >= 1 },
     { id: 'off5', e: '🏝️', n: 'Острівна імперія', d: '5 офшорів', t: () => S.eco.off >= 5 },
     { id: 'audit1', e: '🚨', n: 'Під слідством', d: 'Пройди податкову перевірку', t: () => S.eco.audits >= 1 },
-    { id: 'dogs100', e: '🐕', n: 'Ціле суспільство', d: '100 колі в кастах', t: () => S.eco.c.slice(1).reduce((a, b) => a + Math.floor(b), 0) >= 100 }
+    { id: 'dogs100', e: '🐕', n: 'Ціле суспільство', d: '100 колі в кастах', t: () => S.eco.c.slice(1).reduce((a, b) => a + Math.floor(b), 0) >= 100 },
+    { id: 'wi1', e: '🌍', n: 'Світовий гравець', d: 'Стань першим у Світовій раді', t: () => S.wi.season > 0 && S.wi.riv.length > 0 && townUnlocked() && wiRank() === 1 },
+    { id: 'crown3', e: '👑', n: 'Три корони', d: 'Виграй 3 сезони Світової ради', t: () => S.wi.crowns >= 3 }
   ];
 
   // Painted with Nano Banana 3 (fal.ai); files in art/. Listed literally so the single-file build can inline them.
@@ -658,15 +686,15 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     { id: 'goose', art: 'goose', n: 'Гусак-пищалка', d: l => `Нагороди замовлень і втікачів ×${1 + 2 * l}`, cost: 30, k: 1.9, max: 15 },
     { id: 'lamp', art: 'lamp', n: 'Нічник', d: l => `Офлайн-дохід ×${1 + l}, ліміт щонайменше ${8 + 4 * l} год`, cost: 45, k: 1.9, max: 10 },
     { id: 'yarn', art: 'yarn', n: 'Вовняний клубок', d: l => `Вовна з ферми дає Містечку ×${num(Math.pow(1.5, l))}`, cost: 25, k: 1.8, max: 30, need: () => !!S.town, lock: 'Відкривається з Містечком' },
-    { id: 'anchor', art: 'anchor', n: 'Гумовий якір', d: l => `Порт заробляє ×${num(Math.pow(2, l))}`, cost: 50, k: 1.8, max: 30, need: () => !!S.port },
-    { id: 'flask', art: 'flask', n: 'Гумова колба', d: l => `Лабораторія заробляє ×${num(Math.pow(2, l))}`, cost: 60, k: 1.8, max: 30, need: () => !!S.lab },
-    { id: 'helmet', art: 'helmet', n: 'Каска', d: l => `Цехи Фабрики працюють у ${num(Math.pow(1.5, l))} раза швидше`, cost: 40, k: 1.8, max: 30, need: () => !!S.fab, lock: 'Відкривається з Фабрикою' }
+    { id: 'anchor', art: 'anchor', n: 'Гумовий якір', d: l => `Порт заробляє ×${num(Math.pow(2, l))}`, cost: 50, k: 1.8, max: 30, need: () => !!S.port, lock: 'Відкривається з Портом' },
+    { id: 'flask', art: 'flask', n: 'Гумова колба', d: l => `Лабораторія заробляє ×${num(Math.pow(2, l))}`, cost: 60, k: 1.8, max: 30, need: () => !!S.lab, lock: 'Відкривається з Лабораторією' },
+    { id: 'helmet', art: 'helmet', n: 'Каска', d: l => `Цехи Фабрики працюють ×${num(Math.pow(1.5, l))} швидше`, cost: 40, k: 1.8, max: 30, need: () => !!S.fab, lock: 'Відкривається з Фабрикою' }
   ];
   const PLATS = [
     { id: 'fleece', n: 'Платинове руно', d: l => `Прибуток усіх бізнесів ×${num(Math.pow(3, l))}`, cost: 1, k: 1.7, max: 40 },
-    { id: 'whistle', n: 'Платиновий свисток', d: l => `Усі цикли бізнесів у ${num(Math.pow(1.5, l))} раза швидші`, cost: 2, k: 1.7, max: 25 },
+    { id: 'whistle', n: 'Платиновий свисток', d: l => `Усі цикли бізнесів ×${num(Math.pow(1.5, l))} швидші`, cost: 2, k: 1.7, max: 25 },
     { id: 'collar', n: 'Платиновий нашийник', d: l => `Кожна медаль дає +${2 + l}% замість +2%`, cost: 3, k: 1.8, max: 20 },
-    { id: 'larder', n: 'Платинова комора', d: l => `Ласощі й бусти діють у ${1 + l} раза довше`, cost: 4, k: 2, max: 5 },
+    { id: 'larder', n: 'Платинова комора', d: l => `Ласощі й бусти діють ×${1 + l} довше`, cost: 4, k: 2, max: 5 },
     { id: 'star', n: 'Платинова зірка', d: l => `Прибуток ферми ×${num(Math.pow(10, l))}`, cost: 6, k: 1.8, max: 30 }
   ];
   const itemCost = (X, l) => l >= X.max ? null : Math.ceil(X.cost * Math.pow(X.k, l));
@@ -860,6 +888,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
       toyLv: {}, platLv: {}, town: null, fab: null, port: null, lab: null, seen: {},
       mk: { inf: 5, earned: 0, mag: {}, route: {}, ev: [], news: [], sk: {}, hypes: 0 },
       ap: { turbo: 0, bulk: 0, night: 0, stake: 0 },
+      wi: { season: -1, me: 0, rate: 0, riv: [], crowns: 0, uses: {}, hist: [], total: 0 },
       eco: { on: 0, lobby: 0, s: 0, risk: 0, cap: ZERO, blk: ZERO, c: [0, 0, 0, 0, 0, 0], off: 0, kennel: 0, ban: 0, audits: 0, ag: { up: { lv: 0, on: true }, deal: { lv: 0, on: true } } },
       auto: { main: { on: true, lv: 0 }, town: { on: true, lv: 0 }, fab: { on: true, lv: 0 }, port: { on: true, lv: 0 } }
     };
@@ -918,6 +947,10 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
       if (!fin(o.mk.inf) || o.mk.inf < 0) o.mk.inf = 0; if (!fin(o.mk.earned)) o.mk.earned = 0; if (!fin(o.mk.hypes)) o.mk.hypes = 0;
       for (const k of ['mag', 'route', 'sk']) if (!o.mk[k] || typeof o.mk[k] !== 'object' || Array.isArray(o.mk[k])) o.mk[k] = {};
       for (const k of ['ev', 'news']) o.mk[k] = Array.isArray(o.mk[k]) ? o.mk[k].filter(x => x && typeof x === 'object').slice(0, 12) : []; }
+    { const w = o.wi && typeof o.wi === 'object' ? o.wi : {}; o.wi = Object.assign(fresh().wi, w);
+      for (const k of ['season', 'me', 'rate', 'crowns', 'total']) if (!fin(o.wi[k])) o.wi[k] = 0;
+      o.wi.riv = Array.isArray(o.wi.riv) ? o.wi.riv.filter(r => r && fin(r.v)) : []; if (!o.wi.uses || typeof o.wi.uses !== 'object') o.wi.uses = {};
+      o.wi.hist = Array.isArray(o.wi.hist) ? o.wi.hist.slice(0, 10) : []; }
     { const a = o.ap && typeof o.ap === 'object' ? o.ap : {}; o.ap = Object.assign(fresh().ap, a); for (const k in o.ap) if (!fin(o.ap[k]) || o.ap[k] < 0) o.ap[k] = 0; }
     { const e = o.eco && typeof o.eco === 'object' ? o.eco : {}, d = fresh().eco; o.eco = Object.assign(d, e);
       for (const k of ['lobby', 's', 'risk', 'off', 'kennel', 'ban', 'audits']) if (!fin(o.eco[k]) || o.eco[k] < 0) o.eco[k] = 0;
@@ -948,7 +981,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   let tab = 'biz', ltab = 'biz', buyN = 1;
 
   // Runtime-only state (not saved).
-  let heat = 0, lastTap = 0, frenzyUntil = 0, lastBuyAt = now(), offlineCalc = false;
+  let beatOn = true, autoSq = 0, heat = 0, lastTap = 0, frenzyUntil = 0, lastBuyAt = now(), offlineCalc = false;
   let nextGold = now() + rand(40, 70) * 1000, gold = null;
   let nextEscape = now() + rand(100, 160) * 1000, escape = null;
   let race = null, raceCooldown = now() + 120000;
@@ -1665,7 +1698,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     if (ev) lEarn(ev, v); else earn(v);
     if (!auto) { track('taps'); if (rhythm) track('rhythm'); }
     const label = ev ? lMoney(ev, v) : money(v);
-    if (auto) { if (Math.random() < 0.35) floatText(x, y, '+' + label, ''); dogEl.classList.add('squish'); setTimeout(() => dogEl.classList.remove('squish'), 60); return; }
+    if (auto) { if (t - autoSq > 600) { autoSq = t; floatText(x, y, '+' + label, ''); dogEl.classList.add('squish'); setTimeout(() => dogEl.classList.remove('squish'), 60); } return; }
     floatText(x, y, (rhythm ? 'Ритм! ' : '') + '+' + label, rhythm ? 'gold' : '');
     sfx.tap(t < frenzyUntil ? 1 : heat, rhythm);
     buzz(rhythm ? [10, 25, 14] : 8);
@@ -1721,7 +1754,6 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
       sfx.gold(); buzz([60, 30, 90]); confetti(e.clientX, e.clientY, rain ? 25 : 60, plat ? ['#e8e8ff', '#c9c9e8', '#ffffff'] : ['#ffd23f', '#ffb400', '#fff3c4']);
       if (plat) { grant({ plat: 1 }); quake(); floatText(x, y, '+1 \uE001 платинова!', 'big'); celebrate('\uE001 Платинова вівця! Її можна обміняти на унікальне покращення', 'fanfare'); return; }
       if (rain) { brk && brk.caught++; const v = incomeFor(20); earn(v); floatText(x, y, '+' + money(v), 'big'); if (Math.random() < 0.06) { grant({ balls: 1 }); toast('🎾 У вівці був м’ячик!'); } return; }
-      quake();
       const ball = Math.random() < 0.1 ? ' і 🎾 ' + grant({ balls: 1 }) : '';
       if (Math.random() < 0.5) { const v = incomeFor(120); earn(v); floatText(x, y, '+' + money(v), 'big'); toast(`✨ Золота вівця: ${money(v)}${ball}`); }
       else { addBoost(7, 30, 'Золото'); floatText(x, y, '×7 на 30 с', 'big'); toast(`✨ Золота вівця: прибуток ×7!${ball}`); }
@@ -1738,7 +1770,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
       const r = scene.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, L = LD[k].st();
       g.remove(); if (gold === g) gold = null;
       if (!L) return;
-      track('gold'); sfx.gold(); buzz([60, 30, 90]); quake(); confetti(e.clientX, e.clientY, 60, ['#ffd23f', '#ffb400', '#fff3c4']);
+      track('gold'); sfx.gold(); buzz([60, 30, 90]); confetti(e.clientX, e.clientY, 60, ['#ffd23f', '#ffb400', '#fff3c4']);
       const v = Math.max(ladd(lPerSec(k), 0) + Math.log10(120), L.biz[0].lvl ? lUpgAt(k, 0).lc - 1 : 0);
       L.money = ladd(L.money, v); L.total = ladd(L.total, v);
       floatText(x, y, '+' + lMoney(k, v), 'big'); toast(`✨ Золота вівця: ${lMoney(k, v)}`);
@@ -1894,6 +1926,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   // ================= OFFLINE BASKET =================
   function catchUp(seconds) {
     ecoTick(Math.min(Math.max(0, seconds), offlineCapH() * 3600), true);
+    wiTick(Math.min(Math.max(0, seconds), 86400), true);
     if (seconds < 30) { offlineCalc = true; tick(Math.max(0, seconds)); evTick(Math.max(0, seconds)); LAYERS.forEach(k => lTick(k, Math.max(0, seconds))); offlineCalc = false; return; }
     const capped = Math.min(seconds, offlineCapH() * 3600);
     offlineCalc = true; const got = tick(capped);
@@ -2242,7 +2275,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       btn.addEventListener('click', () => buyItem(kind, X, btn));
       refs.push({ kind: 'cost', btn, cost: c, have: () => kind === 'toy' ? S.balls : S.plat });
     }
-    const desc = locked ? `${X.d(1)}. ${X.lock}.` : l ? `Зараз: ${X.d(l)}.${c != null ? ` Далі: ${X.d(l + 1)}.` : ''}` : X.d(1);
+    const desc = locked ? `${X.d(1)}. ${X.lock || 'Ще закрито'}.` : l ? `Зараз: ${X.d(l)}.${c != null ? ` Далі: ${X.d(l + 1)}.` : ''}` : X.d(1);
     return h('div', { class: 'item' + (locked ? ' locked-item' : '') }, h('div', { class: 'pic' }, img(pic, 'icon')),
       h('div', null, h('h3', null, X.n + (l ? ' ' + roman(l) : '')), h('p', null, desc)), btn);
   }
@@ -2314,7 +2347,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   const routeCost = l => Math.ceil(2 * Math.pow(1.35, l));
   const mkEvL = k => { let l = 0; const t = now(); for (const e of S.mk.ev) if (e.k === k && e.until > t) l += e.l; return l; };
   // Log multiplier a world gets from its market. Roads count offline too; prices and news only while playing.
-  const lMk = k => S.mk ? routeLv(k) * ROUTE_L + (offlineCalc ? 0 : mkPrice[k] + mkEvL(k)) + lEco(k) + lStake() : 0;
+  const lMk = k => S.mk ? routeLv(k) * ROUTE_L + (offlineCalc ? 0 : mkPrice[k] + mkEvL(k)) + lEco(k) + lStake() + lWorld() : 0;
   const mkHot = k => { const t = now(); return mkOpen(k) && S.mk.ev.some(e => e.k === k && e.until > t && e.l > 0); };
   const mkAction = () => { const t = now(); return S.mk.news.some(n => (n.deal || n.fix) && !n.done && n.until > t); };
   const incL = k => k === 'main' ? perSec() : lPerSec(k);
@@ -2341,7 +2374,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       if (f > M.mag[k]) { gain += Math.min(f - M.mag[k], 60); best = { k, f }; M.mag[k] = f; }
     }
     if (!gain) return;
-    M.inf += gain; M.earned += gain;
+    M.inf += gain; M.earned += gain; wiGain(30 * gain);
     const tn = now();
     if (tn - mkMagToast > 15000 && !document.hidden) { mkMagToast = tn; toast(`⭐ Новий розряд: ${MK_W[best.k].e} ${MK_W[best.k].n} — 10${supN(best.f)} · +${gain}⭐ Впливу`); sfx.coins(); }
     mapLive();
@@ -2363,7 +2396,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       M.ev.push({ k, l: Math.log10(0.5), until: tn + 90000, id });
       n = { t: `${mkPick(NEWS_DOWN)}: ${W.e} ${W.n} ×0,5 на 1,5 хв. Можна залагодити за 1⭐`, k, fix: id, until: tn + 90000, bad: 1 };
     } else {
-      const g = mkInt(1, 3); M.inf += g; M.earned += g;
+      const g = mkInt(1, 3); M.inf += g; M.earned += g; wiGain(30 * g);
       n = { t: `📰 Газета написала про твою імперію: +${g}⭐ Впливу`, good: 1 };
     }
     n.at = tn; n.id = id; M.news.unshift(n); if (M.news.length > 8) M.news.length = 8;
@@ -2376,7 +2409,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     if (tn > mkNextNews && townUnlocked()) { mkNextNews = tn + rand(150, 330) * 1000 / (1 + 0.35 * mkSk('an') + 0.1 * agLv('deal')); mkNews(); }
     const wb = $('worlds');
     wb.querySelectorAll('button[data-k]').forEach(b => b.classList.toggle('hot', mkHot(b.dataset.k)));
-    dealerRun();
+    dealerRun(); rivalMoves(tn);
     const md = wb.querySelector('.wd-map .dot'); if (md) md.hidden = !mkAction();
   }
   // Big centre-screen "×N" with income before → after: the boost you bought, made visible.
@@ -2387,7 +2420,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       has(before) ? h('small', null, `${W.e} ${W.n}: ${mkMoney(k, before)}/с → ${mkMoney(k, after)}/с`) : null);
     document.querySelectorAll('.burst').forEach(x => x.remove());
     document.body.append(el); setTimeout(() => el.remove(), 2400);
-    sfx.fanfare(); buzz([40, 30, 80]); confetti(innerWidth / 2, innerHeight * 0.36, 110);
+    sfx.fanfare(); buzz([40, 30, 80]); confetti(innerWidth / 2, innerHeight * 0.36, 40);
   }
   function mkSpend(c, btn) { if (S.mk.inf < c) { deny(btn); toast(`Треба ${c}⭐ Впливу. ⭐ дають нові розряди ×10 у будь-якому світі`); return false; } S.mk.inf -= c; return true; }
   function buyRoute(k, btn) {
@@ -2398,21 +2431,21 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   function hype(k, btn) {
     if (!mkSpend(HYPE_C, btn)) return;
     const before = incL(k), m = mkSk('pr') ? Math.log10(20) : HYPE_L;
-    S.mk.ev.push({ k, l: m, until: now() + 180000, hype: 1 }); S.mk.hypes++;
-    burst(k, before, `Ажіотаж у «${MK_W[k].n}» на 3 хв!`); save(); openMap(true);
+    S.mk.ev.push({ k, l: m, until: now() + 180000, hype: 1 }); S.mk.hypes++; wiGain(60);
+    burst(k, before, `Ажіотаж: ${MK_W[k].n} ×10 на 3 хв!`); save(); openMap(true);
   }
   function takeDeal(n, btn) {
     if (n.done || n.until <= now()) return deny(btn);
     if (!mkSpend(n.deal.c, btn)) return;
     const before = incL(n.k); n.done = 1;
-    S.mk.ev.push({ k: n.k, l: Math.log10(n.deal.m), until: now() + n.deal.sec * 1000 });
-    burst(n.k, before, 'Контракт підписано!'); save(); openMap(true);
+    S.mk.ev.push({ k: n.k, l: Math.log10(n.deal.m), until: now() + n.deal.sec * 1000 }); wiNews(n);
+    burst(n.k, before, n.riv ? 'Альянс укладено!' : 'Контракт підписано!'); save(); openMap(true);
   }
   function fixNews(n, btn) {
     if (n.done || n.until <= now()) return deny(btn);
     if (!mkSpend(FIX_C, btn)) return;
-    const before = incL(n.k); n.done = 1; S.mk.ev = S.mk.ev.filter(e => e.id !== n.fix);
-    burst(n.k, before, 'Проблему залагоджено'); save(); openMap(true);
+    const before = incL(n.k); n.done = 1; S.mk.ev = S.mk.ev.filter(e => e.id !== n.fix); wiNews(n);
+    burst(n.k, before, n.riv ? 'Атаку відбито!' : 'Проблему залагоджено'); save(); openMap(true);
   }
   function buyMkSk(K, btn) {
     const l = mkSk(K.id); if (l >= K.max) return;
@@ -2494,7 +2527,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     if (A.lv && A.on) { A.t = (A.t || 0) + dt; const every = 10 / (A.lv * apTurbo()); let n = 0; while (A.t >= every && n < 5) { A.t -= every; n++; if (!upgraderBuy()) { A.t = 0; break; } } }
   }
   function audit() {
-    const E = S.eco; E.risk = 0; E.audits++; E.ban = now() + 300000;
+    wiGain(-50); const E = S.eco; E.risk = 0; E.audits++; E.ban = now() + 300000;
     E.blk = has(E.blk) ? E.blk + Math.log10(0.5) : ZERO; E.cap = has(E.cap) ? E.cap + Math.log10(0.9) : ZERO; ecoDirty();
     sfx.error(); buzz([80, 40, 80]);
     toast('🚨 Податкова перевірка! Конфіскували половину чорної каси й 10% капіталу. Тінь закрита на 5 хв');
@@ -2523,7 +2556,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     const tn = now(); if (tn < dealerAt) return; dealerAt = tn + Math.max(2000, 12000 - 1000 * A.lv);
     const n = S.mk.news.find(x => (x.deal || x.fix) && !x.done && x.until > tn); if (!n) return;
     const c = n.deal ? n.deal.c : FIX_C; if (S.mk.inf < c) return;
-    S.mk.inf -= c; n.done = 1;
+    S.mk.inf -= c; n.done = 1; wiNews(n);
     if (n.deal) S.mk.ev.push({ k: n.k, l: Math.log10(n.deal.m), until: tn + n.deal.sec * 1000 }); else S.mk.ev = S.mk.ev.filter(e => e.id !== n.fix);
     toast(`🤝 Дипломат Шарм ${n.deal ? 'підписав контракт' : 'залагодив біду'}: ${MK_W[n.k].e} ${MK_W[n.k].n}`); mapLive();
   }
@@ -2682,6 +2715,129 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     modal({ emoji: null, title: '🤖 Автопілоти', node, actions: [{ label: 'Закрити', primary: true }] });
     if (scroll) $('modal').querySelector('.m-card').scrollTop = scroll;
   }
+
+  // ================= WORLD COUNCIL: influence race against rival empires =================
+  // A daily season. 🌍 World influence comes from ⭐, hype, contracts, alliances, castes, offshores, roads
+  // and influence operations. Five rival empires race too; their pace follows yours, so active play wins.
+  // Every rival you outrank multiplies all worlds; first place wins a permanent crown (×2 forever).
+  const RIVALS = [
+    { id: 'cat', e: '🐈‍⬛', n: 'Котяча Імперія', r: 1.45 },
+    { id: 'husky', e: '🐺', n: 'Хаскі-Холдинг', r: 1.2 },
+    { id: 'poodle', e: '🐩', n: 'Пудель-Корпорація', r: 1.0 },
+    { id: 'dachs', e: '🌭', n: 'Такса-Трест', r: 0.75 },
+    { id: 'shep', e: '🦮', n: 'Вівчарський Альянс', r: 0.55 }
+  ];
+  let wiAcc = 0, wiT = 0, wiCacheT = -1e9, wiCacheL = 0, rivalNext = now() + rand(150, 300) * 1000;
+  function wiGain(v) { if (!S.wi) return; S.wi.me = Math.max(0, S.wi.me + v); S.wi.total += Math.max(0, v); wiAcc += v; wiCacheT = -1e9; }
+  function wiNews(n) { if (n.riv) { wiGain(n.wi || 0); const R = S.wi.riv.find(x => x.id === n.riv); if (R && n.rwi) R.v += n.rwi; } else wiGain(n.deal ? 120 : 30); }
+  // Passive influence per second from everything you own.
+  function wiPassive() {
+    const E = S.eco, on = E && E.on;
+    return 1 + (on ? 0.05 * Math.floor(E.c[4]) + 0.25 * Math.floor(E.c[5]) + 0.5 * E.off : 0)
+      + 0.1 * Object.values(S.mk.route).reduce((a, b) => a + b, 0) + 0.02 * S.ach.length
+      + MK_KEYS.filter(mkOpen).reduce((a, k) => a + Math.max(0, mkPrice[k]) * 2, 0) + 0.2 * S.wi.crowns;
+  }
+  const wiBoard = () => [{ id: 'me', e: '🐾', n: 'Твоя імперія', v: S.wi.me, me: 1 }, ...S.wi.riv.map(r => Object.assign({}, RIVALS.find(x => x.id === r.id), { v: r.v }))].sort((a, b) => b.v - a.v);
+  const wiRank = () => wiBoard().findIndex(x => x.me) + 1;
+  // All worlds: ×1,5 for each rival below you, ×3 more for first place, ×2 per crown.
+  function lWorld() {
+    if (!S.wi || !townUnlocked()) return 0;
+    const t = performance.now(); if (t - wiCacheT < 500) return wiCacheL;
+    wiCacheT = t; const r = wiRank(), below = RIVALS.length + 1 - r;
+    return (wiCacheL = below * Math.log10(1.5) + (r === 1 ? Math.log10(3) : 0) + S.wi.crowns * L2);
+  }
+  function wiSeason() {
+    const W = S.wi, d = dayNum(); if (W.season === d) return;
+    if (W.season > 0 && W.riv.length && W.me > 0) {
+      const r = wiRank(), rw = [[3, 20, 'корона 👑 (×2 назавжди) і 20⭐'], [2, 10, '10⭐'], [3, 5, '5⭐']][r - 1];
+      if (r === 1) W.crowns++;
+      if (rw) { S.mk.inf += rw[1]; S.mk.earned += rw[1]; }
+      W.hist.unshift({ d: W.season, r, v: Math.round(W.me) }); W.hist.length = Math.min(W.hist.length, 10);
+      setTimeout(() => modal({ emoji: r === 1 ? '👑' : r <= 3 ? '🏅' : '🌍', title: `Сезон Світової ради: #${r}`, text: `Ти набрав <b>${num(Math.round(W.me))}</b> світового впливу і посів <b>${r} місце</b> з ${RIVALS.length + 1}.${rw ? `<br>Нагорода: <b>${rw[2]}</b>.` : '<br>Цього разу без нагороди — новий сезон уже почався!'}` }), 1500);
+    }
+    W.season = d; W.me = 0; W.uses = {};
+    W.riv = RIVALS.map(R => ({ id: R.id, v: Math.round(rand(0, 60) * R.r) }));
+  }
+  function wiTick(dt, off) {
+    if (!S.wi || !townUnlocked() || !(dt > 0)) return;
+    wiSeason();
+    const W = S.wi, pas = wiPassive();
+    W.me += pas * dt; W.total += pas * dt;
+    if (!off) { wiT += dt; if (wiT >= 10) { W.rate = 0.85 * W.rate + 0.15 * (wiAcc / wiT + pas); wiAcc = 0; wiT = 0; } }
+    const pace = Math.max(pas, W.rate || pas);
+    W.riv.forEach(r => { const R = RIVALS.find(x => x.id === r.id); r.v += dt * R.r * pace * (off ? 1 : rand(0.7, 1.3)); });
+    wiCacheT = -1e9;
+  }
+  // Rivals act on your markets: hostile buyouts you can repel, alliances you can sign, bragging.
+  function rivalMoves(tn) {
+    if (!S.wi || !townUnlocked() || tn < rivalNext || !S.wi.riv.length) return;
+    rivalNext = tn + rand(200, 420) * 1000;
+    const R = mkPick(RIVALS), open = MK_KEYS.filter(mkOpen), k = mkPick(open), W = MK_W[k], r = Math.random(), id = 'r' + tn.toString(36);
+    const st = S.wi.riv.find(x => x.id === R.id);
+    let n;
+    if (r < 0.5) {
+      S.mk.ev.push({ k, l: Math.log10(0.6), until: tn + 120000, id });
+      n = { t: `${R.e} ${R.n} скуповує вплив: ${W.e} ${W.n} ×0,6 на 2 хв. Відбити за 1⭐ (+80🌍)`, k, fix: id, until: tn + 120000, bad: 1, riv: R.id, wi: 80 };
+    } else if (r < 0.8) {
+      n = { t: `${R.e} ${R.n} пропонує альянс: ${W.e} ${W.n} ×8 на 3 хв і +250🌍 тобі (їм +120) за 2⭐`, k, deal: { c: 2, m: 8, sec: 180 }, until: tn + 150000, riv: R.id, wi: 250, rwi: 120 };
+    } else {
+      const g = Math.round(200 + 0.03 * st.v); st.v += g;
+      n = { t: `${R.e} ${R.n} провела гучну кампанію: +${num(g)}🌍 їм. Не відставай!`, riv: R.id };
+    }
+    n.at = tn; n.id = id; S.mk.news.unshift(n); if (S.mk.news.length > 8) S.mk.news.length = 8;
+    toast(n.t + (n.deal || n.fix ? ' · 🗺 Карта' : '')); if (n.bad) sfx.error(); else sfx.sparkle();
+    mapLive(true);
+  }
+  // Influence operations: spend what you have to win the race.
+  const WI_OPS = [
+    { id: 'media', e: '📺', n: 'Медіа-кампанія', d: '+400🌍', cur: 'cap', need: () => ecoOn(), go: () => { wiGain(400); return '+400🌍 світового впливу'; }, cost: u => Math.max(Math.log10(100), capNetL() + Math.log10(120)) + u * Math.log10(1.25) },
+    { id: 'council', e: '🏛️', n: 'Лобі у Світовій раді', d: '+200🌍', cur: 'inf', need: () => true, go: () => { wiGain(200); return '+200🌍 світового впливу'; }, cost: u => Math.ceil(2 * Math.pow(1.3, u)) },
+    { id: 'spy', e: '🕵️', n: 'Шпигунство', d: 'лідер (вище за тебе) втрачає 15% впливу', cur: 'blk', need: () => ecoOn(), go: () => { const top = wiBoard().find(x => !x.me && x.v > S.wi.me); if (!top) return 'Ти вже лідер — шпигувати нема за ким'; const r = S.wi.riv.find(x => x.id === top.id); const l = r.v * 0.15; r.v -= l; wiCacheT = -1e9; return `${top.e} ${top.n} втрачає ${num(Math.round(l))}🌍`; }, cost: u => Math.max(Math.log10(100), blkRateL() + Math.log10(120)) + u * Math.log10(1.3) }
+  ];
+  function wiOp(O, btn) {
+    const u = S.wi.uses[O.id] || 0, c = O.cost(u);
+    if (!O.need()) { deny(btn); return toast('Потрібен Олігархат: відкрий його на Карті'); }
+    if (O.cur === 'inf' ? !mkSpend(c, btn) : !ecoSpend(c, btn, O.cur)) return;
+    S.wi.uses[O.id] = u + 1;
+    const r0 = wiRank(), before = incL('main'), t = O.go(), r1 = wiRank();
+    if (r1 < r0) burst('main', before, `Ти піднявся на #${r1} у Світовій раді!`); else { toast(`${O.e} ${t}`); sfx.coins(); }
+    save(); openMap(true);
+  }
+  function renderWorld(node, upd) {
+    const W = S.wi; wiSeason();
+    const big = h('div', { class: 'big' }), sub = h('small'), dom = h('div', { class: 'ol-note' });
+    node.append(h('div', { class: 'mk-top' }, h('div', null, h('small', null, 'Світовий вплив за сезон'), big, sub)), dom);
+    const end = () => { const d = new Date(); const ms = (dayNum() + 1) * 864e5 + d.getTimezoneOffset() * 60000 - d.getTime(); return ms; };
+    upd.push(() => {
+      const r = wiRank();
+      setText(big, `🌍 ${num(Math.round(W.me))} · #${r}`);
+      setText(sub, `+${num(Math.round((W.rate || wiPassive()) * 60))}/хв · сезон закінчиться через ${durLong(end() / 1000)}`);
+      setText(dom, `Бонус за місце: усі світи ×${xN(lWorld() - W.crowns * L2)}${W.crowns ? ` · корони 👑×${W.crowns}: ще ×${xN(W.crowns * L2)}` : ''}. Перше місце дає корону (×2 назавжди).`);
+    });
+    // Leaderboard.
+    const board = h('div', { class: 'wi-board' });
+    const draw = () => {
+      const B = wiBoard(), max = Math.max(1, B[0].v), key = B.map(x => x.id + Math.round(x.v)).join();
+      if (board.dataset.k === key) return; board.dataset.k = key; board.innerHTML = '';
+      B.forEach((x, i) => board.append(h('div', { class: 'wi-row' + (x.me ? ' me' : '') },
+        h('span', { class: 'wi-pl' }, i === 0 ? '👑' : '#' + (i + 1)), h('span', { class: 'wi-n' }, `${x.e} ${x.n}`), h('b', null, num(Math.round(x.v))),
+        h('div', { class: 'wi-bar' }, h('i', { style: `width:${Math.max(2, x.v / max * 100)}%` })))));
+    };
+    draw(); upd.push(draw);
+    node.append(h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, '🏆 Рейтинг імперій'), board));
+    // Operations.
+    const btn = (label, on, ok) => { const b = h('button', { class: 'act sm' }, label); b.addEventListener('click', () => on(b)); if (ok) refsCost(b, ok); return b; };
+    const ops = WI_OPS.map(O => {
+      const u = W.uses[O.id] || 0, c = O.cost(u), ok = O.need();
+      const label = !ok ? '🔒' : O.cur === 'inf' ? `${c}⭐` : O.cur === 'cap' ? capMoney(c) : blkMoney(c);
+      return h('div', { class: 'mk-sk' }, h('b', null, `${O.e} ${O.n}`), h('small', null, O.d + (ok ? (u ? ` · використано ${u} раз(и), дорожчає` : '') : ' · потрібен Олігархат')),
+        btn(label, b => wiOp(O, b), () => ok && (O.cur === 'inf' ? S.mk.inf >= c : O.cur === 'cap' ? S.eco.cap >= c : S.eco.blk >= c)));
+    });
+    node.append(h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, '🎯 Операції впливу'), ...ops,
+      h('div', { class: 'ol-note' }, 'Ще вплив дають: нові ⭐ (+30 за кожну), ажіотаж (+60), контракти (+120), альянси й відбиті атаки суперників, а щосекунди — аристократи, олігархи, офшори, дороги й високі ціни на ринках.')));
+    if (W.hist.length) node.append(h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, '📜 Минулі сезони'),
+      h('div', { class: 'mk-tags' }, W.hist.map(x => h('span', { class: 'mk-tag' }, `${x.r === 1 ? '👑' : '#' + x.r} · ${num(x.v)}🌍`)))));
+  }
   let mapView = 'mk';
   const olSec = (title, ...kids) => h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, title), ...kids);
   function renderOlig(node, upd) {
@@ -2765,9 +2921,10 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     const oldCard = $('modal').querySelector('.m-card'), scroll = keep && oldCard ? oldCard.scrollTop : 0;
     const upd = [], M = S.mk, tn = now();
     const node = h('div', { class: 'map' });
-    const segB = v => { const b = h('button', { class: mapView === v ? 'on' : '' }, v === 'mk' ? '🗺 Ринки' : '🏦 Олігархат', v === 'mk' ? null : h('span', { class: 'dot', hidden: ecoOn() })); b.addEventListener('click', () => { if (mapView !== v) { mapView = v; sfx.tick(); openMap(); } }); return b; };
-    if (townUnlocked()) node.append(h('div', { class: 'map-seg' }, segB('mk'), segB('olig')));
-    if (mapView === 'olig') renderOlig(node, upd); else {
+    const SEG = { mk: '🗺 Ринки', olig: '🏦 Олігархат', world: '🌍 Світ' };
+    const segB = v => { const b = h('button', { class: mapView === v ? 'on' : '' }, SEG[v], v === 'olig' ? h('span', { class: 'dot', hidden: ecoOn() }) : null); b.addEventListener('click', () => { if (mapView !== v) { mapView = v; sfx.tick(); openMap(); } }); return b; };
+    if (townUnlocked()) node.append(h('div', { class: 'map-seg' }, segB('mk'), segB('olig'), segB('world')));
+    if (mapView === 'world') renderWorld(node, upd); else if (mapView === 'olig') renderOlig(node, upd); else {
     const infB = h('div', { class: 'big' });
     upd.push(() => setText(infB, `⭐ ${num(Math.floor(M.inf))}`));
     node.append(h('div', { class: 'mk-top' }, infB, h('div', null, h('b', null, 'Вплив'), h('small', null, 'Кожен новий розряд (×10) у будь-якому світі дає +1⭐. Витрачай на дороги, ажіотаж і контракти.'))));
@@ -2850,7 +3007,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       upd.forEach(f => f());
     }, 1000);
     if (!keep) sfx.tick();
-    modal({ emoji: null, title: mapView === 'olig' ? '🏦 Олігархат' : ' Карта імперії', node, actions: [{ label: 'Закрити', primary: true }] });
+    modal({ emoji: null, title: mapView === 'olig' ? '🏦 Олігархат' : mapView === 'world' ? '🌍 Світова рада' : ' Карта імперії', node, actions: [{ label: 'Закрити', primary: true }] });
     if (scroll) $('modal').querySelector('.m-card').scrollTop = scroll;
   }
   // Map buttons light up when affordable (same steady yellow as everywhere else).
@@ -3262,7 +3419,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   }
   function frameBody(t) {
     const dt = Math.min((t - last) / 1000, 1); last = t;
-    tick(dt); evTick(dt); LAYERS.forEach(k => lTick(k, dt)); autoRun(dt); ecoTick(dt);
+    tick(dt); evTick(dt); LAYERS.forEach(k => lTick(k, dt)); autoRun(dt); ecoTick(dt); wiTick(dt);
     const tn = now();
     // Combo meter cools down when the player stops tapping.
     if (tn >= frenzyUntil) {
@@ -3281,11 +3438,12 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       if (autoAcc >= 1) { const r = dogEl.getBoundingClientRect(); while (autoAcc >= 1) { autoAcc--; doTap({ auto: true, clientX: r.left + r.width * rand(0.3, 0.7), clientY: r.top + r.height * rand(0.2, 0.5) }); } }
     }
     // Rhythm ring shrinks onto the dog once per beat.
-    if (S.stats.taps >= 40 && !SET.calm) {
-      const p = beatPhase();
-      beatEl.style.opacity = (0.15 + 0.6 * p).toFixed(2);
+    if (S.stats.taps >= 40 && !SET.calm && tn - lastTap < 2500) {
+      const p = beatPhase(), a = 0.5 - 0.5 * Math.cos(p * 2 * Math.PI);
+      beatEl.style.opacity = (0.12 + 0.4 * a).toFixed(2);
       beatEl.style.transform = `scale(${(1.7 - 0.7 * p).toFixed(3)})`;
-    } else beatEl.style.opacity = '0';
+      beatOn = true;
+    } else if (beatOn) { beatEl.style.opacity = '0'; beatOn = false; }
     if (escape) {
       const left = (escape.until - tn) / 6000;
       escape.bar.firstChild.style.width = Math.max(0, left * 100) + '%';
@@ -3481,7 +3639,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   save();
   requestAnimationFrame(frame);
   cloudInit();
-  if (location.hash === '#debug') window.__collie = { get S() { return S; }, openAuto, nightShift, lStake, startOlig, ecoTick, upgraderBuy, audit, lEco, taxRate, mkNews, mkTick, burst, spawnGold, spawnLayerGold, mysteryCrate, autoReport, spawnEscape, offerRace, startRace, startFrenzy, renderList, setTab, cloudSave, get cloud() { return cloud; }, grant, switchWorld, offerBreak, startBreak, useTreat, catchUp, openPantry, get world() { return world; }, get brk() { return brk; }, nearestGoal, brkWall, ensureEv, ensureLayers, autoRun, LD, lTick, openMap, setLTab, LAYERS, resLv, upgAt, openUpg, lOpenUpg, tapLc, get ltab() { return ltab; } };
+  if (location.hash === '#debug') window.__collie = { get S() { return S; }, wiTick, wiRank, wiSeason, rivalMoves, lWorld, wiGain, openAuto, nightShift, lStake, startOlig, ecoTick, upgraderBuy, audit, lEco, taxRate, mkNews, mkTick, burst, spawnGold, spawnLayerGold, mysteryCrate, autoReport, spawnEscape, offerRace, startRace, startFrenzy, renderList, setTab, cloudSave, get cloud() { return cloud; }, grant, switchWorld, offerBreak, startBreak, useTreat, catchUp, openPantry, get world() { return world; }, get brk() { return brk; }, nearestGoal, brkWall, ensureEv, ensureLayers, autoRun, LD, lTick, openMap, setLTab, LAYERS, resLv, upgAt, openUpg, lOpenUpg, tapLc, get ltab() { return ltab; } };
 
   // Installable app when served from its own site (not inside the Claude viewer).
   if ('serviceWorker' in navigator && !window.claude && /^https:$|^http:$/.test(location.protocol) && !/claude/.test(location.hostname) && document.querySelector('link[rel=manifest]')) {
