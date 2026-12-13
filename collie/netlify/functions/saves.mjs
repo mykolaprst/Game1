@@ -23,9 +23,11 @@ async function keyFor(code) {
   return 'acct/' + Array.from(new Uint8Array(d), x => x.toString(16).padStart(2, '0')).join('');
 }
 // Same rule as the client: a newer reset wins, otherwise more lifetime earnings wins.
+// Saves from game v4.1 send the lifetime total as a base-10 logarithm (lt: 1); older ones sent the plain number.
+const logTotal = d => d.lt ? (d.total || 0) : Math.log10(1 + Math.max(0, d.total || 0));
 function isNewer(a, b) {
   const ra = a.resetAt || 0, rb = b.resetAt || 0;
-  return ra > rb || (ra === rb && (a.total || 0) > (b.total || 0) * 1.0001 + 1);
+  return ra > rb || (ra === rb && logTotal(a) > logTotal(b) + 4.3e-5);
 }
 
 export async function handle(req, store) {
@@ -56,7 +58,7 @@ export async function handle(req, store) {
       let body;
       try { body = JSON.parse(text); } catch { return json({ error: 'bad_json' }, 400); }
       if (typeof body.json !== 'string' || typeof body.total !== 'number' || !isFinite(body.total)) return json({ error: 'bad_save' }, 400);
-      const incoming = { json: body.json, total: body.total, resetAt: Number(body.resetAt) || 0, savedAt: Date.now() };
+      const incoming = { json: body.json, total: body.total, lt: body.lt ? 1 : 0, resetAt: Number(body.resetAt) || 0, savedAt: Date.now() };
       if (rec.save && isNewer(rec.save, incoming)) return json({ conflict: true, save: rec.save }, 409);
       await store.setJSON(key, { ...rec, save: incoming });
       return json({ ok: true, savedAt: incoming.savedAt });

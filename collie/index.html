@@ -454,7 +454,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   ];
   const MILESTONES = Array.from({ length: 80 }, (_, k) => 25 * (k + 1));
   const UPG_NAMES = ['Нові свистки', 'М’які щітки', 'Золоті веретена', 'Альпійська закваска', 'Клікер-тренажери', 'Нові бар’єри', 'Легкі фрісбі', 'Родовід із медалями', 'Кінокамери 8K', 'Глобальна логістика'];
-  const roman = n => { let r = ''; for (const [v, t] of [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]) while (n >= v) { r += t; n -= v; } return r; };
+  const roman = n => { if (n >= 4000) return n.toLocaleString('uk-UA'); let r = ''; for (const [v, t] of [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]) while (n >= v) { r += t; n -= v; } return r; };
   // 120 upgrades in groups of 6: five single-business ×3, then one all-business ×2.
   const UPGRADES = [];
   {
@@ -466,6 +466,8 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     }
   }
   const TAP_UPG = Array.from({ length: 40 }, (_, k) => ({ cost: 50 * Math.pow(9, k) }));
+  const prepBiz = list => list.forEach(B => { B.lc = Math.log10(B.cost); B.lr = Math.log10(B.rev); B.lk = Math.log10(B.coef); if (B.mgr) B.lm = Math.log10(B.mgr); });
+  prepBiz(BIZ);
   const DAILY = [
     { k: 'taps', n: 300, e: '👆', t: 'Тапни 300 разів' },
     { k: 'gold', n: 2, e: '✨', t: 'Злови 2 золоті вівці' },
@@ -496,8 +498,8 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     { id: 'race5', e: '🏁', n: 'Спринтер', d: 'Виграй 5 гонок', t: () => S.stats.races >= 5 },
     { id: 'streak7', e: '📅', n: 'Тиждень поспіль', d: 'Серія 7 днів', t: () => S.streak.count >= 7 },
     { id: 'retire1', e: '🎖️', n: 'Ветеран', d: 'Піди на пенсію', t: () => S.resets >= 1 },
-    { id: 'million', e: '💰', n: 'Мільйонер', d: '₴1 млн за всю гру', t: () => S.total >= 1e6 },
-    { id: 'billion', e: '🏦', n: 'Мільярдер', d: '₴1 млрд за всю гру', t: () => S.total >= 1e9 }
+    { id: 'million', e: '💰', n: 'Мільйонер', d: '₴1 млн за всю гру', t: () => S.total >= 6 },
+    { id: 'billion', e: '🏦', n: 'Мільярдер', d: '₴1 млрд за всю гру', t: () => S.total >= 9 }
   ];
 
   // Painted with Nano Banana 3 (fal.ai); files in art/. Listed literally so the single-file build can inline them.
@@ -558,12 +560,12 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   // Leagues: the long-term ladder. Climb by lifetime medals; each league doubles all income for good and opens new skills.
   const LEAGUE_NAMES = [['Аматорська ліга', '🐾'], ['Районна ліга', '🥉'], ['Обласна ліга', '🥈'], ['Національна ліга', '🥇'], ['Європейська ліга', '🏆'],
     ['Світова ліга', '🌍'], ['Ліга легенд', '👑'], ['Зал слави', '🌟'], ['Безсмертні', '🚀']];
-  const leagueAt = i => i ? 25 * Math.pow(10, i - 1) : 0;
+  const leagueAt = i => i ? Math.log10(25) + i - 1 : ZERO; // log of lifetime medals
   const leagueName = i => i < LEAGUE_NAMES.length ? LEAGUE_NAMES[i][0] : `Безсмертні ${roman(i - LEAGUE_NAMES.length + 2)}`;
   const leagueIcon = i => LEAGUE_NAMES[Math.min(i, LEAGUE_NAMES.length - 1)][1];
   const leagueReward = i => ({ balls: 2 + 3 * i, plat: Math.floor(i / 2), x2: 1 + Math.floor(i / 3) });
-  const leagueFor = m => { let i = 0; while (m >= leagueAt(i + 1)) i++; return i; };
-  const leagueMult = () => Math.pow(2, S.league || 0);
+  const leagueFor = m => m >= leagueAt(1) ? Math.floor(m - leagueAt(1) + 1e-9) + 1 : 0;
+  const lLeague = () => (S.league || 0) * L2;
 
   // Event worlds: a parallel economy for 3 days, then the next world. The farm keeps running meanwhile.
   const WORLDS = [
@@ -607,6 +609,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     { name: 'Сироварня', m: 'Моцарела', cost: 4e6, coef: 1.13, time: 120, rev: 6e5, mgr: 2.5e8 },
     { name: 'Логістичний склад', m: 'Фура', cost: 3e8, coef: 1.14, time: 360, rev: 3e7, mgr: 2e10 }
   ];
+  prepBiz(EV_BIZ); prepBiz(TOWN_BIZ); prepBiz(FAB_BIZ);
   const img = (src, cls) => { const i = new Image(); i.src = src; i.alt = ''; i.draggable = false; if (cls) i.className = cls; i.decoding = 'async'; return i; };
 
   // ================= HELPERS =================
@@ -617,10 +620,35 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     if (n < 1000) return n < 10 && n % 1 ? n.toFixed(1).replace('.', ',') : Math.floor(n).toLocaleString('uk-UA');
     let k = Math.floor(Math.log10(n) / 3), v = n / Math.pow(1000, k);
     if (v >= 999.95) { k++; v /= 1000; }
-    if (k >= UNITS.length) return n.toExponential(2).replace('.', ',');
+    if (k >= UNITS.length) return numL(Math.log10(n));
     return (v >= 100 ? v.toFixed(1) : v.toFixed(2)).replace('.', ',') + UNITS[k];
   }
-  const money = n => '₴' + num(n);
+  // ===== Big numbers =====
+  // Money, earnings and medals are kept as base-10 logarithms ("the tag" of a number), so there is no upper limit.
+  // ZERO means "nothing": JSON can't store -Infinity.
+  const ZERO = -1e300, L2 = Math.log10(2), L3 = Math.log10(3), L15 = Math.log10(1.5);
+  const LG = x => x > 0 ? Math.log10(x) : ZERO;
+  const pw = a => a > -300 ? Math.pow(10, a) : 0;
+  const has = a => a > -1e299;
+  function ladd(a, b) { if (a < b) { const t = a; a = b; b = t; } if (!has(b) || a - b > 17) return a; return a + Math.log10(1 + Math.pow(10, b - a)); }
+  function lsub(a, b) { if (!has(b)) return a; if (b >= a) return ZERO; const d = b - a; if (d < -17) return a; return a + Math.log10(1 - Math.pow(10, d)); }
+  const lsum = arr => arr.reduce(ladd, ZERO);
+  // Past the named units numbers get letter tags, as in idle games: aa, ab … zz, aaa …
+  function tagOf(n) { let len = 2, span = 676; while (n >= span) { n -= span; len++; span *= 26; } let t = ''; for (let i = 0; i < len; i++) { t = String.fromCharCode(97 + n % 26) + t; n = Math.floor(n / 26); } return t; }
+  function numL(a) {
+    if (!has(a)) return '0';
+    if (!isFinite(a)) return '∞';
+    if (a < 3) return num(Math.pow(10, a));
+    let k = Math.floor(a / 3), v = Math.pow(10, a - 3 * k);
+    if (v >= 999.95) { k++; v /= 1000; }
+    return (v >= 100 ? v.toFixed(1) : v.toFixed(2)).replace('.', ',') + (k < UNITS.length ? UNITS[k] : ' ' + tagOf(k - UNITS.length));
+  }
+  const money = a => '₴' + numL(a);
+  // Costs in log form: price of n levels starting from level L.
+  const lvlCost = (B, L, n) => B.lc + (L + n) * B.lk + Math.log10(1 - Math.pow(10, -n * B.lk)) - Math.log10(B.coef - 1);
+  const lvlAfford = (B, L, m) => Math.max(0, Math.floor(ladd(m - B.lc - L * B.lk + Math.log10(B.coef - 1), 0) / B.lk + 1e-9));
+  // Past level 2000 speed no longer doubles; instead every 500 levels double the profit.
+  const deep = l => l > 2000 ? Math.floor((l - 2000) / 500) : 0;
   function dur(s) {
     if (s < 1) return s.toFixed(1).replace('.', ',') + ' с';
     s = Math.ceil(s);
@@ -666,18 +694,26 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   // ================= STATE =================
   function fresh() {
     return {
-      v: 2, money: 0, run: 0, total: 0, medals: 0, medalsEarned: 0, league: 0,
+      v: 3, money: ZERO, run: ZERO, total: ZERO, medals: ZERO, medalsEarned: ZERO, league: 0,
       biz: BIZ.map((_, i) => ({ lvl: i === 0 ? 1 : 0, prog: 0, running: false, mgr: false })),
       upg: [], tap: 0, resets: 0, started: now(), saved: now(), resetAt: now(),
       stats: { taps: 0, gold: 0, herd: 0, frenzy: 0, orders: 0, rhythm: 0, levels: 0, races: 0, bones: 0, dailies: 0 },
       ach: [], boosts: [], orders: [null, null, null], orderAt: [0, 0, 0], daily: null,
-      streak: { count: 0, last: -99, freezeWeek: -1, days: [] }, week: { k: -1, pts: 0, best: 0, tier: 0 }, pending: 0,
+      streak: { count: 0, last: -99, freezeWeek: -1, days: [] }, week: { k: -1, pts: 0, best: 0, tier: 0 }, pending: ZERO,
       inv: { x2: 0, warp: 0, auto: 0 }, balls: 0, plat: 0, toys: [], plats: [], perks: {}, ev: null,
       toyLv: {}, platLv: {}, town: null, fab: null, auto: { main: { on: true, lv: 0 }, town: { on: true, lv: 0 } }
     };
   }
+  // v2 saves kept plain numbers; v3 keeps logarithms.
+  function toLogs(o) {
+    for (const k of ['money', 'run', 'total', 'pending', 'medals', 'medalsEarned']) o[k] = LG(o[k] || 0);
+    for (const w of ['ev', 'town', 'fab']) if (o[w]) { o[w].money = LG(o[w].money || 0); o[w].total = LG(o[w].total || 0); }
+    if (Array.isArray(o.orders)) o.orders.forEach(x => { if (x && x.type === 'earn') { x.base = LG(x.base || 0); x.need = LG(x.need || 0); } });
+    o.v = 3;
+  }
   function normalize(o) {
     if (!o || typeof o !== 'object') return null;
+    if ((o.v || 2) < 3) toLogs(o);
     const f = fresh();
     for (const k of Object.keys(f)) if (o[k] === undefined) o[k] = f[k];
     o.stats = Object.assign(f.stats, o.stats);
@@ -704,9 +740,9 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   // v1 save: same businesses and managers; upgrades changed, so their price comes back as money.
   function fromV1(o) {
     const s = fresh();
-    s.money = (o.money || 0) + (o.upg || []).reduce((sum, u) => sum + 2.5e5 * Math.pow(3.4, u), 0);
-    s.run = o.run || 0; s.total = o.total || 0;
-    s.medals = o.medals || 0; s.medalsEarned = o.medalsEarned || 0; s.league = o.league || 0; s.resets = o.resets || 0;
+    s.money = LG((o.money || 0) + (o.upg || []).reduce((sum, u) => sum + 2.5e5 * Math.pow(3.4, u), 0));
+    s.run = LG(o.run || 0); s.total = LG(o.total || 0);
+    s.medals = LG(o.medals || 0); s.medalsEarned = LG(o.medalsEarned || 0); s.league = 0; s.resets = o.resets || 0;
     if (Array.isArray(o.biz)) o.biz.forEach((b, i) => { if (s.biz[i]) { s.biz[i].lvl = b.lvl || 0; s.biz[i].mgr = !!b.mgr; } });
     s.tap = o.tap || 0; s.stats.taps = o.taps || 0;
     s.started = o.started || now(); s.saved = o.saved || now(); s.migrated = 1;
@@ -734,8 +770,8 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   // ================= ECONOMY =================
   const tl = id => S.toyLv[id] || 0, pl = id => S.platLv[id] || 0, perk = id => S.perks[id] || 0;
   const medalPer = () => 0.02 + 0.01 * pl('collar') + 0.005 * perk('spirit');
-  const medalBonus = () => 1 + medalPer() * S.medals;
-  const permMult = () => Math.pow(3, pl('fleece')) * Math.pow(10, pl('star')) * Math.pow(1.5, perk('herd')) * repMult();
+  const lMedalBonus = () => ladd(0, Math.log10(medalPer()) + S.medals); // log of (1 + per × medals)
+  const lPerm = () => pl('fleece') * L3 + pl('star') + perk('herd') * L15 + Math.log10(repMult());
   const boostDur = () => (1 + 0.25 * perk('nose')) * (1 + pl('larder'));
   const goldFreq = () => (1 + 0.15 * perk('gold')) * (1 + 0.3 * tl('frisbee'));
   const frenzyMs = () => 10000 + 5000 * tl('rope');
@@ -743,7 +779,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   const rewardMult = () => 1 + 2 * tl('goose');
   const achBonus = () => 1 + 0.02 * S.ach.length;
   const streakBonus = () => 1 + 0.03 * Math.min(S.streak.count, 10);
-  const globalMult = () => medalBonus() * achBonus() * streakBonus() * leagueMult();
+  const lGlobal = () => lMedalBonus() + Math.log10(achBonus() * streakBonus()) + lLeague();
   function boostMult() {
     if (offlineCalc) return 1;
     let m = 1; const t = now();
@@ -755,31 +791,29 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   const speed = i => Math.pow(2, milestonesHit(i)) * Math.pow(1.5, pl('whistle'));
   const cycleTime = i => BIZ[i].time / speed(i);
   function upgMult(i) { let m = 1; for (const u of S.upg) { const U = UPGRADES[u]; if (U.target === i || U.target === -1) m *= U.mult; } return m; }
-  const profitMult = i => globalMult() * upgMult(i) * permMult();
-  const revenue = i => BIZ[i].rev * S.biz[i].lvl * profitMult(i) * boostMult();
-  const perSec = () => S.biz.reduce((s, b, i) => s + (b.lvl && b.mgr ? revenue(i) / cycleTime(i) : 0), 0);
-  const tapMult = () => Math.pow(2, S.tap + perk('bark')) * Math.pow(3, tl('squeak')) * techMult();
-  const tapBase = () => tapMult() * globalMult() * boostMult() + perSec() * 0.04;
+  const lProfit = i => lGlobal() + Math.log10(upgMult(i)) + lPerm();
+  // All of these return logarithms.
+  const baseRev = i => BIZ[i].lr + LG(S.biz[i].lvl) + deep(S.biz[i].lvl) * L2 + lProfit(i);
+  const revenue = i => baseRev(i) + Math.log10(boostMult());
+  const perSec = () => lsum(S.biz.map((b, i) => b.lvl && b.mgr ? revenue(i) - Math.log10(cycleTime(i)) : ZERO));
+  const lTapMult = () => (S.tap + perk('bark')) * L2 + tl('squeak') * L3 + Math.log10(techMult());
+  const tapBase = () => ladd(lTapMult() + lGlobal() + Math.log10(boostMult()), perSec() + Math.log10(0.04));
   // Rewards scale with what the farm could make per second (all businesses, plus steady tapping), without boosts.
   function potentialRate() {
-    let r = tapMult() * globalMult() * 3;
-    S.biz.forEach((b, i) => { if (b.lvl) r += BIZ[i].rev * b.lvl * profitMult(i) / cycleTime(i); });
-    return r;
+    return lsum([lTapMult() + lGlobal() + L3].concat(S.biz.map((b, i) => b.lvl ? baseRev(i) - Math.log10(cycleTime(i)) : ZERO)));
   }
-  const incomeFor = sec => Math.max(25, potentialRate() * sec);
-  function costFor(i, n) {
-    const B = BIZ[i], L = S.biz[i].lvl;
-    return B.cost * Math.pow(B.coef, L) * (Math.pow(B.coef, n) - 1) / (B.coef - 1);
-  }
-  function maxAfford(i) {
-    const B = BIZ[i], L = S.biz[i].lvl;
-    return Math.max(0, Math.floor(Math.log(S.money * (B.coef - 1) / (B.cost * Math.pow(B.coef, L)) + 1) / Math.log(B.coef)));
-  }
-  const toNext = lvl => lvl ? (MILESTONES.find(m => m > lvl) || lvl + 100) - lvl : 1;
+  const incomeFor = sec => Math.max(Math.log10(25), potentialRate() + Math.log10(sec));
+  const costFor = (i, n) => lvlCost(BIZ[i], S.biz[i].lvl, n);
+  const maxAfford = i => lvlAfford(BIZ[i], S.biz[i].lvl, S.money);
+  const nextMs = lvl => MILESTONES.find(m => m > lvl) || 2000 + 500 * (deep(lvl) + 1);
+  const toNext = lvl => lvl ? nextMs(lvl) - lvl : 1;
   const buyCount = i => buyN === 'max' ? Math.max(1, maxAfford(i)) : buyN === 'next' ? toNext(S.biz[i].lvl) : buyN;
-  const potentialMedals = () => Math.floor(Math.sqrt(S.total / 1e10));
-  const claimable = () => Math.max(0, potentialMedals() - S.medalsEarned);
-  function earn(v) { S.money += v; S.run += v; S.total += v; }
+  // Medals: √(lifetime / 1e10), whole medals while the numbers are small.
+  const floorL = a => a < 15 ? LG(Math.floor(pw(a) + 1e-9)) : a;
+  const potentialMedals = () => floorL((S.total - 10) / 2);
+  const claimable = () => { const c = floorL(lsub(potentialMedals(), S.medalsEarned)); return c >= 0 ? c : ZERO; };
+  const medalWord = a => plural(a < 3 ? Math.round(pw(a)) : 5, 'медаль', 'медалі', 'медалей');
+  function earn(v) { S.money = ladd(S.money, v); S.run = ladd(S.run, v); S.total = ladd(S.total, v); }
   // Boosts of the same kind don't multiply each other. Cookies add +1 to the multiplier up to ×11; after that they add time.
   // Every other boost adds its time to the one already running.
   function mergeBoosts(list) {
@@ -862,7 +896,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     for (const [k, n] of Object.entries(r)) {
       if (!(n > 0)) continue;
       if (k in S.inv) S.inv[k] += n;
-      else if (k === 'medals') S.medals += n;
+      else if (k === 'medals') S.medals = ladd(S.medals, LG(n));
       else S[k] = (S[k] || 0) + n;
     }
     updateSceneBtns();
@@ -955,12 +989,12 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     if (fabUnlocked() && !S.fab) S.fab = freshLayer(FAB_BIZ);
   }
   const lvSum = L => L ? L.biz.reduce((s, b) => s + b.lvl, 0) : 0;
-  const logBoost = (total, div) => 1 + Math.log10(1 + (total || 0)) / div;
+  const logBoost = (total, div) => 1 + Math.max(0, total) / div; // total is already a logarithm
   // Cross-links between the layers. All are log-based, so they keep mattering at any scale.
   let woolCache = { t: 0, v: 1 };
   function woolMult() { // farm income -> town
     const t = now();
-    if (t - woolCache.t > 1000) { const w = Math.log10(1 + perSec()); woolCache = { t, v: 1 + w * w / 10 }; }
+    if (t - woolCache.t > 1000) { const w = Math.max(0, perSec()); woolCache = { t, v: 1 + w * w / 10 }; }
     return woolCache.v * Math.pow(1.5, tl('yarn'));
   }
   const repMult = () => S.town ? Math.pow(logBoost(S.town.total, 2), 2) : 1; // town -> farm profit
@@ -971,28 +1005,28 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   const LD = {
     ev: { biz: EV_BIZ, upg: EV_UPG, st: () => S.ev, cur: () => curW().cur, e: () => curW().e, name: () => curW().name,
       names: () => curW().biz, mgrs: () => curW().mgr, art: i => ART.ev[S.ev.w][i], mult: () => 1, speed: () => 1,
-      tier: n => EV_TIERS[n] || null },
+      tier: n => EV_TIERS[n] ? { p: Math.log10(EV_TIERS[n].p), r: EV_TIERS[n].r } : null },
     town: { biz: TOWN_BIZ, upg: layerUpg(5e4, 8), st: () => S.town, cur: () => '🪙', e: () => '🏘', name: () => 'Містечко',
       names: () => TOWN_BIZ.map(B => B.name), mgrs: () => TOWN_BIZ.map(B => B.m), art: i => ART.town[i],
       mult: () => woolMult() * goodsMult() * pieMult(), speed: () => 1,
-      tier: n => ({ p: 1e6 * Math.pow(100, n), r: { balls: 3 + 2 * n, plat: n % 2, x2: 1 } }) },
+      tier: n => ({ p: 6 + 2 * n, r: { balls: 3 + 2 * n, plat: n % 2, x2: 1 } }) },
     fab: { biz: FAB_BIZ, upg: layerUpg(5e4, 8), st: () => S.fab, cur: () => '', e: () => '🏭', name: () => 'Фабрика',
       names: () => FAB_BIZ.map(B => B.name), mgrs: () => FAB_BIZ.map(B => B.m), art: i => ART.fab[i],
       mult: () => ordersMult() * pieMult(), speed: () => Math.pow(1.5, tl('helmet')),
-      tier: n => ({ p: 1e6 * Math.pow(100, n), r: { balls: 2 + n, plat: 1 + Math.floor(n / 3), warp: 1 } }) }
+      tier: n => ({ p: 6 + 2 * n, r: { balls: 2 + n, plat: 1 + Math.floor(n / 3), warp: 1 } }) }
   };
   const isLayer = w => w === 'ev' || w === 'town' || w === 'fab';
   const lMoney = (k, n) => LD[k].cur() + num(n);
   const lCycle = (k, i) => LD[k].biz[i].time / (Math.pow(2, msCount(LD[k].st().biz[i].lvl)) * LD[k].speed());
   function lUpgMult(k, i) { let m = 1; for (const u of LD[k].st().upg) { const U = LD[k].upg[u]; if (U && (U.target === i || U.target === -1)) m *= U.mult; } return m; }
-  const lRevenue = (k, i) => LD[k].biz[i].rev * LD[k].st().biz[i].lvl * lUpgMult(k, i) * LD[k].mult();
-  const lPerSec = k => LD[k].st() ? LD[k].st().biz.reduce((s, b, i) => s + (b.lvl && b.mgr ? lRevenue(k, i) / lCycle(k, i) : 0), 0) : 0;
-  const lTapBase = k => LD[k].mult() + lPerSec(k) * 0.05;
-  function lCostFor(k, i, n) { const B = LD[k].biz[i], L = LD[k].st().biz[i].lvl; return B.cost * Math.pow(B.coef, L) * (Math.pow(B.coef, n) - 1) / (B.coef - 1); }
-  function lMaxAfford(k, i) { const B = LD[k].biz[i], L = LD[k].st().biz[i].lvl; return Math.max(0, Math.floor(Math.log(LD[k].st().money * (B.coef - 1) / (B.cost * Math.pow(B.coef, L)) + 1) / Math.log(B.coef))); }
+  const lRevenue = (k, i) => { const b = LD[k].st().biz[i]; return LD[k].biz[i].lr + LG(b.lvl) + deep(b.lvl) * L2 + Math.log10(lUpgMult(k, i) * LD[k].mult()); };
+  const lPerSec = k => LD[k].st() ? lsum(LD[k].st().biz.map((b, i) => b.lvl && b.mgr ? lRevenue(k, i) - Math.log10(lCycle(k, i)) : ZERO)) : ZERO;
+  const lTapBase = k => ladd(Math.log10(LD[k].mult()), lPerSec(k) + Math.log10(0.05));
+  const lCostFor = (k, i, n) => lvlCost(LD[k].biz[i], LD[k].st().biz[i].lvl, n);
+  const lMaxAfford = (k, i) => lvlAfford(LD[k].biz[i], LD[k].st().biz[i].lvl, LD[k].st().money);
   const lBuyCount = (k, i) => buyN === 'max' ? Math.max(1, lMaxAfford(k, i)) : buyN === 'next' ? toNext(LD[k].st().biz[i].lvl) : buyN;
   function lEarn(k, v) {
-    const L = LD[k].st(); L.money += v; L.total += v;
+    const L = LD[k].st(); L.money = ladd(L.money, v); L.total = ladd(L.total, v);
     let T;
     while ((T = LD[k].tier(L.tier)) && L.total >= T.p) {
       L.tier++; const txt = grant(T.r);
@@ -1007,7 +1041,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
       b.prog += dt / lCycle(k, i);
       if (b.prog >= 1) {
         const cycles = b.mgr ? Math.floor(b.prog) : 1;
-        lEarn(k, lRevenue(k, i) * cycles);
+        lEarn(k, lRevenue(k, i) + Math.log10(cycles));
         if (b.mgr) b.prog -= cycles; else { b.prog = 0; b.running = false; }
       }
     });
@@ -1016,7 +1050,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     const D = LD[k], n = lBuyCount(k, i), c = lCostFor(k, i, n), L = D.st(), b = L.biz[i];
     if (L.money < c) return deny(btn);
     const before = msCount(b.lvl), wasZero = !b.lvl;
-    L.money -= c; b.lvl += n; track('levels', n);
+    L.money = lsub(L.money, c); b.lvl += n; track('levels', n);
     if (wasZero) { celebrate(`${D.e()} ${D.names()[i]} відкрито!`, 'fanfare'); if (k === 'town' && i === 4) { ensureLayers(); renderTabs(); } renderList(); }
     else if (msCount(b.lvl) > before) { sfx.milestone(); buzz([30, 40, 60]); quake(); toast(`${D.names()[i]}: швидкість ×2!`); }
     else { sfx.buy(); buzz(18); }
@@ -1026,16 +1060,16 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   function lHire(k, i, btn) {
     const D = LD[k], L = D.st(), b = L.biz[i];
     if (b.mgr) return;
-    if (!b.lvl || L.money < D.biz[i].mgr) return deny(btn);
-    L.money -= D.biz[i].mgr; b.mgr = true;
+    if (!b.lvl || L.money < D.biz[i].lm) return deny(btn);
+    L.money = lsub(L.money, D.biz[i].lm); b.mgr = true;
     sfx.bark(); buzz([20, 60, 20]); toast(`${D.mgrs()[i]} тепер керує: ${D.names()[i]}`);
     renderList(); save();
   }
   function lBuyUpg(k, u, btn) {
     const D = LD[k], L = D.st();
     if (L.upg.includes(u)) return;
-    if (L.money < D.upg[u].cost) return deny(btn);
-    L.money -= D.upg[u].cost; L.upg.push(u);
+    if (L.money < LG(D.upg[u].cost)) return deny(btn);
+    L.money = lsub(L.money, LG(D.upg[u].cost)); L.upg.push(u);
     sfx.buy(); buzz(22); renderList(); save();
   }
   // Old names kept for the event world.
@@ -1068,13 +1102,13 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     town: { n: 'Бригадир Гвинтик', done: 'став', pay: 'fab', base: 5e4, k: 14, max: 10, unlocked: () => !!S.fab }
   };
   const autoLv = k => (S.auto && S.auto[k] && S.auto[k].lv) || 0;
-  const autoCost = k => autoLv(k) >= AUTO[k].max ? null : AUTO[k].base * Math.pow(AUTO[k].k, autoLv(k));
+  const autoCost = k => autoLv(k) >= AUTO[k].max ? null : Math.log10(AUTO[k].base) + autoLv(k) * Math.log10(AUTO[k].k);
   const autoRateOf = k => autoLv(k) ? 1 + autoLv(k) : 0; // purchases per second
   function buyAuto(k, btn) {
     const c = autoCost(k), L = LD[AUTO[k].pay].st();
     if (c == null || !L) return;
     if (L.money < c) return deny(btn);
-    L.money -= c; S.auto[k].lv++; S.auto[k].on = true;
+    L.money = lsub(L.money, c); S.auto[k].lv++; S.auto[k].on = true;
     if (S.auto[k].lv === 1) celebrate(` ${AUTO[k].n} ${AUTO[k].done} до роботи!`, 'fanfare');
     else { sfx.buy(); toast(`${AUTO[k].n}: ${autoRateOf(k)} покупки за секунду`); }
     renderList(); save();
@@ -1085,14 +1119,14 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     S.biz.forEach((b, i) => {
       if (b.lvl) {
         const n = toNext(b.lvl); c.push({ cost: costFor(i, n), go: () => { S.biz[i].lvl += n; track('levels', n); } });
-        if (!b.mgr) c.push({ cost: MANAGERS[i].cost, go: () => { S.biz[i].mgr = true; } });
+        if (!b.mgr) c.push({ cost: LG(MANAGERS[i].cost), go: () => { S.biz[i].mgr = true; } });
       }
     });
     const lock = S.biz.findIndex(b => !b.lvl);
-    if (lock >= 0) c.push({ cost: BIZ[lock].cost, go: () => { S.biz[lock].lvl = 1; updatePhase(); } });
+    if (lock >= 0) c.push({ cost: BIZ[lock].lc, go: () => { S.biz[lock].lvl = 1; updatePhase(); } });
     const u = UPGRADES.findIndex((U, k) => !S.upg.includes(k));
-    if (u >= 0) c.push({ cost: UPGRADES[u].cost, go: () => { S.upg.push(u); } });
-    if (TAP_UPG[S.tap]) c.push({ cost: TAP_UPG[S.tap].cost, go: () => { S.tap++; } });
+    if (u >= 0) c.push({ cost: LG(UPGRADES[u].cost), go: () => { S.upg.push(u); } });
+    if (TAP_UPG[S.tap]) c.push({ cost: LG(TAP_UPG[S.tap].cost), go: () => { S.tap++; } });
     return c;
   }
   function layerCands(k) {
@@ -1100,11 +1134,11 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     L.biz.forEach((b, i) => {
       if (b.lvl) {
         const n = toNext(b.lvl); c.push({ cost: lCostFor(k, i, n), go: () => { L.biz[i].lvl += n; } });
-        if (!b.mgr) c.push({ cost: D.biz[i].mgr, go: () => { L.biz[i].mgr = true; } });
+        if (!b.mgr) c.push({ cost: D.biz[i].lm, go: () => { L.biz[i].mgr = true; } });
       } else c.push({ cost: lCostFor(k, i, 1), go: () => { L.biz[i].lvl = 1; if (k === 'town' && i === 4) { ensureLayers(); renderTabs(); } } });
     });
     const u = D.upg.findIndex((U, j) => !L.upg.includes(j));
-    if (u >= 0) c.push({ cost: D.upg[u].cost, go: () => { L.upg.push(u); } });
+    if (u >= 0) c.push({ cost: LG(D.upg[u].cost), go: () => { L.upg.push(u); } });
     return c;
   }
   const autoAccs = { main: 0, town: 0 };
@@ -1120,7 +1154,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
         const have = k === 'main' ? S.money : S.town.money;
         const best = (k === 'main' ? farmCands() : layerCands('town')).filter(x => x.cost <= have).sort((a, b) => a.cost - b.cost)[0];
         if (!best) { autoAccs[k] = 0; break; }
-        if (k === 'main') { S.money -= best.cost; lastBuyAt = now(); } else S.town.money -= best.cost;
+        if (k === 'main') { S.money = lsub(S.money, best.cost); lastBuyAt = now(); } else S.town.money = lsub(S.town.money, best.cost);
         best.go(); bought++;
       }
       if (bought && world === k) autoDirty = true;
@@ -1141,20 +1175,22 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
       if (b.lvl) {
         const m = MILESTONES.find(x => x > b.lvl);
         if (m) c.push({ e: img(ART.b[i], 'icon'), t: `${BIZ[i].name} → ${m} рівень`, s: 'швидкість ×2', cost: costFor(i, m - b.lvl), tab: 'biz' });
-        if (!b.mgr) c.push({ e: img(ART.m[i], 'icon'), t: `Найняти ${MANAGERS[i].name}`, s: BIZ[i].name + ' працюватиме сам', cost: MANAGERS[i].cost, tab: 'mgr' });
+        if (!b.mgr) c.push({ e: img(ART.m[i], 'icon'), t: `Найняти ${MANAGERS[i].name}`, s: BIZ[i].name + ' працюватиме сам', cost: LG(MANAGERS[i].cost), tab: 'mgr' });
       }
     });
     const lock = S.biz.findIndex(b => !b.lvl);
-    if (lock >= 0) c.push({ e: img(ART.b[lock], 'icon'), t: `Відкрити «${BIZ[lock].name}»`, s: 'новий бізнес', cost: BIZ[lock].cost, tab: 'biz' });
+    if (lock >= 0) c.push({ e: img(ART.b[lock], 'icon'), t: `Відкрити «${BIZ[lock].name}»`, s: 'новий бізнес', cost: BIZ[lock].lc, tab: 'biz' });
     const u = UPGRADES.findIndex((U, k) => !S.upg.includes(k));
-    if (u >= 0) c.push({ e: '⬆️', t: upgName(UPGRADES[u]), s: 'покращення', cost: UPGRADES[u].cost, tab: 'upg' });
+    if (u >= 0) c.push({ e: '⬆️', t: upgName(UPGRADES[u]), s: 'покращення', cost: LG(UPGRADES[u].cost), tab: 'upg' });
     if (!c.length) return null;
     return c.sort((a, b) => a.cost - b.cost)[0];
   }
-  const farmRate = () => perSec() * boostMult();
+  const farmRate = () => perSec();
+  // Seconds until the next goal at the current income (Infinity if never).
+  const etaL = (cost, have, rate) => has(rate) ? pw(lsub(cost, have) - rate) : Infinity;
   function brkWall() {
     const g = nearestGoal(); if (!g || S.money >= g.cost) return 0;
-    const r = farmRate(); return r > 0 ? (g.cost - S.money) / r : Infinity;
+    return etaL(g.cost, S.money, farmRate());
   }
   let goalKey = '';
   function renderGoal() {
@@ -1169,19 +1205,19 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     }
     const ready = S.money >= g.cost, w = brkWall();
     el.classList.toggle('ready', ready); el.classList.toggle('wall', !ready && w > 300);
-    el.querySelector('.gb i').style.width = Math.min(100, S.money / g.cost * 100) + '%';
+    el.querySelector('.gb i').style.width = Math.min(100, pw(S.money - g.cost) * 100) + '%';
     el.querySelector('.eta').textContent = ready ? 'Можна!' : isFinite(w) ? '≈ ' + dur(w) : money(g.cost);
   }
 
   function tick(dt) {
-    let got = 0;
+    let got = ZERO;
     S.biz.forEach((b, i) => {
       if (!b.lvl || !(b.running || b.mgr)) return;
       b.prog += dt / cycleTime(i);
       if (b.prog >= 1) {
         const cycles = b.mgr ? Math.floor(b.prog) : 1;
-        const v = revenue(i) * cycles;
-        earn(v); got += v;
+        const v = revenue(i) + Math.log10(cycles);
+        earn(v); got = ladd(got, v);
         if (b.mgr) b.prog -= cycles; else { b.prog = 0; b.running = false; }
       }
     });
@@ -1249,7 +1285,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     const n = buyCount(i), c = costFor(i, n);
     if (S.money < c) return deny(btn);
     const before = milestonesHit(i), wasZero = !S.biz[i].lvl;
-    S.money -= c; S.biz[i].lvl += n; lastBuyAt = now();
+    S.money = lsub(S.money, c); S.biz[i].lvl += n; lastBuyAt = now();
     track('levels', n);
     if (wasZero) {
       celebrate(`${BIZ[i].e} ${BIZ[i].name} відкрито! Тапни по іконці, щоб заробити.`, 'fanfare');
@@ -1264,8 +1300,8 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   }
   function hire(i, btn) {
     if (S.biz[i].mgr) return;
-    if (S.money < MANAGERS[i].cost || !S.biz[i].lvl) return deny(btn);
-    S.money -= MANAGERS[i].cost; S.biz[i].mgr = true; lastBuyAt = now();
+    if (S.money < LG(MANAGERS[i].cost) || !S.biz[i].lvl) return deny(btn);
+    S.money = lsub(S.money, LG(MANAGERS[i].cost)); S.biz[i].mgr = true; lastBuyAt = now();
     sfx.bark(); buzz([20, 60, 20]);
     const r = btn.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top, 50);
     toast(`${MANAGERS[i].name} тепер керує: ${BIZ[i].name}`);
@@ -1273,15 +1309,15 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   }
   function buyUpg(u, btn) {
     if (S.upg.includes(u)) return;
-    if (S.money < UPGRADES[u].cost) return deny(btn);
-    S.money -= UPGRADES[u].cost; S.upg.push(u); lastBuyAt = now();
+    if (S.money < LG(UPGRADES[u].cost)) return deny(btn);
+    S.money = lsub(S.money, LG(UPGRADES[u].cost)); S.upg.push(u); lastBuyAt = now();
     sfx.buy(); buzz(22);
     renderList(); save();
   }
   function buyTap(btn) {
     const t = TAP_UPG[S.tap]; if (!t) return;
-    if (S.money < t.cost) return deny(btn);
-    S.money -= t.cost; S.tap++; lastBuyAt = now();
+    if (S.money < LG(t.cost)) return deny(btn);
+    S.money = lsub(S.money, LG(t.cost)); S.tap++; lastBuyAt = now();
     sfx.buy(); buzz(22);
     renderList(); save();
   }
@@ -1293,20 +1329,20 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     const txt = grant(got);
     const opened = PERKS.filter(P => P.league > from && P.league <= to).map(P => `«${P.n}»`);
     sfx.fanfare(); confetti(innerWidth / 2, innerHeight / 3, 140);
-    modal({ emoji: leagueIcon(to), title: leagueName(to) + '!', text: `Твоя зграя піднялась ${to - from > 1 ? `на ${to - from} ліги` : 'в нову лігу'}. Весь дохід тепер <b>×${num(leagueMult())}</b> назавжди.<br>Нагорода: <b>${txt}</b>${opened.length ? `<br>Нова навичка: <b>${opened.join(', ')}</b> на вкладці «Слава».` : ''}`,
+    modal({ emoji: leagueIcon(to), title: leagueName(to) + '!', text: `Твоя зграя піднялась ${to - from > 1 ? `на ${to - from} ліги` : 'в нову лігу'}. Весь дохід тепер <b>×${numL(lLeague())}</b> назавжди.<br>Нагорода: <b>${txt}</b>${opened.length ? `<br>Нова навичка: <b>${opened.join(', ')}</b> на вкладці «Слава».` : ''}`,
       actions: [{ label: 'Гав!', primary: true }] });
     renderList(); save();
   }
   function retire() {
-    const add = claimable(); if (!add) return;
-    S.medals += add; S.medalsEarned += add; S.resets++;
+    const add = claimable(); if (!has(add)) return;
+    S.medals = ladd(S.medals, add); S.medalsEarned = ladd(S.medalsEarned, add); S.resets++;
     const f = fresh();
-    S.money = 0; S.run = 0; S.biz = f.biz; S.upg = []; S.tap = 0; S.orders = f.orders; S.orderAt = f.orderAt;
+    S.money = ZERO; S.run = ZERO; S.biz = f.biz; S.upg = []; S.tap = 0; S.orders = f.orders; S.orderAt = f.orderAt;
     for (let k = 0; k <= perk('start') && k < BIZ.length; k++) S.biz[k].lvl = Math.max(1, S.biz[k].lvl);
     for (let k = 0; k < perk('pack'); k++) { S.biz[k].mgr = true; S.biz[k].lvl = Math.max(1, S.biz[k].lvl); }
     tab = 'biz'; updatePhase(); renderTabs(); renderList(); save();
     sfx.fanfare(); buzz([60, 30, 90]); confetti(innerWidth / 2, innerHeight / 3, 120);
-    modal({ emoji: '🏅', title: `+${num(add)} ${plural(add >= 1000 ? 5 : add, 'медаль', 'медалі', 'медалей')}!`, text: `Нова імперія стартує з бонусом <b>+${num(S.medals * medalPer() * 100)}%</b> до всіх прибутків.` });
+    modal({ emoji: '🏅', title: `+${numL(add)} ${medalWord(add)}!`, text: `Нова імперія стартує з бонусом <b>+${numL(S.medals + Math.log10(medalPer() * 100))}%</b> до всіх прибутків.` });
   }
 
   // ================= TAP, COMBO, RHYTHM =================
@@ -1330,9 +1366,9 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     }
     const ev = isLayer(world) && LD[world].st() ? world : null;
     let v = ev ? lTapBase(ev) : tapBase();
-    if (t < frenzyUntil) v *= 5;
+    if (t < frenzyUntil) v += Math.log10(5);
     let rhythm = false;
-    if (!auto && S.stats.taps >= 40) { const p = beatPhase(); if (p > 0.86 || p < 0.08) { rhythm = true; v *= 3; } }
+    if (!auto && S.stats.taps >= 40) { const p = beatPhase(); if (p > 0.86 || p < 0.08) { rhythm = true; v += L3; } }
     if (ev) lEarn(ev, v); else earn(v);
     if (!auto) { track('taps'); if (rhythm) track('rhythm'); }
     const label = ev ? lMoney(ev, v) : money(v);
@@ -1444,8 +1480,8 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
 
   // ================= RACES =================
   function offerRace() {
-    const rate = perSec() * boostMult() + tapBase() * 4;
-    race = { state: 'offer', target: Math.max(200, rate * 45), until: now() + 30000 };
+    const rate = ladd(perSec(), tapBase() + Math.log10(4));
+    race = { state: 'offer', target: Math.max(Math.log10(200), rate + Math.log10(45)), until: now() + 30000 };
     renderEvents(); sfx.sparkle(); buzz(20);
   }
   function startRace() {
@@ -1467,7 +1503,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   function offerBreak(force) {
     const roll = Math.random(), type = force || (roll < 0.4 ? 'rain' : roll < 0.8 ? 'hunt' : 'gift');
     brk = { type, state: 'offer', until: now() + 45000, caught: 0 };
-    if (type === 'hunt') brk.target = Math.max(500, (farmRate() + tapBase() * 5) * 60);
+    if (type === 'hunt') brk.target = Math.max(Math.log10(500), ladd(farmRate(), tapBase() + Math.log10(5)) + Math.log10(60));
     renderEvents(); sfx.sparkle(); buzz([20, 40, 20]);
   }
   function startBreak() {
@@ -1498,13 +1534,13 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
       const i = owned[Math.floor(Math.random() * owned.length)], l = S.biz[i].lvl;
       return { type, i, need: MILESTONES.find(m => m > l) || l + 25, reward };
     }
-    if (type === 'earn') return { type, base: S.total, need: Math.max(200, potentialRate() * rand(90, 200)), reward };
+    if (type === 'earn') return { type, base: S.total, need: Math.max(Math.log10(200), potentialRate() + Math.log10(rand(90, 200))), reward };
     if (type === 'taps') return { type, base: S.stats.taps, need: Math.round(rand(6, 15)) * 10, reward };
     return { type, base: S.stats[type], need: 1, reward: reward + 120 };
   }
   function orderProgress(o) {
     if (o.type === 'lvl') return Math.min(S.biz[o.i].lvl, o.need);
-    if (o.type === 'earn') return Math.min(S.total - o.base, o.need);
+    if (o.type === 'earn') return Math.min(lsub(S.total, o.base), o.need);
     if (o.type === 'taps') return Math.min(S.stats.taps - o.base, o.need);
     return Math.min(S.stats[o.type] - o.base, o.need);
   }
@@ -1555,14 +1591,14 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     lTick('town', capped); lTick('fab', capped);
     offlineCalc = false;
     if (evNotes.length) { const n = evNotes.splice(0).join(' '); setTimeout(() => toast(`${S.ev ? curW().e : '🎁'} Поки тебе не було, подія дала: ${n}`), 2500); }
-    if (got <= 0) return;
+    if (!has(got)) return;
     // Hold the money back; the player collects it with a few taps on the basket.
-    S.money -= got; S.run -= got; S.total -= got;
-    S.pending = (S.pending || 0) + got * (1 + tl('lamp')); S.pendingSec = capped; S.pendingCut = seconds > capped;
+    S.money = lsub(S.money, got); S.run = lsub(S.run, got); S.total = lsub(S.total, got);
+    S.pending = ladd(has(S.pending) ? S.pending : ZERO, got + Math.log10(1 + tl('lamp'))); S.pendingSec = capped; S.pendingCut = seconds > capped;
     save();
   }
   function showBasket() {
-    if (!(S.pending > 0) || !$('modal').hidden) return;
+    if (!has(S.pending) || !$('modal').hidden) return;
     const need = 5; let n = 0;
     const pips = h('div', { class: 'pips' }, Array.from({ length: need }, () => h('i')));
     const label = h('p', { html: `Собаки-менеджери працювали ${dur(S.pendingSec || 0)} і назбирали <b>${money(S.pending)}</b>.${S.pendingCut ? `<br>Максимум — ${offlineCapH()} годин.` : ''}${tl('lamp') ? `<br>💡 Нічник: дохід ×${1 + tl('lamp')}.` : ''}` });
@@ -1574,7 +1610,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
       sfx.tap(n / need, false); buzz(12);
       confetti(e.clientX, e.clientY, 14, ['#ffd23f', '#ffb400']);
       if (n >= need) {
-        const v = S.pending; S.pending = 0; earn(v);
+        const v = S.pending; S.pending = ZERO; earn(v);
         sfx.coins(); buzz([30, 40, 60]); confetti(innerWidth / 2, innerHeight / 2, 90);
         $('modal').hidden = true; toast(`🧺 Зібрано ${money(v)}`); save();
       }
@@ -1775,8 +1811,8 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       ordersEl.append(card);
       refs.push({ kind: 'order', f: () => {
         const p = orderProgress(o), done = p >= o.need;
-        fill.style.width = (Math.max(0, p) / o.need * 100) + '%';
-        cnt.textContent = o.type === 'earn' ? `${money(Math.max(0, p))} / ${money(o.need)}` : `${Math.max(0, Math.floor(p))} / ${o.need}`;
+        fill.style.width = (o.type === 'earn' ? Math.min(100, pw(p - o.need) * 100) : Math.max(0, p) / o.need * 100) + '%';
+        cnt.textContent = o.type === 'earn' ? `${money(p)} / ${money(o.need)}` : `${Math.max(0, Math.floor(p))} / ${o.need}`;
         card.classList.toggle('ready', done); setOff(btn, !done);
         btn.textContent = done ? `+${money(incomeFor(o.reward * rewardMult()))}` : 'Забрати';
       } });
@@ -1813,20 +1849,20 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       shown++;
       let btn;
       if (owned) btn = h('span', { class: 'done-tag' }, 'Працює ✓');
-      else { btn = h('button', { class: 'act' }, money(M.cost)); btn.addEventListener('click', () => hire(i, btn)); }
+      else { btn = h('button', { class: 'act' }, money(LG(M.cost))); btn.addEventListener('click', () => hire(i, btn)); }
       list.append(h('div', { class: 'item' }, h('div', { class: 'pic' }, img(ART.m[i])),
         h('div', null, h('h3', null, `${M.name} · ${BIZ[i].e} ${BIZ[i].name}`), h('p', null, owned ? M.note : (S.biz[i].lvl ? `${M.note}. Сам запускає цикл, навіть коли тебе немає.` : `Спершу відкрий «${BIZ[i].name}».`))), btn));
-      if (!owned) refs.push({ kind: 'cost', btn, cost: M.cost, need: () => S.biz[i].lvl > 0 });
+      if (!owned) refs.push({ kind: 'cost', btn, cost: LG(M.cost), need: () => S.biz[i].lvl > 0 });
     });
     if (!shown) list.append(h('div', { class: 'empty' }, 'Відкрий більше бізнесів, щоб найняти менеджерів.'));
   }
   function upgName(U) { return U.target === -1 ? `Пастуша слава ${roman(U.tier)}` : `${UPG_NAMES[U.target]}${U.tier > 1 ? ' ' + roman(U.tier) : ''}`; }
   function renderUpg() {
     const items = [];
-    if (TAP_UPG[S.tap]) items.push({ cost: TAP_UPG[S.tap].cost, e: '🦴', name: 'Смачніші кісточки', text: `Тап ×2 (зараз ${money(tapMult() * globalMult())} + 4% доходу/с)`, buy: btn => buyTap(btn) });
+    if (TAP_UPG[S.tap]) items.push({ cost: LG(TAP_UPG[S.tap].cost), e: '🦴', name: 'Смачніші кісточки', text: `Тап ×2 (зараз ${money(lTapMult() + lGlobal())} + 4% доходу/с)`, buy: btn => buyTap(btn) });
     UPGRADES.forEach((U, u) => {
       if (S.upg.includes(u)) return;
-      items.push({ cost: U.cost, e: U.target === -1 ? '🌟' : img(ART.b[U.target], 'icon'), name: upgName(U), text: `${U.target === -1 ? 'Усі бізнеси' : BIZ[U.target].name}: прибуток ×${U.mult}`, buy: btn => buyUpg(u, btn) });
+      items.push({ cost: LG(U.cost), e: U.target === -1 ? '🌟' : img(ART.b[U.target], 'icon'), name: upgName(U), text: `${U.target === -1 ? 'Усі бізнеси' : BIZ[U.target].name}: прибуток ×${U.mult}`, buy: btn => buyUpg(u, btn) });
     });
     items.sort((a, b) => a.cost - b.cost).slice(0, 14).forEach(it => {
       const btn = h('button', { class: 'act' }, money(it.cost));
@@ -1915,8 +1951,8 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       refs.push({ kind: 'fn', f: () => {
         timer.textContent = dur(Math.max(0, (evEndMs() - now()) / 1000)).replace(/^(\d+):/, (m, hh) => hh >= 24 ? `${Math.floor(hh / 24)} д ${hh % 24}:` : m);
         const T = EV_TIERS[E.tier], prev = E.tier ? EV_TIERS[E.tier - 1].p : 0;
-        bar.style.width = T ? Math.min(100, (E.total - prev) / (T.p - prev) * 100) + '%' : '100%';
-        nextTxt.textContent = T ? `Зароблено ${evMoney(E.total)} · до нагороди ${resText(T.r)} лишилось ${evMoney(T.p - E.total)}` : 'Усі нагороди події зібрано! 🎉';
+        bar.style.width = T ? Math.max(0, Math.min(100, (pw(E.total) - prev) / (T.p - prev) * 100)) + '%' : '100%';
+        nextTxt.textContent = T ? `Зароблено ${evMoney(E.total)} · до нагороди ${resText(T.r)} лишилось ${evMoney(lsub(Math.log10(T.p), E.total))}` : 'Усі нагороди події зібрано! 🎉';
         [...track.children].forEach((el, j) => el.classList.toggle('on', E.tier > j));
       } });
       list.append(h('div', { class: 'card' },
@@ -1929,7 +1965,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       const bar = h('i'), nextTxt = h('small', { style: 'color:var(--dim)' });
       refs.push({ kind: 'fn', f: () => {
         const T = D.tier(L.tier), prev = L.tier ? D.tier(L.tier - 1).p : 0;
-        bar.style.width = Math.min(100, Math.max(0, Math.log10(1 + L.total) - Math.log10(1 + prev)) / Math.max(1e-9, Math.log10(1 + T.p) - Math.log10(1 + prev)) * 100) + '%';
+        bar.style.width = Math.min(100, Math.max(0, Math.max(0, L.total) - prev) / Math.max(1e-9, T.p - prev) * 100) + '%';
         nextTxt.textContent = `Нагорода №${L.tier + 1}: ${resText(T.r)} за ${lMoney(k, T.p)} зароблених · зараз ${lMoney(k, L.total)}`;
       } });
       list.append(h('div', { class: 'card' },
@@ -1961,13 +1997,13 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     const ups = D.upg.map((U, u) => ({ U, u })).filter(x => !L.upg.includes(x.u)).slice(0, 4);
     if (ups.length) list.append(h('div', { class: 'sec-h' }, k === 'ev' ? '⬆️ Покращення світу' : `⬆️ Покращення: ${D.name()}`));
     ups.forEach(({ U, u }) => {
-      const btn = h('button', { class: 'act' }, lMoney(k, U.cost));
+      const btn = h('button', { class: 'act' }, lMoney(k, LG(U.cost)));
       btn.addEventListener('click', () => lBuyUpg(k, u, btn));
       const allName = k === 'ev' ? `Свято в ${curW().name.split(' ')[0].replace(/і$/, 'ах')}` : k === 'town' ? 'Ярмарок у Містечку' : 'Нова лінія конвеєра';
       const oneName = k === 'ev' ? 'Сезонний розпал' : k === 'town' ? 'Наплив гостей' : 'Модернізація';
       list.append(h('div', { class: 'item' }, h('div', { class: 'pic' }, U.target === -1 ? '🌟' : img(D.art(U.target), 'icon')),
         h('div', null, h('h3', null, U.target === -1 ? allName : `${oneName}: ${D.names()[U.target]}`), h('p', null, `${U.target === -1 ? 'Усі бізнеси' : D.names()[U.target]}: прибуток ×${U.mult}`)), btn));
-      refs.push({ kind: 'cost', btn, cost: U.cost, have: () => L.money });
+      refs.push({ kind: 'cost', btn, cost: LG(U.cost), have: () => L.money });
     });
     list.append(h('button', { class: 'btn-ghost', style: 'width:100%', onclick: () => switchWorld('main') }, '↩ Повернутися на ферму'));
   }
@@ -2009,44 +2045,47 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   }
   function renderLeague(add) {
     const L = S.league || 0, nextAt = leagueAt(L + 1), prevAt = leagueAt(L), have = S.medalsEarned;
-    const after = leagueFor(have + add);
-    const pct = Math.max(0, Math.min(100, (have - prevAt) / (nextAt - prevAt) * 100)), pctAfter = Math.max(0, Math.min(100, (have + add - prevAt) / (nextAt - prevAt) * 100));
+    const after = leagueFor(ladd(have, add));
+    // Each league is ×10 lifetime medals, so the bar is drawn on the log scale.
+    const frac = v => Math.max(0, Math.min(100, (Math.max(v, has(prevAt) ? prevAt : 0) - (has(prevAt) ? prevAt : 0)) / (nextAt - (has(prevAt) ? prevAt : 0)) * 100));
+    const pct = has(have) ? frac(have) : 0, pctAfter = has(ladd(have, add)) ? frac(ladd(have, add)) : 0;
     const nextPerk = PERKS.find(P => P.league > L);
     list.append(h('div', { class: 'card league' },
       h('div', { class: 'lg-top' }, h('div', { class: 'lg-ic' }, leagueIcon(L)),
-        h('div', null, h('small', null, 'Твоя ліга'), h('div', { class: 'lg-n' }, leagueName(L)), h('small', null, `Весь дохід ×${num(leagueMult())} назавжди`))),
+        h('div', null, h('small', null, 'Твоя ліга'), h('div', { class: 'lg-n' }, leagueName(L)), h('small', null, `Весь дохід ×${numL(lLeague())} назавжди`))),
       h('div', { class: 'lg-bar' }, h('i', { class: 'soon', style: `width:${pctAfter}%` }), h('i', { style: `width:${pct}%` })),
-      h('p', { html: `До ліги «${leagueName(L + 1)}»: <b>${num(have)} / ${num(nextAt)}</b> медалей за всю гру.` + (after > L ? ` <b class="up">Перезапуск зараз підніме тебе до «${leagueName(after)}»!</b>` : '') }),
+      h('p', { html: `До ліги «${leagueName(L + 1)}»: <b>${numL(have)} / ${numL(nextAt)}</b> медалей за всю гру.` + (after > L ? ` <b class="up">Перезапуск зараз підніме тебе до «${leagueName(after)}»!</b>` : '') }),
       h('p', { class: 'lg-rw', html: `Нагорода ліги: весь дохід ×2, ${resText(leagueReward(L + 1))}${nextPerk && nextPerk.league === L + 1 ? `, нова навичка «${nextPerk.n}»` : ''}.` })));
   }
   function renderGlory() {
-    const add = claimable();
-    const btn = h('button', { class: 'act wide' }, add ? `Отримати ${num(add)} ${plural(add >= 1000 ? 5 : add, 'медаль', 'медалі', 'медалей')} і почати знову` : 'Поки що медалей немає');
+    const add = claimable(), ok = has(add);
+    const btn = h('button', { class: 'act wide' }, ok ? `Отримати ${numL(add)} ${medalWord(add)} і почати знову` : 'Поки що медалей немає');
     btn.addEventListener('click', () => {
-      if (!add) return deny(btn);
-      modal({ emoji: '🏅', title: 'Піти на пенсію?', text: `Ти отримаєш <b>${num(add)}</b> ${plural(add, 'медаль', 'медалі', 'медалей')}. Гроші, бізнеси, менеджери й покращення обнуляться, а медалі, досягнення та серія лишаться назавжди.`,
+      if (!ok) return deny(btn);
+      modal({ emoji: '🏅', title: 'Піти на пенсію?', text: `Ти отримаєш <b>${numL(add)}</b> ${medalWord(add)}. Гроші, бізнеси, менеджери й покращення обнуляться, а медалі, досягнення та серія лишаться назавжди.`,
         actions: [{ label: 'Ще ні' }, { label: 'Так, з медалями!', primary: true, on: retire }] });
     });
-    setOff(btn, !add);
-    const next = Math.pow(potentialMedals() + 1, 2) * 1e10;
-    const per = medalPer() * 100, ratio = (1 + medalPer() * (S.medals + add)) / medalBonus();
-    const rate = perSec() + tapBase() * 2, nextEta = rate > 0 ? (next - S.total) / rate : Infinity;
-    const recCls = !add ? 'rec' : ratio >= 2 ? 'rec great' : ratio >= 1.3 ? 'rec good' : 'rec';
-    const recTxt = !add ? (S.medalsEarned ? `Нові медалі ще не набігли. Наступна — коли за всю гру зароблено ${money(next)}. Поки качай імперію, купуй навички й лізь у ліги.` : `Перша медаль — коли за всю гру зароблено ${money(1e10)}. Зараз ${money(S.total)}.`)
-      : ratio >= 2 ? `🔥 Дуже вигідно! Перезапуск зараз: +${num(add)} → весь дохід ×${num(ratio)}. Нова імперія наздожене цю швидше.`
-      : ratio >= 1.3 ? `👍 Вигідно: +${num(add)} ${plural(add >= 1000 ? 5 : add, 'медаль', 'медалі', 'медалей')} → дохід ×${num(ratio)}.`
-      : `Поки рано: +${num(add)} дасть лише ×${num(ratio)}. Варто, коли буде хоча б ×1,3 (від ${Math.ceil(0.3 * medalBonus() / medalPer())} нових медалей).`;
+    setOff(btn, !ok);
+    const pm = potentialMedals(), next = 2 * ladd(has(pm) ? pm : ZERO, 0) + 10; // lifetime needed for one more medal
+    const per = medalPer() * 100, lratio = ladd(0, Math.log10(medalPer()) + ladd(S.medals, add)) - lMedalBonus(), ratio = pw(Math.min(lratio, 300));
+    const rate = ladd(perSec(), tapBase() + L2), nextEta = etaL(next, S.total, rate);
+    const recCls = !ok ? 'rec' : lratio >= L2 ? 'rec great' : ratio >= 1.3 ? 'rec good' : 'rec';
+    const needMore = numL(Math.log10(0.3) + lMedalBonus() - Math.log10(medalPer()));
+    const recTxt = !ok ? (has(S.medalsEarned) ? `Нові медалі ще не набігли. Наступна — коли за всю гру зароблено ${money(next)}. Поки качай імперію, купуй навички й лізь у ліги.` : `Перша медаль — коли за всю гру зароблено ${money(10)}. Зараз ${money(S.total)}.`)
+      : lratio >= L2 ? `🔥 Дуже вигідно! Перезапуск зараз: +${numL(add)} → весь дохід ×${numL(lratio)}. Нова імперія наздожене цю швидше.`
+      : ratio >= 1.3 ? `👍 Вигідно: +${numL(add)} ${medalWord(add)} → дохід ×${numL(lratio)}.`
+      : `Поки рано: +${numL(add)} дасть лише ×${numL(lratio)}. Варто, коли буде хоча б ×1,3 (від ${needMore} нових медалей).`;
     renderLeague(add);
     list.append(h('div', { class: 'card' },
-      h('div', null, h('div', { class: 'big' }, `🏅 ${num(S.medals)}`), h('p', null, 'Медалі чемпіонів')),
-      h('p', { html: `Кожна медаль дає <b>+${num(per)}%</b> до всіх прибутків і тапів. Зараз бонус: <b>+${num(S.medals * per)}%</b>.` }),
+      h('div', null, h('div', { class: 'big' }, `🏅 ${numL(S.medals)}`), h('p', null, 'Медалі чемпіонів')),
+      h('p', { html: `Кожна медаль дає <b>+${num(per)}%</b> до всіх прибутків і тапів. Зараз бонус: <b>+${numL(S.medals + Math.log10(per))}%</b>.` }),
       h('div', { class: recCls }, recTxt),
       h('p', { html: `Медалі рахуються від усіх грошей за всю гру. Наступна — коли зароблено ${money(next)}${isFinite(nextEta) && nextEta > 1 ? ` (≈ ${dur(nextEta)} при поточному доході)` : ''}.` }),
       btn,
       h('dl', { class: 'stats' },
         h('dt', null, 'Зароблено за всю гру'), h('dd', null, money(S.total)),
         h('dt', null, 'Зароблено цієї імперії'), h('dd', null, money(S.run)),
-        h('dt', null, 'Загальний множник'), h('dd', null, '×' + num(globalMult())),
+        h('dt', null, 'Загальний множник'), h('dd', null, '×' + numL(lGlobal())),
         h('dt', null, 'Тапів'), h('dd', null, num(S.stats.taps)),
         h('dt', null, 'Золотих овець'), h('dd', null, num(S.stats.gold)),
         h('dt', null, 'Замовлень'), h('dd', null, num(S.stats.orders)),
@@ -2057,8 +2096,8 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   function buyPerk(P, btn) {
     const l = perk(P.id), c = perkCost(P, l);
     if (c == null || (P.league || 0) > (S.league || 0)) return;
-    if (S.medals < c) return deny(btn);
-    S.medals -= c; S.perks[P.id] = l + 1;
+    if (S.medals < LG(c)) return deny(btn);
+    S.medals = lsub(S.medals, LG(c)); S.perks[P.id] = l + 1;
     celebrate(`${P.e} ${P.n} ${roman(l + 1)}: ${P.d(l + 1)}`, 'fanfare'); renderList(); save();
   }
   function renderPerks() {
@@ -2072,7 +2111,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
         return;
       }
       const btn = c == null ? h('span', { class: 'done-tag' }, 'Макс ✓') : h('button', { class: 'act medal' }, '🏅 ' + num(c));
-      if (c != null) { btn.addEventListener('click', () => buyPerk(P, btn)); refs.push({ kind: 'cost', btn, cost: c, have: () => S.medals }); }
+      if (c != null) { btn.addEventListener('click', () => buyPerk(P, btn)); refs.push({ kind: 'cost', btn, cost: LG(c), have: () => S.medals }); }
       list.append(h('div', { class: 'item' }, h('div', { class: 'pic' }, P.e),
         h('div', null, h('h3', null, `${P.n}${l ? ' ' + roman(l) : ''}`), h('p', null, l ? `Зараз: ${P.d(l)}.${c != null ? ` Далі: ${P.d(l + 1)}.` : ''}` : P.d(1))), btn));
     });
@@ -2115,7 +2154,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
         const left = Math.max(0, (B.until - now()) / 1000);
         if (B.state === 'offer') { sub.textContent = `Застряг? Прорив! ${B.type === 'hunt' ? 'Нагорода: 🎾×2 🍪×1 і гроші · ' : B.type === 'rain' ? 'Лови всіх! · ' : ''}ще ${dur(left)}`; fill.style.width = '0'; }
         else if (B.type === 'rain') { sub.textContent = `Зловлено ${B.caught} · лишилось ${dur(left)}`; fill.style.width = (left / 20 * 100) + '%'; act.textContent = '🐑' + B.caught; }
-        else { const got = S.total - B.base, pct = Math.min(100, got / B.target * 100); sub.textContent = `${money(Math.max(0, got))} · лишилось ${dur(left)} · тапай!`; fill.style.width = pct + '%'; act.textContent = Math.floor(pct) + '%'; }
+        else { const got = lsub(S.total, B.base), pct = Math.min(100, pw(got - B.target) * 100); sub.textContent = `${money(got)} · лишилось ${dur(left)} · тапай!`; fill.style.width = pct + '%'; act.textContent = Math.floor(pct) + '%'; }
       });
     }
     if (race) {
@@ -2127,13 +2166,19 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
         if (!race) return;
         const left = Math.max(0, (race.until - now()) / 1000);
         if (race.state === 'offer') { sub.textContent = `Нагорода: прибуток ×2 на 3 хв · пропозиція ще ${dur(left)}`; fill.style.width = '0'; }
-        else { const got = S.total - race.base; sub.textContent = `${money(Math.max(0, got))} · лишилось ${dur(left)} · тапай і лови Азарт!`; fill.style.width = Math.min(100, got / race.target * 100) + '%'; act.textContent = Math.floor(Math.min(100, got / race.target * 100)) + '%'; }
+        else { const got = lsub(S.total, race.base), pc = Math.min(100, pw(got - race.target) * 100); sub.textContent = `${money(got)} · лишилось ${dur(left)} · тапай і лови Азарт!`; fill.style.width = pc + '%'; act.textContent = Math.floor(pc) + '%'; }
       });
     }
   }
 
   // ================= REFRESH =================
   let lastSlow = 0;
+  // Milestone bar: speed ×2 every 25 levels up to 2000, then profit ×2 every 500 levels.
+  function msBar(r, l) {
+    const next = nextMs(l), prev = l < 2000 ? ([...MILESTONES].reverse().find(m => m <= l) || 0) : 2000 + 500 * deep(l);
+    r.msFill.style.width = ((l - prev) / (next - prev) * 100) + '%';
+    r.msLabel.textContent = `${l}/${next} до ${next > 2000 ? 'прибутку' : 'швидкості'} ×2`;
+  }
   function refreshLBiz(r, slow) {
     const k = r.k, D = LD[k], L = D.st(), i = r.i, b = L.biz[i], ct = lCycle(k, i), fast = b.mgr && ct < 0.25;
     r.fill.classList.toggle('fast', fast);
@@ -2142,7 +2187,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     r.card.classList.toggle('locked', !b.lvl);
     r.icon.classList.toggle('ready', b.lvl > 0 && !b.mgr && !b.running);
     r.icon.querySelector('.lvl').textContent = b.lvl;
-    r.barTxt.textContent = b.lvl ? (fast ? lMoney(k, lRevenue(k, i) / ct) + '/с' : lMoney(k, lRevenue(k, i))) : `${lMoney(k, D.biz[i].rev * lUpgMult(k, i) * D.mult())} за цикл`;
+    r.barTxt.textContent = b.lvl ? (fast ? lMoney(k, lRevenue(k, i) - Math.log10(ct)) + '/с' : lMoney(k, lRevenue(k, i))) : `${lMoney(k, D.biz[i].lr + Math.log10(lUpgMult(k, i) * D.mult()))} за цикл`;
     r.timer.textContent = !b.lvl ? '🔒' : fast ? '⚡' : b.running || b.mgr ? dur((1 - b.prog) * ct) : dur(ct);
     r.note.textContent = b.mgr ? `🐕 ${D.mgrs()[i]}` : '';
     const n = lBuyCount(k, i), c = lCostFor(k, i, n);
@@ -2150,10 +2195,8 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     r.buyCost.textContent = lMoney(k, c);
     setOff(r.buy, L.money < c);
     r.hire.hidden = b.mgr || !b.lvl;
-    if (!r.hire.hidden) { r.hire.textContent = `🐕 Найняти ${D.mgrs()[i]} · ${lMoney(k, D.biz[i].mgr)}`; setOff(r.hire, L.money < D.biz[i].mgr); }
-    const next = MILESTONES.find(m => m > b.lvl), prev = [...MILESTONES].reverse().find(m => m <= b.lvl) || 0;
-    if (next) { r.msFill.style.width = ((b.lvl - prev) / (next - prev) * 100) + '%'; r.msLabel.textContent = `${b.lvl}/${next} до швидкості ×2`; }
-    else { r.msFill.style.width = '100%'; r.msLabel.textContent = 'Максимальна швидкість'; }
+    if (!r.hire.hidden) { r.hire.textContent = `🐕 Найняти ${D.mgrs()[i]} · ${lMoney(k, D.biz[i].lm)}`; setOff(r.hire, L.money < D.biz[i].lm); }
+    msBar(r, b.lvl);
   }
   function refresh(force) {
     const evw = isLayer(world) && LD[world].st() ? world : null;
@@ -2172,16 +2215,14 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       r.card.classList.toggle('locked', !b.lvl);
       r.icon.classList.toggle('ready', b.lvl > 0 && !b.mgr && !b.running);
       r.icon.querySelector('.lvl').textContent = b.lvl;
-      r.barTxt.textContent = b.lvl ? (fast ? money(revenue(i) / ct) + '/с' : money(revenue(i))) : `${money(B.rev * profitMult(i))} за цикл`;
+      r.barTxt.textContent = b.lvl ? (fast ? money(revenue(i) - Math.log10(ct)) + '/с' : money(revenue(i))) : `${money(B.lr + lProfit(i))} за цикл`;
       r.timer.textContent = !b.lvl ? '🔒' : fast ? '⚡' : b.running || b.mgr ? dur((1 - b.prog) * ct) : dur(ct);
       r.note.textContent = b.mgr ? `🐕 ${MANAGERS[i].name}` : '';
       const n = buyCount(i), c = costFor(i, n);
       r.buyLbl.textContent = b.lvl ? `Купити ×${n}` : 'Відкрити';
       r.buyCost.textContent = money(c);
       setOff(r.buy, S.money < c);
-      const next = MILESTONES.find(m => m > b.lvl), prev = [...MILESTONES].reverse().find(m => m <= b.lvl) || 0;
-      if (next) { r.msFill.style.width = ((b.lvl - prev) / (next - prev) * 100) + '%'; r.msLabel.textContent = `${b.lvl}/${next} до швидкості ×2`; }
-      else { r.msFill.style.width = '100%'; r.msLabel.textContent = 'Максимальна швидкість'; }
+      msBar(r, b.lvl);
     }
     if (slow) {
       lastSlow = tnow;
@@ -2189,22 +2230,22 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       const fz = now() < frenzyUntil ? 5 : 1;
       if (evw) {
         $('rate').innerHTML = `<b>+${lMoney(evw, lPerSec(evw))}/с</b> · ферма +${money(perSec())}/с`;
-        $('tapVal').textContent = `+${lMoney(evw, lTapBase(evw) * fz)} за тап`;
+        $('tapVal').textContent = `+${lMoney(evw, lTapBase(evw) + Math.log10(fz))} за тап`;
       } else {
         $('rate').innerHTML = `<b>+${money(perSec())}/с</b> від менеджерів${bm > 1 ? ` · ✨×${num(bm)}` : ''}`;
-        $('tapVal').textContent = `+${money(tapBase() * fz)} за тап`;
+        $('tapVal').textContent = `+${money(tapBase() + Math.log10(fz))} за тап`;
       }
       renderGoal();
-      $('medalCount').textContent = num(S.medals);
+      $('medalCount').textContent = numL(S.medals);
       $('streakCount').textContent = S.streak.count;
       for (const f of evRefs) f();
       if (tabBtns.mgr) {
-        tabBtns.mgr.querySelector('.dot').hidden = !MANAGERS.some((M, i) => !S.biz[i].mgr && S.biz[i].lvl && S.money >= M.cost);
-        const cheapest = Math.min(TAP_UPG[S.tap] ? TAP_UPG[S.tap].cost : Infinity, ...UPGRADES.map((U, u) => S.upg.includes(u) ? Infinity : U.cost));
+        tabBtns.mgr.querySelector('.dot').hidden = !MANAGERS.some((M, i) => !S.biz[i].mgr && S.biz[i].lvl && S.money >= LG(M.cost));
+        const cheapest = Math.min(TAP_UPG[S.tap] ? LG(TAP_UPG[S.tap].cost) : Infinity, ...UPGRADES.map((U, u) => S.upg.includes(u) ? Infinity : LG(U.cost)));
         tabBtns.upg.querySelector('.dot').hidden = S.money < cheapest && !TOYS.some(T => (!T.need || T.need()) && S.balls >= (itemCost(T, tl(T.id)) ?? Infinity)) && !PLATS.some(P => S.plat >= (itemCost(P, pl(P.id)) ?? Infinity));
         const d = S.daily;
         tabBtns.goals.querySelector('.dot').hidden = !(d && !d.claimed && d.ids.every((id, j) => d.prog[j] >= DAILY[id].n));
-        tabBtns.glory.querySelector('.dot').hidden = claimable() < Math.max(1, Math.ceil(S.medals * 0.5));
+        { const c = claimable(); tabBtns.glory.querySelector('.dot').hidden = !has(c) || c < Math.max(0, S.medals + Math.log10(0.5)); }
         tabBtns.biz.querySelector('.dot').hidden = tab === 'biz' || !S.orders.some(o => o && orderProgress(o) >= o.need);
       }
     }
@@ -2314,13 +2355,13 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       if (!gold && !escape && tn > nextGold) { spawnGold(); nextGold = tn + rand(60, 180) * 1000 / goldFreq(); }
       if (!escape && !gold && tn > nextEscape && S.stats.taps > 20 && !(brk && brk.state === 'run')) spawnEscape();
       if (race) {
-        if (race.state === 'run' && S.total - race.base >= race.target) endRace(true);
+        if (race.state === 'run' && lsub(S.total, race.base) >= race.target) endRace(true);
         else if (tn > race.until) endRace(false);
       } else if (!brk && tn > raceCooldown && tn - lastBuyAt > 150000 && S.biz[1].lvl) offerRace();
       if (brk) {
         if (brk.state === 'offer' && tn > brk.until) endBreak(null);
         else if (brk.state === 'run') {
-          if (brk.type === 'hunt' && S.total - brk.base >= brk.target) endBreak(true);
+          if (brk.type === 'hunt' && lsub(S.total, brk.base) >= brk.target) endBreak(true);
           else if (tn > brk.until) endBreak(false);
           else if (brk.type === 'rain' && tn > brk.next) { spawnGold('rain'); brk.next = tn + 800; }
         }
@@ -2344,7 +2385,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     cloud.st = st; const b = $('setBtn'); b.dataset.cloud = st;
     b.title = { local: 'Налаштування', connecting: 'Налаштування · хмара підключається', waiting: 'Налаштування · хмара не відповідає', ok: 'Налаштування · прогрес у хмарі', error: 'Налаштування · хмара недоступна' }[st];
   }
-  const isNewer = r => r && ((r.resetAt || 0) > (S.resetAt || 0) || ((r.resetAt || 0) === (S.resetAt || 0) && r.total > S.total * 1.0001 + 1));
+  const isNewer = r => r && ((r.resetAt || 0) > (S.resetAt || 0) || ((r.resetAt || 0) === (S.resetAt || 0) && r.total > S.total + 4.3e-5));
   function considerRemote(saveDoc) {
     if (!saveDoc || typeof saveDoc.json !== 'string') return false;
     let remote = null;
@@ -2427,13 +2468,13 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     catchUp(away); save();
     updatePhase(); renderTabs(); renderList(); renderEvents();
     toast('☁️ Прогрес завантажено з хмари');
-    if (S.pending > 0) setTimeout(showBasket, 400);
+    if (has(S.pending)) setTimeout(showBasket, 400);
   }
   async function cloudSave() {
     if (!cloud.ready || cloud.writing) return;
     const json = JSON.stringify(S);
     if (json === cloud.last) return;
-    const doc = { json, total: S.total, resetAt: S.resetAt || 0, savedAt: now() };
+    const doc = { json, total: Math.max(0, S.total), lt: 1, resetAt: S.resetAt || 0, savedAt: now() };
     cloud.writing = true;
     try {
       if (cloud.mode === 'artifact' && cloud.ref) { await cloud.ref.set(doc); cloud.last = json; setCloud('ok'); }
@@ -2469,7 +2510,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   if (S.migrated === 1) {
     S.migrated = 2; save();
     modal({ emoji: '🎉', title: 'Колі Тайкун 2.0', text: 'Нове: Азарт, ритм, золоті вівці, втікачі, замовлення, гонки, виклики дня й серії, досягнення, звук і вібрація. Баланс оновлено — вартість старих покращень повернуто грошима.', actions: [{ label: 'Гав, поїхали!', primary: true, on: showBasket }] });
-  } else if (!S.stats.taps && !S.run) {
+  } else if (!S.stats.taps && !has(S.run)) {
     modal({ emoji: '🐾', title: 'Колі Тайкун', text: 'Тапай по колі, щоб гнати овець і заробляти гривні. Тапай швидко — розпалиш <b>Азарт</b>. Лови <b>золотих овець</b>, виконуй замовлення, наймай собак-менеджерів і будуй пастушу імперію!', actions: [{ label: 'Гав, поїхали!', primary: true }] });
   } else showBasket();
   updateSceneBtns();
