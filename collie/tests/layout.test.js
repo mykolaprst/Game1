@@ -88,17 +88,23 @@ module.exports = [
     }
   },
   {
-    // Reproduces the goal line overflow seen behind the basket: after 5 h away the next goal is a long one.
-    name: '360px goal line fits after offline catch-up',
+    // The goal line is a grid; a long goal name pushed the ETA past the screen edge (seen after offline
+    // catch-up on the fixture: "Школа дресирування → 3400 рівень"). Which goal shows depends on timing, so
+    // the test puts that real goal title into the line and measures it in the same frame.
+    name: '360px goal line fits a long goal name',
     async run(t) {
-      const g = await t.open({ state: lateState(), width: 360, height: 780, mobile: true, awayMs: 5 * 3600e3 });
-      const p = g.page; await p.waitForTimeout(600);
-      const gl = await p.evaluate(() => { const e = document.getElementById('goalLine'); if (e.hidden) return null; const r = e.getBoundingClientRect(); return { txt: e.innerText.replace(/\n/g, ' | '), right: Math.round(r.right), kids: Math.round(Math.max(...[...e.children].map(x => x.getBoundingClientRect().right))) }; });
-      const o = await overflow(p);
-      t.note(gl ? `goal "${gl.txt}"` : 'goal line hidden');
-      assert(!gl || gl.kids <= gl.right + 1, `goal line content (right ${gl && gl.kids}) wider than the line (right ${gl && gl.right}): "${gl && gl.txt}"`);
-      assert(o.dx <= 0, `page +${o.dx}px wide: ${o.off.slice(0, 3).join('; ')}`);
-      await closeModals(p);
+      const st = lateState(); for (const k of Object.keys(st.auto)) st.auto[k].on = false;
+      const g = await t.open({ state: st, width: 360, height: 780, mobile: true });
+      const p = g.page; await closeModals(p); await p.waitForTimeout(400);
+      const gl = await p.evaluate(() => {
+        const e = document.getElementById('goalLine'); if (e.hidden) return null;
+        const b = e.querySelector('b'); if (b) b.textContent = 'Школа дресирування → 3400 рівень';
+        const eta = e.querySelector('.eta'); if (eta) eta.textContent = 'Можна!';
+        const r = e.getBoundingClientRect();
+        return { txt: e.innerText.replace(/\n/g, ' | '), right: Math.round(r.right), kids: Math.round(Math.max(...[...e.children].map(x => x.getBoundingClientRect().right))), page: document.documentElement.scrollWidth };
+      });
+      assert(gl, 'goal line hidden on the late save');
+      assert(gl.kids <= gl.right + 1 && gl.page <= 360, `goal line content reaches x=${gl.kids}, line ends at ${gl.right}, page ${gl.page}px wide: "${gl.txt}"`);
     }
   }
 ];
