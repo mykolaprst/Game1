@@ -334,6 +334,35 @@ body.calm .scene .cloud { display: none; }
 .map-back div { display: flex; gap: 6px; align-items: center; }
 .map-back div b { margin-left: auto; color: var(--good); }
 .map-back .ic { width: 16px; height: 16px; }
+/* ---- Oligarchy ---- */
+.map-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: color-mix(in srgb, var(--line) 60%, transparent); margin-bottom: 10px; }
+.map-seg button { all: unset; cursor: pointer; text-align: center; padding: 9px 6px; border-radius: 10px; font-weight: 800; font-size: 13.5px; position: relative; }
+.map-seg button.on { background: var(--card); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15); }
+.map-seg .dot { position: absolute; top: 6px; right: 10px; }
+.ol-intro { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px; }
+.ol-hero { width: 120px; height: 120px; object-fit: contain; }
+.ol-bal { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ol-bal > div { padding: 10px; border-radius: 14px; background: color-mix(in srgb, #ffd23f 20%, var(--card)); text-align: left; }
+.ol-bal > div:last-child { background: color-mix(in srgb, #7b4bd6 22%, var(--card)); }
+.ol-bal b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; }
+.ol-bal small { display: block; font-size: 11.5px; color: var(--dim); }
+.ol-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 118px); gap: 4px 10px; align-items: center; padding: 8px 10px; border-radius: 14px; border: 1px solid var(--line); margin-top: 6px; text-align: left; }
+.ol-row > img { width: 44px; height: 44px; object-fit: contain; grid-row: 1 / 3; }
+.ol-row b { font-size: 13.5px; }
+.ol-row small { font-size: 11.5px; color: var(--dim); line-height: 1.3; grid-column: 2; }
+.ol-row .act.sm, .ol-row .btn-ghost.sm { white-space: normal; line-height: 1.2; }
+.ol-row > .act, .ol-row > .done-tag { grid-row: 1 / 3; grid-column: 3; }
+.ol-row .ol-btns { grid-row: 1 / 3; grid-column: 3; display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+.ol-row.best { border-color: #ffd23f; box-shadow: 0 0 0 2px color-mix(in srgb, #ffd23f 45%, transparent); }
+.ol-cnt { font-variant-numeric: tabular-nums; color: var(--good); font-weight: 900; }
+.ol-best { font-size: 10.5px; font-weight: 900; padding: 1px 6px; border-radius: 999px; background: #ffd23f; color: #3a2a00; margin-left: 4px; }
+.ol-shadow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 6px; }
+.ol-shadow button { all: unset; cursor: pointer; text-align: center; padding: 8px 0; border-radius: 10px; border: 1px solid var(--line); font-weight: 800; font-size: 13px; }
+.ol-shadow button.on { background: #7b4bd6; color: #fff; border-color: #7b4bd6; }
+.ol-risk { height: 8px; border-radius: 6px; background: color-mix(in srgb, var(--line) 80%, transparent); overflow: hidden; margin-top: 8px; }
+.ol-risk i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffd23f, #ff8a3c, #d9534f); transition: width 0.8s; }
+.ol-note { font-size: 12px; color: var(--dim); margin-top: 4px; text-align: left; }
+.ol-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; grid-column: 2 / 4; }
 /* ---- Markets on the empire map ---- */
 .mk-top { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, #ffd23f 22%, var(--card)); margin-bottom: 10px; text-align: left; }
 .mk-top .big { font-size: 26px; font-weight: 900; }
@@ -578,7 +607,11 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     { id: 'road1', e: '🛣️', n: 'Перша дорога', d: 'Збудуй дорогу на Карті', t: () => Object.values(S.mk.route).some(x => x > 0) },
     { id: 'road25', e: '🗺️', n: 'Мережа доріг', d: '25 рівнів доріг', t: () => Object.values(S.mk.route).reduce((a, b) => a + b, 0) >= 25 },
     { id: 'hype10', e: '🔥', n: 'Король ажіотажу', d: '10 разів Ажіотаж', t: () => S.mk.hypes >= 10 },
-    { id: 'inf100', e: '⭐', n: 'Впливовий', d: 'Отримай 100⭐ Впливу', t: () => S.mk.earned >= 100 }
+    { id: 'inf100', e: '⭐', n: 'Впливовий', d: 'Отримай 100⭐ Впливу', t: () => S.mk.earned >= 100 },
+    { id: 'olig1', e: '👑', n: 'Перший олігарх', d: 'Підвищ колі до олігарха', t: () => S.eco.c[5] >= 1 },
+    { id: 'off5', e: '🏝️', n: 'Острівна імперія', d: '5 офшорів', t: () => S.eco.off >= 5 },
+    { id: 'audit1', e: '🚨', n: 'Під слідством', d: 'Пройди податкову перевірку', t: () => S.eco.audits >= 1 },
+    { id: 'dogs100', e: '🐕', n: 'Ціле суспільство', d: '100 колі в кастах', t: () => S.eco.c.slice(1).reduce((a, b) => a + Math.floor(b), 0) >= 100 }
   ];
 
   // Painted with Nano Banana 3 (fal.ai); files in art/. Listed literally so the single-file build can inline them.
@@ -588,7 +621,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     b: ['art/b0.webp', 'art/b1.webp', 'art/b2.webp', 'art/b3.webp', 'art/b4.webp', 'art/b5.webp', 'art/b6.webp', 'art/b7.webp', 'art/b8.webp', 'art/b9.webp'],
     ball: 'art/ball.webp', plat: 'art/plat.webp',
     t: { x2: 'art/t-x2.webp', warp: 'art/t-warp.webp', auto: 'art/t-auto.webp' },
-    toy: { yarn: 'art/toy-yarn.webp', helmet: 'art/toy-helmet.webp', frisbee: 'art/toy-frisbee.webp', rope: 'art/toy-rope.webp', cannon: 'art/toy-cannon.webp', goose: 'art/toy-goose.webp', lamp: 'art/toy-lamp.webp' },
+    toy: { yarn: 'art/toy-yarn.webp', helmet: 'art/toy-helmet.webp', frisbee: 'art/toy-frisbee.webp', rope: 'art/toy-rope.webp', cannon: 'art/toy-cannon.webp', goose: 'art/toy-goose.webp', lamp: 'art/toy-lamp.webp', anchor: 'art/toy-anchor.webp', flask: 'art/toy-flask.webp' },
     heroW: ['art/hero-winter.webp', 'art/hero-sea.webp'],
     town: ['art/t0.webp', 'art/t1.webp', 'art/t2.webp', 'art/t3.webp', 'art/t4.webp'],
     fab: ['art/f0.webp', 'art/f1.webp', 'art/f2.webp', 'art/f3.webp', 'art/f4.webp'],
@@ -597,6 +630,8 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     lab: ['art/l0.webp', 'art/l1.webp', 'art/l2.webp', 'art/l3.webp', 'art/l4.webp'],
     heroPort: 'art/hero-port.webp', heroLab: 'art/hero-lab.webp', portCoin: 'art/port-coin.webp', idea: 'art/idea.webp',
     map: 'art/map.webp', boatswain: 'art/boatswain.webp', scientist: 'art/scientist.webp',
+    caste: ['art/caste0.webp', 'art/caste1.webp', 'art/caste2.webp', 'art/caste3.webp', 'art/caste4.webp', 'art/caste5.webp'],
+    agentUp: 'art/agent-up.webp', agentDeal: 'art/agent-deal.webp', black: 'art/black.webp', offshore: 'art/offshore.webp', tax: 'art/tax.webp',
     wool: 'art/wool.webp', rep: 'art/rep.webp', goods: 'art/goods.webp',
     ev: [['art/w0.webp', 'art/w1.webp', 'art/w2.webp', 'art/w3.webp', 'art/w4.webp'], ['art/s0.webp', 'art/s1.webp', 'art/s2.webp', 'art/s3.webp', 'art/s4.webp']]
   };
@@ -616,6 +651,8 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     { id: 'goose', art: 'goose', n: 'Гусак-пищалка', d: l => `Нагороди замовлень і втікачів ×${1 + 2 * l}`, cost: 30, k: 1.9, max: 15 },
     { id: 'lamp', art: 'lamp', n: 'Нічник', d: l => `Офлайн-дохід ×${1 + l}, ліміт щонайменше ${8 + 4 * l} год`, cost: 45, k: 1.9, max: 10 },
     { id: 'yarn', art: 'yarn', n: 'Вовняний клубок', d: l => `Вовна з ферми дає Містечку ×${num(Math.pow(1.5, l))}`, cost: 25, k: 1.8, max: 30, need: () => !!S.town, lock: 'Відкривається з Містечком' },
+    { id: 'anchor', art: 'anchor', n: 'Гумовий якір', d: l => `Порт заробляє ×${num(Math.pow(2, l))}`, cost: 50, k: 1.8, max: 30, need: () => !!S.port },
+    { id: 'flask', art: 'flask', n: 'Гумова колба', d: l => `Лабораторія заробляє ×${num(Math.pow(2, l))}`, cost: 60, k: 1.8, max: 30, need: () => !!S.lab },
     { id: 'helmet', art: 'helmet', n: 'Каска', d: l => `Цехи Фабрики працюють у ${num(Math.pow(1.5, l))} раза швидше`, cost: 40, k: 1.8, max: 30, need: () => !!S.fab, lock: 'Відкривається з Фабрикою' }
   ];
   const PLATS = [
@@ -757,8 +794,8 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   // Writes text only when it changed: no DOM churn, no icon re-scans, no flicker.
   const setText = (el, s) => { if (el && el.textContent !== s) el.textContent = s; };
   // Costs in log form: price of n levels starting from level L.
-  const lvlCost = (B, L, n) => B.lc + (L + n) * B.lk + Math.log10(1 - Math.pow(10, -n * B.lk)) - Math.log10(B.coef - 1);
-  const lvlAfford = (B, L, m) => Math.max(0, Math.floor(ladd(m - B.lc - L * B.lk + Math.log10(B.coef - 1), 0) / B.lk + 1e-9));
+  const lvlCost = (B, L, n) => lDisc() + B.lc + (L + n) * B.lk + Math.log10(1 - Math.pow(10, -n * B.lk)) - Math.log10(B.coef - 1);
+  const lvlAfford = (B, L, m) => Math.max(0, Math.floor(ladd(m - lDisc() - B.lc - L * B.lk + Math.log10(B.coef - 1), 0) / B.lk + 1e-9));
   // Past level 2000 speed no longer doubles; instead every 100 levels double the profit.
   const deep = l => l > 2000 ? Math.floor((l - 2000) / 100) : 0;
   function dur(s) {
@@ -815,6 +852,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
       inv: { x2: 0, warp: 0, auto: 0 }, balls: 0, plat: 0, toys: [], plats: [], perks: {}, ev: null,
       toyLv: {}, platLv: {}, town: null, fab: null, port: null, lab: null, seen: {},
       mk: { inf: 5, earned: 0, mag: {}, route: {}, ev: [], news: [], sk: {}, hypes: 0 },
+      eco: { on: 0, lobby: 0, s: 0, risk: 0, cap: ZERO, blk: ZERO, c: [0, 0, 0, 0, 0, 0], off: 0, kennel: 0, ban: 0, audits: 0, ag: { up: { lv: 0, on: true }, deal: { lv: 0, on: true } } },
       auto: { main: { on: true, lv: 0 }, town: { on: true, lv: 0 }, fab: { on: true, lv: 0 }, port: { on: true, lv: 0 } }
     };
   }
@@ -872,6 +910,11 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
       if (!fin(o.mk.inf) || o.mk.inf < 0) o.mk.inf = 0; if (!fin(o.mk.earned)) o.mk.earned = 0; if (!fin(o.mk.hypes)) o.mk.hypes = 0;
       for (const k of ['mag', 'route', 'sk']) if (!o.mk[k] || typeof o.mk[k] !== 'object' || Array.isArray(o.mk[k])) o.mk[k] = {};
       for (const k of ['ev', 'news']) o.mk[k] = Array.isArray(o.mk[k]) ? o.mk[k].filter(x => x && typeof x === 'object').slice(0, 12) : []; }
+    { const e = o.eco && typeof o.eco === 'object' ? o.eco : {}, d = fresh().eco; o.eco = Object.assign(d, e);
+      for (const k of ['lobby', 's', 'risk', 'off', 'kennel', 'ban', 'audits']) if (!fin(o.eco[k]) || o.eco[k] < 0) o.eco[k] = 0;
+      for (const k of ['cap', 'blk']) if (!fin(o.eco[k])) o.eco[k] = ZERO;
+      o.eco.c = Array.isArray(o.eco.c) && o.eco.c.length === 6 ? o.eco.c.map(x => fin(x) && x >= 0 ? x : 0) : [0, 0, 0, 0, 0, 0];
+      const ag = o.eco.ag && typeof o.eco.ag === 'object' ? o.eco.ag : {}; o.eco.ag = { up: Object.assign({ lv: 0, on: true }, ag.up), deal: Object.assign({ lv: 0, on: true }, ag.deal) }; }
     o.orders.forEach(x => { if (x && x.type === 'earn' && !fin(x.got)) x.got = fin(x.base) ? lsub(o.total, x.base) : ZERO; });
     return o;
   }
@@ -908,7 +951,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   const tl = id => S.toyLv[id] || 0, pl = id => S.platLv[id] || 0, perk = id => S.perks[id] || 0;
   const medalPer = () => 0.02 + 0.01 * pl('collar') + 0.005 * perk('spirit');
   const lMedalBonus = () => ladd(0, Math.log10(medalPer()) + S.medals); // log of (1 + per × medals)
-  const lPerm = () => pl('fleece') * L3 + pl('star') + perk('herd') * L15 + lRep() + lExport() + lSci() + resLv('farm') * L2 + lMk('main');
+  const lPerm = () => pl('fleece') * L3 + pl('star') + perk('herd') * L15 + lRep() + lExport() + lSci() + resLv('farm') * L2 + lMk('main') + Math.log10(pieMult());
   const boostDur = () => (1 + 0.25 * perk('nose')) * (1 + pl('larder'));
   const goldFreq = () => (1 + 0.15 * perk('gold')) * (1 + 0.3 * tl('frisbee'));
   const frenzyMs = () => 10000 + 5000 * tl('rope');
@@ -1062,9 +1105,9 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   const treatCount = () => S.inv.x2 + S.inv.warp + S.inv.auto;
   const pieMult = () => !offlineCalc && (S.pieUntil || 0) > now() ? 3 : 1;
   const RECIPES = [
-    { n: 'Святковий пиріг', d: 'Містечко і Фабрика заробляють ×3 протягом 30 хв (Комора й Довгий нюх подовжують). Ще один пиріг додає час.', cost: 10, art: () => ART.goods,
+    { n: 'Святковий пиріг', d: 'Усі п’ять світів заробляють ×3 протягом 30 хв (Комора й Довгий нюх подовжують). Ще один пиріг додає час.', cost: 10, art: () => ART.goods,
       need: () => !!S.town, lock: 'Відкривається з Містечком',
-      go: n => { S.pieUntil = Math.max(now(), S.pieUntil || 0) + n * 1800e3 * boostDur(); renderEvents(); celebrate(`🏘 Святковий пиріг: Містечко і Фабрика ×3 · ${durLong((S.pieUntil - now()) / 1000)}`, 'fanfare'); } },
+      go: n => { S.pieUntil = Math.max(now(), S.pieUntil || 0) + n * 1800e3 * boostDur(); renderEvents(); celebrate(`🏘 Святковий пиріг: усі світи ×3 · ${durLong((S.pieUntil - now()) / 1000)}`, 'fanfare'); } },
     { n: 'Пекарня', d: '5 печивок → 1 тенісний м’ячик для Скарбнички', cost: 5, bulk: true, art: () => ART.ball,
       go: n => { S.balls += n; celebrate(`🎾 +${num(n)} ${plural(n, 'м’ячик', 'м’ячики', 'м’ячиків')} з пекарні`, 'coins'); } },
     { n: 'Платиновий торт', d: '60 печивок → 1 платинова вівця', cost: 60, bulk: true, art: () => ART.plat,
@@ -1194,11 +1237,11 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
       tier: n => ({ p: 6 + 2 * n, r: { balls: 2 + n, plat: 1 + Math.floor(n / 3), warp: 1 } }) },
     port: { biz: PORT_BIZ, upg: layerUpg(8e4, 8), st: () => S.port, cur: () => '\uE007', e: () => '\uE009', name: () => 'Порт',
       names: () => PORT_BIZ.map(B => B.name), mgrs: () => PORT_BIZ.map(B => B.m), art: i => ART.port[i],
-      mult: () => Math.log10(cargoMult() * pieMult()) + resLv('port') * L2 + lMk('port'), speed: () => 1,
+      mult: () => Math.log10(cargoMult() * pieMult()) + resLv('port') * L2 + tl('anchor') * L2 + lMk('port'), speed: () => 1,
       tier: n => ({ p: 6 + 2 * n, r: { balls: 3 + n, plat: 1 + Math.floor(n / 2), auto: 1 } }) },
     lab: { biz: LAB_BIZ, upg: layerUpg(1e5, 8), st: () => S.lab, cur: () => '\uE008', e: () => '\uE00A', name: () => 'Лабораторія',
       names: () => LAB_BIZ.map(B => B.name), mgrs: () => LAB_BIZ.map(B => B.m), art: i => ART.lab[i],
-      mult: () => Math.log10(fundMult() * pieMult()) + lMk('lab'), speed: () => 1,
+      mult: () => Math.log10(fundMult() * pieMult()) + tl('flask') * L2 + lMk('lab'), speed: () => 1,
       tier: n => ({ p: 6 + 2 * n, r: { balls: 4 + n, plat: 2 + Math.floor(n / 2), x2: 2 } }) }
   };
   const isLayer = w => w in LD;
@@ -1353,7 +1396,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   }
   const autoAccs = { main: 0, town: 0, fab: 0, port: 0 };
   let autoDirty = false, autoDrawn = 0, autoLog = {}, autoReportAt = now() + 60000;
-  const AUTO_EMO = { main: '🏡', town: '🏘', fab: '🏭', port: '\uE009' };
+  const AUTO_EMO = { main: '🏡', town: '🏘', fab: '🏭', port: '\uE009', up: '🛠️' };
   // Once a minute: what the autopilots bought, and every 40 purchases a mystery crate.
   function autoReport() {
     const tn = now(); if (tn < autoReportAt) return;
@@ -1841,6 +1884,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
 
   // ================= OFFLINE BASKET =================
   function catchUp(seconds) {
+    ecoTick(Math.min(Math.max(0, seconds), offlineCapH() * 3600), true);
     if (seconds < 30) { offlineCalc = true; tick(Math.max(0, seconds)); evTick(Math.max(0, seconds)); LAYERS.forEach(k => lTick(k, Math.max(0, seconds))); offlineCalc = false; return; }
     const capped = Math.min(seconds, offlineCapH() * 3600);
     offlineCalc = true; const got = tick(capped);
@@ -2259,7 +2303,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   const routeCost = l => Math.ceil(2 * Math.pow(1.35, l));
   const mkEvL = k => { let l = 0; const t = now(); for (const e of S.mk.ev) if (e.k === k && e.until > t) l += e.l; return l; };
   // Log multiplier a world gets from its market. Roads count offline too; prices and news only while playing.
-  const lMk = k => S.mk ? routeLv(k) * ROUTE_L + (offlineCalc ? 0 : mkPrice[k] + mkEvL(k)) : 0;
+  const lMk = k => S.mk ? routeLv(k) * ROUTE_L + (offlineCalc ? 0 : mkPrice[k] + mkEvL(k)) + lEco(k) : 0;
   const mkHot = k => { const t = now(); return mkOpen(k) && S.mk.ev.some(e => e.k === k && e.until > t && e.l > 0); };
   const mkAction = () => { const t = now(); return S.mk.news.some(n => (n.deal || n.fix) && !n.done && n.until > t); };
   const incL = k => k === 'main' ? perSec() : lPerSec(k);
@@ -2303,7 +2347,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       n = { t: `${mkPick(NEWS_UP)}: ${W.e} ${W.n} ×${m} на ${Math.round(sec / 60)} хв`, k, good: 1 };
       if (world === k && $('modal').hidden) setTimeout(() => burst(k, before, 'Добра новина на ринку!'), 300);
     } else if (r < 0.68) {
-      n = { t: `🤝 Купець пропонує контракт: ${W.e} ${W.n} ×25 на 3 хв за 2⭐`, k, deal: { c: 2, m: 25, sec: 180 }, until: tn + 150000 };
+      n = { t: `🤝 Купець пропонує контракт: ${W.e} ${W.n} ×${25 + 5 * agLv('deal')} на 3 хв за 2⭐`, k, deal: { c: 2, m: 25 + 5 * agLv('deal'), sec: 180 }, until: tn + 150000 };
     } else if (r < 0.84) {
       M.ev.push({ k, l: Math.log10(0.5), until: tn + 90000, id });
       n = { t: `${mkPick(NEWS_DOWN)}: ${W.e} ${W.n} ×0,5 на 1,5 хв. Можна залагодити за 1⭐`, k, fix: id, until: tn + 90000, bad: 1 };
@@ -2318,9 +2362,10 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   }
   function mkEvents(tn) {
     mkMags();
-    if (tn > mkNextNews && townUnlocked()) { mkNextNews = tn + rand(150, 330) * 1000 / (1 + 0.35 * mkSk('an')); mkNews(); }
+    if (tn > mkNextNews && townUnlocked()) { mkNextNews = tn + rand(150, 330) * 1000 / (1 + 0.35 * mkSk('an') + 0.1 * agLv('deal')); mkNews(); }
     const wb = $('worlds');
     wb.querySelectorAll('button[data-k]').forEach(b => b.classList.toggle('hot', mkHot(b.dataset.k)));
+    dealerRun();
     const md = wb.querySelector('.wd-map .dot'); if (md) md.hidden = !mkAction();
   }
   // Big centre-screen "×N" with income before → after: the boost you bought, made visible.
@@ -2368,6 +2413,159 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     const pts = arr.map((v, i) => `${(i / (arr.length - 1) * w).toFixed(1)},${y(v)}`).join(' ');
     return `<svg viewBox="0 0 ${w} ${hh}" aria-hidden="true"><line x1="0" x2="${w}" y1="${y(0)}" y2="${y(0)}" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="2 3"/><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
   }
+
+  // ================= OLIGARCHY: taxes, black market, offshores, castes, agents =================
+  // A second, slower economy with readable numbers: 💼 Capital comes from border-collie castes,
+  // pays for promotions, offshores and agents. Taxes cut every world's income; the shadow share dodges them
+  // at the risk of an audit. Everything here multiplies the five worlds.
+  const CASTES = [
+    { n: 'Цуценята', d: 'народжуються самі й чекають підвищення', inc: 0, base: 0 },
+    { n: 'Робітники', d: 'Ферма +10% кожен', inc: 1, base: 10, w: ['main'], b: 0.1 },
+    { n: 'Майстри', d: 'Містечко й Фабрика +10% кожен', inc: 6, base: 150, w: ['town', 'fab'], b: 0.1 },
+    { n: 'Клерки', d: 'Порт і Лабораторія +10% кожен, податок −0,1% кожен', inc: 30, base: 2500, w: ['port', 'lab'], b: 0.1 },
+    { n: 'Аристократи', d: 'усі світи +10% кожен', inc: 150, base: 4e4, w: 'all', b: 0.1 },
+    { n: 'Олігархи', d: 'усі світи +50% кожен, самі виводять тіньові гроші в офшор', inc: 800, base: 8e5, w: 'all', b: 0.5 }
+  ];
+  const OFFSHORES = ['Кіпр', 'Беліз', 'Панама', 'Кайманові острови', 'Швейцарія', 'Монако', 'Ліхтенштейн', 'Сейшели', 'Мальта', 'Багами'];
+  const offName = l => l < OFFSHORES.length ? OFFSHORES[l] : `Офшор №${l + 1}`;
+  const ecoOn = () => !!(S.eco && S.eco.on);
+  const agLv = id => (S.eco && S.eco.ag[id].lv) || 0;
+  function lDisc() { return S.eco && S.eco.on ? Math.log10(1 - Math.min(0.3, 0.03 * agLv('deal'))) : 0; }
+  const taxRate = () => Math.max(0.04, 0.25 - 0.03 * S.eco.lobby - 0.001 * S.eco.c[3]);
+  const shadowEff = () => offlineCalc || now() < S.eco.ban ? 0 : S.eco.s;
+  const lTaxF = () => Math.log10(1 - taxRate() * (1 - shadowEff()));
+  const pupRate = () => 0.25 * (1 + 0.5 * S.eco.kennel);
+  const offCapL = () => S.eco.off * Math.log10(1.25);
+  // Capital per second before tax, as a log.
+  const capGrossL = () => Math.log10(1 + CASTES.reduce((a, C, k) => a + C.inc * Math.floor(S.eco.c[k]), 0)) + offCapL();
+  const capNetL = () => capGrossL() + lTaxF();
+  const blkRateL = () => { const s = shadowEff(); return s > 0 ? capGrossL() + Math.log10(taxRate() * s) : ZERO; };
+  const riskRate = () => shadowEff() * 0.0035 * (1 - Math.min(0.5, 0.05 * agLv('deal')));
+  const promoteL = k => Math.log10(CASTES[k].base) + Math.floor(S.eco.c[k]) * Math.log10(1.12);
+  const kennelL = () => Math.log10(100) + S.eco.kennel * Math.log10(3);
+  const offL = () => Math.log10(500) + S.eco.off * Math.log10(4);
+  const lobbyC = () => S.eco.lobby >= 7 ? null : 5 * Math.pow(2, S.eco.lobby);
+  const AGENTS = {
+    up: { n: 'Агент Апгрейд', d: 'сам купує касти, офшори, розплідник, дороги й дослідження', art: () => ART.agentUp, cur: 'cap', cost: l => Math.log10(300) + l * Math.log10(5), max: 10 },
+    deal: { n: 'Дипломат Шарм', d: 'знижки, контракти й захист від бід', art: () => ART.agentDeal, cur: 'inf', cost: l => 8 * Math.pow(2, l), max: 10 }
+  };
+  // World multiplier from the oligarchy (cached: it is read for every business on every frame).
+  let ecoT = -1e9, ecoOffC = null; const ecoC = {};
+  function lEco(k) {
+    if (!S.eco || !S.eco.on) return 0;
+    const t = performance.now();
+    if (t - ecoT > 200 || ecoOffC !== offlineCalc) {
+      ecoT = t; ecoOffC = offlineCalc;
+      const base = lTaxF() + S.eco.off * L2;
+      for (const w of MK_KEYS) {
+        let l = base;
+        CASTES.forEach((C, j) => { if (C.w && (C.w === 'all' || C.w.includes(w))) l += Math.log10(1 + C.b * Math.floor(S.eco.c[j])); });
+        ecoC[w] = l;
+      }
+    }
+    return ecoC[k] || 0;
+  }
+  const ecoDirty = () => { ecoT = -1e9; };
+  function ecoTick(dt, off) {
+    if (!ecoOn() || !(dt > 0)) return;
+    const E = S.eco;
+    E.c[0] += dt * pupRate();
+    E.cap = ladd(E.cap, capNetL() + Math.log10(dt));
+    if (off) return;
+    const b = blkRateL();
+    if (has(b)) { E.blk = ladd(E.blk, b + Math.log10(dt)); E.risk += dt * riskRate(); if (E.risk >= 1) audit(); }
+    // Oligarchs launder 1% of the black cash per second each, at 80%.
+    if (E.c[5] >= 1 && has(E.blk)) {
+      const fr = Math.min(0.5, 0.01 * Math.floor(E.c[5]) * dt), mv = E.blk + Math.log10(fr);
+      E.blk = lsub(E.blk, mv); E.cap = ladd(E.cap, mv + Math.log10(0.8));
+    }
+    const A = E.ag.up;
+    if (A.lv && A.on) { A.t = (A.t || 0) + dt; const every = 10 / A.lv; let n = 0; while (A.t >= every && n < 5) { A.t -= every; n++; if (!upgraderBuy()) { A.t = 0; break; } } }
+  }
+  function audit() {
+    const E = S.eco; E.risk = 0; E.audits++; E.ban = now() + 300000;
+    E.blk = has(E.blk) ? E.blk + Math.log10(0.5) : ZERO; E.cap = has(E.cap) ? E.cap + Math.log10(0.9) : ZERO; ecoDirty();
+    sfx.error(); buzz([80, 40, 80]);
+    toast('🚨 Податкова перевірка! Конфіскували половину чорної каси й 10% капіталу. Тінь закрита на 5 хв');
+    mapLive(true);
+  }
+  // The upgrade agent buys whatever is cheapest relative to what you have.
+  function upgraderBuy() {
+    const E = S.eco, c = [];
+    for (let k = 1; k < 6; k++) if (Math.floor(E.c[k - 1]) >= 1) c.push({ have: E.cap, cost: promoteL(k), go: () => { E.cap = lsub(E.cap, promoteL(k)); E.c[k - 1]--; E.c[k]++; } });
+    c.push({ have: E.cap, cost: kennelL(), go: () => { E.cap = lsub(E.cap, kennelL()); E.kennel++; } });
+    c.push({ have: E.cap, cost: offL(), go: () => { E.cap = lsub(E.cap, offL()); E.off++; } });
+    MAP_FWD.forEach((F, j) => {
+      const to = MAP_ORDER[(j + 1) % MAP_ORDER.length].k, rc = routeCost(routeLv(to));
+      if (F[2]() && S.mk.inf - rc >= HYPE_C) c.push({ have: Math.log10(S.mk.inf - HYPE_C), cost: Math.log10(rc), go: () => { S.mk.inf -= rc; S.mk.route[to] = routeLv(to) + 1; } });
+    });
+    if (S.lab) RESEARCH.forEach(Rr => { const cc = resCost(Rr, resLv(Rr.id)); c.push({ have: S.lab.money, cost: cc, go: () => { S.lab.money = lsub(S.lab.money, cc); S.lab.res[Rr.id] = resLv(Rr.id) + 1; } }); });
+    const best = c.filter(x => x.cost <= x.have).sort((a, b) => (a.cost - a.have) - (b.cost - b.have))[0];
+    if (!best) return false;
+    best.go(); ecoDirty(); autoLog.up = (autoLog.up || 0) + 1; mapLive();
+    return true;
+  }
+  // The diplomat signs contracts and fixes troubles on its own.
+  let dealerAt = 0;
+  function dealerRun() {
+    const A = S.eco && S.eco.ag.deal; if (!A || !A.lv || !A.on || !ecoOn()) return;
+    const tn = now(); if (tn < dealerAt) return; dealerAt = tn + Math.max(2000, 12000 - 1000 * A.lv);
+    const n = S.mk.news.find(x => (x.deal || x.fix) && !x.done && x.until > tn); if (!n) return;
+    const c = n.deal ? n.deal.c : FIX_C; if (S.mk.inf < c) return;
+    S.mk.inf -= c; n.done = 1;
+    if (n.deal) S.mk.ev.push({ k: n.k, l: Math.log10(n.deal.m), until: tn + n.deal.sec * 1000 }); else S.mk.ev = S.mk.ev.filter(e => e.id !== n.fix);
+    toast(`🤝 Дипломат Шарм ${n.deal ? 'підписав контракт' : 'залагодив біду'}: ${MK_W[n.k].e} ${MK_W[n.k].n}`); mapLive();
+  }
+  const capMoney = a => '💼 ' + numL(a), blkMoney = a => '🖤 ' + numL(a);
+  function ecoSpend(cost, btn, cur) {
+    const E = S.eco;
+    if (cur === 'inf') { if (S.mk.inf < cost) { deny(btn); toast(`Треба ${cost}⭐ Впливу`); return false; } S.mk.inf -= cost; return true; }
+    const key = cur === 'blk' ? 'blk' : 'cap';
+    if (E[key] < cost) { deny(btn); toast(`Треба ${cur === 'blk' ? blkMoney(cost) : capMoney(cost)}`); return false; }
+    E[key] = lsub(E[key], cost); return true;
+  }
+  // Every purchase shows what it did to the farm's income (or capital income for capital-only things).
+  function ecoDone(title, beforeFarm) { ecoDirty(); burst('main', beforeFarm, title); save(); openMap(true); }
+  function promote(k, btn, max) {
+    const E = S.eco; let n = 0; const before = incL('main');
+    while (Math.floor(E.c[k - 1]) >= 1 && E.cap >= promoteL(k) && n < (max ? 1000 : 1)) { E.cap = lsub(E.cap, promoteL(k)); E.c[k - 1]--; E.c[k]++; n++; }
+    if (!n) { deny(btn); toast(Math.floor(E.c[k - 1]) < 1 ? `Немає кого підвищувати: потрібні ${CASTES[k - 1].n.toLowerCase()}` : `Треба ${capMoney(promoteL(k))}`); return; }
+    ecoDone(`+${n} ${CASTES[k].n.toLowerCase()}`, before);
+  }
+  function ecoBuy(kind, btn) {
+    const E = S.eco, before = incL('main');
+    if (kind === 'kennel') { if (!ecoSpend(kennelL(), btn)) return; E.kennel++; return ecoDone(`Розплідник ${roman(E.kennel)}: цуценят більше`, before); }
+    if (kind === 'off') { if (!ecoSpend(offL(), btn)) return; E.off++; return ecoDone(`Офшор: ${offName(E.off - 1)}! Усі світи ×2`, before); }
+    if (kind === 'lobby') { const c = lobbyC(); if (c == null || !ecoSpend(c, btn, 'inf')) return; E.lobby++; return ecoDone(`Лобі: податок ${Math.round(taxRate() * 100)}%`, before); }
+    if (kind === 'wash') { if (!has(E.blk)) return deny(btn); E.cap = ladd(E.cap, E.blk + Math.log10(0.7)); const v = E.blk; E.blk = ZERO; toast(`🏝 Виведено в офшор: ${capMoney(v + Math.log10(0.7))}`); sfx.coins(); save(); return openMap(true); }
+  }
+  // Black-market goods are priced in minutes of black income, so they stay relevant at every stage.
+  const BLACK = [
+    { id: 'smug', n: '📦 Контрабанда', d: 'усі відкриті світи ×20 на 2 хв', sec: 90, min: 100, go: () => { const t = now(); MK_KEYS.filter(mkOpen).forEach(k => S.mk.ev.push({ k, l: Math.log10(20), until: t + 120000 })); return 'Контрабанда: усі світи ×20 на 2 хв!'; } },
+    { id: 'bribe', n: '🕶️ Підкуп інспектора', d: 'ризик перевірки −60%', sec: 30, min: 40, go: () => { S.eco.risk *= 0.4; return 'Інспектор нічого не бачив'; } },
+    { id: 'paper', n: '🧾 Фальшиві накладні', d: '+3⭐ Впливу', sec: 120, min: 150, go: () => { S.mk.inf += 3; S.mk.earned += 3; return '+3⭐ Впливу'; } },
+    { id: 'pups', n: '🐾 Контрабандні цуценята', d: '+10 цуценят', sec: 60, min: 80, go: () => { S.eco.c[0] += 10; return '+10 цуценят'; } }
+  ];
+  const blackCost = X => Math.max(Math.log10(X.min), blkRateL() + Math.log10(X.sec));
+  function buyBlack(X, btn) {
+    const c = blackCost(X); if (!ecoSpend(c, btn, 'blk')) return;
+    const before = incL('main'), t = X.go(); ecoDirty();
+    if (X.id === 'smug') burst('main', before, t); else { toast('🖤 ' + t); sfx.coins(); }
+    save(); openMap(true);
+  }
+  function buyAgent(id, btn) {
+    const A = AGENTS[id], E = S.eco, l = E.ag[id].lv; if (l >= A.max) return;
+    const c = A.cost(l); if (!ecoSpend(c, btn, A.cur)) return;
+    E.ag[id].lv = l + 1; ecoDirty();
+    celebrate(`${id === 'up' ? '🛠️' : '🤝'} ${A.n} ${roman(l + 1)}${id === 'deal' ? ` · знижка ${Math.min(30, 3 * (l + 1))}%` : ` · ${(6 * (l + 1))} покупок/хв`}`, 'fanfare');
+    save(); openMap(true);
+  }
+  function startOlig() {
+    const E = S.eco; E.on = 1; E.cap = ladd(E.cap, Math.log10(100)); E.c[0] += 8; ecoDirty();
+    sfx.fanfare(); confetti(innerWidth / 2, innerHeight / 3, 120);
+    modal({ emoji: '🏦', title: 'Нова ера: Олігархат', text: 'Тепер у твоїй імперії є <b>касти бордер-колі</b>, <b>податки</b>, <b>чорний ринок</b> і <b>офшори</b>.<br><br>🐶 Цуценята народжуються самі. Підвищуй їх у робітників, майстрів, клерків, аристократів і олігархів: кожна каста приносить 💼 Капітал і множить світи.<br>🧾 Податок 25% зрізає дохід усіх світів, але лобі й клерки його знижують.<br>🖤 Тінь ховає частину грошей від податків, але росте ризик перевірки.<br>🏝 Офшори множать усі світи ×2 за кожен.<br><br>На старт: 💼 100 і 8 цуценят.',
+      actions: [{ label: 'Погнали!', primary: true, on: () => openMap(true) }] });
+  }
   // ---- Empire map: the five stages in one circle ----
   const MAP_ORDER = [
     { k: 'main', pic: () => ART.b[0], n: 'Ферма', what: 'вівці, вовна, сир — серце імперії' },
@@ -2380,6 +2578,82 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     ['Вовна', () => Math.log10(woolMult()), () => !!S.town], ['Замовлення', () => Math.log10(ordersMult()), () => !!S.fab], ['Вантажі', () => Math.log10(cargoMult()), () => !!S.port],
     ['Гранти', () => Math.log10(fundMult()), () => !!S.lab], ['Наука → назад на Ферму', lSci, () => !!S.lab]
   ];
+
+  let mapView = 'mk';
+  const olSec = (title, ...kids) => h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, title), ...kids);
+  function renderOlig(node, upd) {
+    const E = S.eco;
+    if (!E.on) {
+      const go = h('button', { class: 'act' }, '🏦 Відкрити Олігархат');
+      go.addEventListener('click', () => { $('modal').hidden = true; startOlig(); });
+      node.append(h('div', { class: 'ol-intro' }, img(ART.caste[5], 'ol-hero'), h('b', null, 'Новий рівень гри'),
+        h('p', { style: 'margin:0;font-size:13.5px' }, 'Касти бордер-колі, податки, чорний ринок, офшори й агенти, які все покращують за тебе.'), go));
+      return;
+    }
+    const capB = h('b'), capR = h('small'), blkB = h('b'), blkR = h('small');
+    node.append(h('div', { class: 'ol-bal' }, h('div', null, capB, capR), h('div', null, blkB, blkR)));
+    upd.push(() => {
+      setText(capB, capMoney(E.cap)); setText(capR, `+${numL(capNetL())}/с капіталу`);
+      setText(blkB, blkMoney(E.blk)); setText(blkR, has(blkRateL()) ? `+${numL(blkRateL())}/с у тіні` : 'тінь вимкнена');
+    });
+    const btn = (label, cls, on, ok) => { const b = h('button', { class: (cls || 'act') + ' sm' }, label); b.addEventListener('click', () => on(b)); if (ok) refsCost(b, ok); return b; };
+    // Castes: the unit economics of the oligarchy. Payback = price ÷ extra capital per second.
+    const rows = [], gross = k => CASTES[k].inc - CASTES[k - 1].inc;
+    let bestK = -1, bestP = Infinity;
+    for (let k = 1; k < 6; k++) { const pb = pw(promoteL(k)) / (gross(k) * (1 - taxRate() * (1 - shadowEff()))); if (Math.floor(E.c[k - 1]) >= 1 && pb < bestP) { bestP = pb; bestK = k; } }
+    CASTES.forEach((C, k) => {
+      const cnt = h('span', { class: 'ol-cnt' }), sub = h('small');
+      let btns;
+      if (k === 0) {
+        btns = btn(`🏠 Розплідник ${capMoney(kennelL())}`, null, b => ecoBuy('kennel', b), () => E.cap >= kennelL());
+        upd.push(() => { setText(cnt, num(Math.floor(E.c[0]))); setText(sub, `${C.d} · +${num(pupRate() * 60)}/хв`); });
+      } else {
+        btns = h('div', { class: 'ol-btns' },
+          btn(`⬆ ${capMoney(promoteL(k))}`, null, b => promote(k, b), () => E.cap >= promoteL(k) && Math.floor(E.c[k - 1]) >= 1),
+          btn('Макс', 'btn-ghost', b => promote(k, b, true)));
+        const pb = pw(promoteL(k)) / (gross(k) * (1 - taxRate() * (1 - shadowEff())));
+        upd.push(() => { setText(cnt, num(Math.floor(E.c[k]))); setText(sub, `${C.d}. Кожен +${num(C.inc)}💼/с · окупність ≈ ${isFinite(pb) ? durLong(pb) : '—'}`); });
+      }
+      rows.push(h('div', { class: 'ol-row' + (k === bestK ? ' best' : '') }, img(ART.caste[k]),
+        h('div', null, h('b', null, `${C.n} `), cnt, k === bestK ? h('span', { class: 'ol-best' }, 'найвигідніше') : null), sub, btns));
+    });
+    node.append(olSec('🐕 Касти бордер-колі', ...rows));
+    // Taxes and the shadow.
+    const taxT = h('small'), riskI = h('i'), riskT = h('div', { class: 'ol-note' });
+    const lc = lobbyC();
+    upd.push(() => {
+      const T = taxRate(), sE = shadowEff();
+      setText(taxT, `З усього доходу всіх світів. Ти реально віддаєш ${(T * (1 - sE) * 100).toFixed(1).replace('.', ',')}%`);
+      riskI.style.width = Math.min(100, E.risk * 100) + '%';
+      setText(riskT, now() < E.ban ? `🚫 Після перевірки тінь закрита ще ${mmss(E.ban - now())}` : E.s ? `Ризик перевірки ${Math.floor(E.risk * 100)}% · +${(riskRate() * 6000).toFixed(1).replace('.', ',')}% за хв. На 100% — конфіскація.` : 'Тінь вимкнена: ризику немає, але й податок повний.');
+    });
+    const shadow = h('div', { class: 'ol-shadow' }, [0, 0.25, 0.5, 0.75].map(v => { const b = h('button', { class: E.s === v ? 'on' : '' }, v ? Math.round(v * 100) + '%' : 'Чесно'); b.addEventListener('click', () => { E.s = v; ecoDirty(); sfx.tick(); save(); openMap(true); }); return b; }));
+    node.append(olSec('🧾 Податки й тінь',
+      h('div', { class: 'ol-row' }, img(ART.tax), h('div', null, h('b', null, `Податок ${Math.round(taxRate() * 100)}%`)), taxT,
+        lc == null ? h('span', { class: 'done-tag' }, 'Мінімум ✓') : btn(`🏛 Лобі −3% · ${lc}⭐`, null, b => ecoBuy('lobby', b), () => S.mk.inf >= lc)),
+      h('div', { class: 'ol-note' }, 'Яку частку ховати в тінь (від податків іде в 🖤 чорну касу):'), shadow, h('div', { class: 'ol-risk' }, riskI), riskT));
+    // Black market.
+    const blackRows = BLACK.map(X => { const c = blackCost(X); return h('div', { class: 'ol-row' }, img(ART.black), h('div', null, h('b', null, X.n)), h('small', null, X.d),
+      btn(blkMoney(c), null, b => buyBlack(X, b), () => E.blk >= c)); });
+    node.append(olSec('🖤 Чорний ринок', ...blackRows,
+      h('div', { class: 'mk-acts' }, btn('🏝 Вивести чорну касу в офшор (−30%)', 'btn-ghost', b => ecoBuy('wash', b)))));
+    // Offshores.
+    const chips = h('div', { class: 'ol-chips' }, Array.from({ length: Math.min(E.off, 30) }, (_, i) => h('span', { class: 'mk-tag' }, '🏝 ' + offName(i))));
+    node.append(olSec('🏝 Офшори',
+      h('div', { class: 'ol-row' }, img(ART.offshore), h('div', null, h('b', null, `Офшорів: ${E.off}`)),
+        h('small', null, `Усі світи ×${numL(E.off * L2)}, капітал ×${num(Math.pow(1.25, Math.min(E.off, 200)))}. Наступний: ${offName(E.off)} — ще ×2`),
+        btn(`🏝 ${capMoney(offL())}`, null, b => ecoBuy('off', b), () => E.cap >= offL()), E.off ? chips : null)));
+    // Agents.
+    const agRows = Object.keys(AGENTS).map(id => {
+      const A = AGENTS[id], st = E.ag[id], l = st.lv, c = l < A.max ? A.cost(l) : null;
+      const eff = id === 'up' ? (l ? `${6 * l} покупок за хвилину` : 'ще не найнятий') : (l ? `знижка ${Math.min(30, 3 * l)}% на рівні бізнесів · контракти ×${25 + 5 * l} · ризик −${Math.min(50, 5 * l)}%` : 'ще не найнятий');
+      const label = c == null ? null : (l ? '⬆ ' : 'Найняти ') + (A.cur === 'inf' ? `${c}⭐` : capMoney(c));
+      const main = c == null ? h('span', { class: 'done-tag' }, 'Макс ✓') : btn(label, null, b => buyAgent(id, b), () => A.cur === 'inf' ? S.mk.inf >= c : E.cap >= c);
+      const tog = l ? btn(st.on ? 'Пауза' : 'Увімкнути', 'btn-ghost', () => { st.on = !st.on; sfx.tick(); save(); openMap(true); }) : null;
+      return h('div', { class: 'ol-row' }, img(A.art()), h('div', null, h('b', null, `${A.n}${l ? ' ' + roman(l) : ''}`)), h('small', null, `${A.d}. ${eff}`), h('div', { class: 'ol-btns' }, main, tog));
+    });
+    node.append(olSec('🤖 Агенти', ...agRows));
+  }
   let mapTimer = 0, mapNeedsDraw = false;
   const mapIsOpen = () => !$('modal').hidden && !!$('modal').querySelector('.map');
   // Called when something on the map changed by itself (news, ⭐): redraw if the map is open.
@@ -2388,6 +2662,9 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     const oldCard = $('modal').querySelector('.m-card'), scroll = keep && oldCard ? oldCard.scrollTop : 0;
     const upd = [], M = S.mk, tn = now();
     const node = h('div', { class: 'map' });
+    const segB = v => { const b = h('button', { class: mapView === v ? 'on' : '' }, v === 'mk' ? '🗺 Ринки' : '🏦 Олігархат', v === 'mk' ? null : h('span', { class: 'dot', hidden: ecoOn() })); b.addEventListener('click', () => { if (mapView !== v) { mapView = v; sfx.tick(); openMap(); } }); return b; };
+    if (townUnlocked()) node.append(h('div', { class: 'map-seg' }, segB('mk'), segB('olig')));
+    if (mapView === 'olig') renderOlig(node, upd); else {
     const infB = h('div', { class: 'big' });
     upd.push(() => setText(infB, `⭐ ${num(Math.floor(M.inf))}`));
     node.append(h('div', { class: 'mk-top' }, infB, h('div', null, h('b', null, 'Вплив'), h('small', null, 'Кожен новий розряд (×10) у будь-якому світі дає +1⭐. Витрачай на дороги, ажіотаж і контракти.'))));
@@ -2461,6 +2738,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       node.append(h('div', { class: 'map-back' }, h('div', { class: 'sec-h', style: 'margin:0' }, 'Зворотні зв’язки'),
         back.map((r, j) => h('div', null, r[0], '→', r[2], h('span', null, `${r[3]}: ${r[4]}`), vals[j]))));
     }
+    }
     upd.forEach(f => f());
     clearInterval(mapTimer); mapNeedsDraw = false;
     mapTimer = setInterval(() => {
@@ -2469,7 +2747,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       upd.forEach(f => f());
     }, 1000);
     if (!keep) sfx.tick();
-    modal({ emoji: null, title: ' Карта імперії', node, actions: [{ label: 'Закрити', primary: true }] });
+    modal({ emoji: null, title: mapView === 'olig' ? '🏦 Олігархат' : ' Карта імперії', node, actions: [{ label: 'Закрити', primary: true }] });
     if (scroll) $('modal').querySelector('.m-card').scrollTop = scroll;
   }
   // Map buttons light up when affordable (same steady yellow as everywhere else).
@@ -2881,7 +3159,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   }
   function frameBody(t) {
     const dt = Math.min((t - last) / 1000, 1); last = t;
-    tick(dt); evTick(dt); LAYERS.forEach(k => lTick(k, dt)); autoRun(dt);
+    tick(dt); evTick(dt); LAYERS.forEach(k => lTick(k, dt)); autoRun(dt); ecoTick(dt);
     const tn = now();
     // Combo meter cools down when the player stops tapping.
     if (tn >= frenzyUntil) {
@@ -3100,7 +3378,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   save();
   requestAnimationFrame(frame);
   cloudInit();
-  if (location.hash === '#debug') window.__collie = { get S() { return S; }, mkNews, mkTick, burst, spawnGold, spawnLayerGold, mysteryCrate, autoReport, spawnEscape, offerRace, startRace, startFrenzy, renderList, setTab, cloudSave, get cloud() { return cloud; }, grant, switchWorld, offerBreak, startBreak, useTreat, catchUp, openPantry, get world() { return world; }, get brk() { return brk; }, nearestGoal, brkWall, ensureEv, ensureLayers, autoRun, LD, lTick, openMap, setLTab, LAYERS, resLv, upgAt, openUpg, lOpenUpg, tapLc, get ltab() { return ltab; } };
+  if (location.hash === '#debug') window.__collie = { get S() { return S; }, startOlig, ecoTick, upgraderBuy, audit, lEco, taxRate, mkNews, mkTick, burst, spawnGold, spawnLayerGold, mysteryCrate, autoReport, spawnEscape, offerRace, startRace, startFrenzy, renderList, setTab, cloudSave, get cloud() { return cloud; }, grant, switchWorld, offerBreak, startBreak, useTreat, catchUp, openPantry, get world() { return world; }, get brk() { return brk; }, nearestGoal, brkWall, ensureEv, ensureLayers, autoRun, LD, lTick, openMap, setLTab, LAYERS, resLv, upgAt, openUpg, lOpenUpg, tapLc, get ltab() { return ltab; } };
 
   // Installable app when served from its own site (not inside the Claude viewer).
   if ('serviceWorker' in navigator && !window.claude && /^https:$|^http:$/.test(location.protocol) && !/claude/.test(location.hostname) && document.querySelector('link[rel=manifest]')) {
