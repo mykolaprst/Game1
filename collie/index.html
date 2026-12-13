@@ -756,7 +756,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     return {
       v: 3, money: ZERO, run: ZERO, total: ZERO, medals: ZERO, medalsEarned: ZERO, league: 0,
       biz: BIZ.map((_, i) => ({ lvl: i === 0 ? 1 : 0, prog: 0, running: false, mgr: false })),
-      upg: [], tap: 0, resets: 0, started: now(), saved: now(), resetAt: now(),
+      upg: [], tap: 0, resets: 0, started: now(), saved: now(), resetAt: 0, // set only by a real hard reset, so a brand-new device never outranks the cloud save
       stats: { taps: 0, gold: 0, herd: 0, frenzy: 0, orders: 0, rhythm: 0, levels: 0, races: 0, bones: 0, dailies: 0 },
       ach: [], boosts: [], orders: [null, null, null], orderAt: [0, 0, 0], daily: null,
       streak: { count: 0, last: -99, freezeWeek: -1, days: [] }, week: { k: -1, pts: 0, best: 0, tier: 0 }, pending: ZERO,
@@ -2358,7 +2358,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     });
   }
   function hardReset() {
-    S = fresh(); tab = 'biz'; heat = 0; frenzyUntil = 0; race = null; brk = null; autoUntil = 0;
+    S = fresh(); S.resetAt = now(); tab = 'biz'; heat = 0; frenzyUntil = 0; race = null; brk = null; autoUntil = 0;
     if (world !== 'main') { world = 'main'; delete scene.dataset.world; dogEl.firstChild.src = ART.hero; document.querySelector('nav.tabs').hidden = false; }
     updatePhase(); renderTabs(); renderList(); renderEvents(); save(); cloudSave();
   }
@@ -2551,7 +2551,12 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
 
   // ================= LOOP & EVENTS =================
   let last = performance.now(), lastEv = 0;
+  // One bad frame must never stop the game: errors are logged and the loop goes on.
   function frame(t) {
+    try { frameBody(t); } catch (e) { console.error(e); }
+    requestAnimationFrame(frame);
+  }
+  function frameBody(t) {
     const dt = Math.min((t - last) / 1000, 1); last = t;
     tick(dt); evTick(dt); LAYERS.forEach(k => lTick(k, dt)); autoRun(dt);
     const tn = now();
@@ -2585,7 +2590,6 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     if (tn - lastEv > 250) { lastEv = tn; events(tn); }
     refresh();
     drawFx(dt);
-    requestAnimationFrame(frame);
   }
   function events(tn) {
     if (autoUntil && tn > autoUntil) { autoUntil = 0; renderEvents(); }
@@ -2705,6 +2709,8 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   }
   function adopt(remote) {
     S = remote; heat = 0; frenzyUntil = 0; race = null;
+    // The new save may not have the world the player is looking at; go back to the farm.
+    if (world !== 'main') { world = 'main'; ltab = 'biz'; delete scene.dataset.world; dogEl.firstChild.src = ART.hero; }
     const away = (now() - (S.saved || now())) / 1000;
     catchUp(away); save();
     updatePhase(); renderTabs(); renderList(); renderEvents();
