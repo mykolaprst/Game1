@@ -260,7 +260,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   padding-bottom: env(safe-area-inset-bottom, 0px);
   padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px));
 }
-.tabs-in { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); }
+.tabs-in { max-width: 560px; margin: 0 auto; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
 .tabs button { position: relative; border: none; background: none; padding: 9px 2px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10.5px; font-weight: 800; color: var(--dim); }
 .tabs button .e { font-size: 22px; line-height: 1; filter: grayscale(0.6); opacity: 0.7; transition: transform 0.15s; }
 .tabs button.on { color: var(--ink); }
@@ -305,7 +305,6 @@ body.calm .scene .cloud { display: none; }
 .scene-btn { position: absolute; top: 10px; z-index: 7; display: inline-flex; align-items: center; gap: 4px; max-width: 58%; border: none; border-radius: 999px; padding: 4px 10px 4px 5px; background: rgba(255, 255, 255, 0.92); color: #1d2a1c; font-weight: 900; font-size: 12.5px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .scene-btn img { width: 26px; height: 26px; flex: none; }
 .scene-btn:active { transform: translateY(2px); box-shadow: none; }
-#worldBtn { left: 10px; }
 #pantryBtn { right: 10px; padding-right: 11px; }
 .scene-btn.glow { box-shadow: 0 0 0 2px var(--accent), 0 2px 0 rgba(0, 0, 0, 0.15); animation: bob 1.2s ease-in-out infinite; }
 .goal-line { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: center; width: 100%; border: none; text-align: left; padding: 9px 12px; border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); font: inherit; }
@@ -370,7 +369,6 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     <div class="tap-val" id="tapVal">+₴1 за тап</div>
     <div class="heat-l" id="heatL">🔥 Азарт</div>
     <div class="heat"><i id="heatFill"></i></div>
-    <button class="scene-btn" id="worldBtn" hidden></button>
     <button class="scene-btn" id="pantryBtn" hidden aria-label="Ласощі"></button>
   </section>
 
@@ -783,12 +781,10 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     if (n > 0) S.pantrySeen = 1;
     pb.hidden = world === 'ev' || !S.pantrySeen;
     if (!pb.hidden) { pb.innerHTML = ''; pb.append(img(ART.t.x2), String(n)); pb.classList.toggle('glow', n > 0 && !!brkWall()); }
-    const wb = $('worldBtn');
-    wb.hidden = !evUnlocked();
-    if (wb.hidden) return;
-    wb.innerHTML = '';
-    if (world === 'ev') { wb.append(img(ART.hero), '↩ Ферма'); wb.classList.remove('glow'); }
-    else { ensureEv(); const W = WORLDS[S.ev.w]; wb.append(img(ART.heroW[S.ev.w]), `${W.e} ${W.name}`); wb.classList.toggle('glow', S.evSeen !== S.ev.k); }
+    // The event world lives in the bottom nav, away from the tap area.
+    const want = evUnlocked();
+    if (want !== !!tabBtns.ev) renderTabs();
+    else if (want) { ensureEv(); tabBtns.ev.querySelector('.dot').hidden = world === 'ev' || S.evSeen === S.ev.k; }
   }
 
   // ================= EVENT WORLDS =================
@@ -864,7 +860,6 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     world = w;
     if (w === 'ev') { ensureEv(); S.evSeen = S.ev.k; scene.dataset.world = curW().id; dogEl.firstChild.src = ART.heroW[S.ev.w]; }
     else { delete scene.dataset.world; dogEl.firstChild.src = ART.hero; }
-    document.querySelector('nav.tabs').hidden = w === 'ev';
     sfx.whoosh ? sfx.whoosh() : sfx.tick(); buzz([20, 40, 20]);
     window.scrollTo({ top: 0, behavior: 'auto' });
     renderTabs(); renderSeg(); renderList(); renderEvents(); updateSceneBtns(); save();
@@ -1433,9 +1428,16 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   function setTab(id) { tab = id; renderTabs(); renderList(); sfx.tick(); window.scrollTo({ top: 0, behavior: SET.calm ? 'auto' : 'smooth' }); }
   function renderTabs() {
     const wrap = $('tabs'); wrap.innerHTML = '';
+    delete tabBtns.ev;
     for (const t of TABS) {
-      const b = h('button', { class: t.id === tab ? 'on' : '', onclick: () => setTab(t.id) }, h('span', { class: 'e' }, t.e), t.label, h('span', { class: 'dot', hidden: true }));
+      const b = h('button', { class: world === 'main' && t.id === tab ? 'on' : '', onclick: () => { if (world === 'ev') { tab = t.id; switchWorld('main'); } else setTab(t.id); } }, h('span', { class: 'e' }, t.e), t.label, h('span', { class: 'dot', hidden: true }));
       tabBtns[t.id] = b; wrap.append(b);
+    }
+    if (evUnlocked()) {
+      ensureEv();
+      const b = h('button', { class: 'ev-tab' + (world === 'ev' ? ' on' : ''), 'aria-label': 'Подія: ' + curW().name, onclick: () => { if (world !== 'ev') switchWorld('ev'); else { sfx.tick(); window.scrollTo({ top: 0, behavior: 'smooth' }); } } },
+        h('span', { class: 'e' }, curW().e), 'Подія', h('span', { class: 'dot', hidden: world === 'ev' || S.evSeen === S.ev.k }));
+      tabBtns.ev = b; wrap.append(b);
     }
     $('tabTitle').textContent = world === 'ev' ? `${curW().e} ${curW().name}` : TABS.find(t => t.id === tab).title;
     renderSeg();
@@ -2098,9 +2100,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     modal({ emoji: '🐾', title: 'Колі Тайкун', text: 'Тапай по колі, щоб гнати овець і заробляти гривні. Тапай швидко — розпалиш <b>Азарт</b>. Лови <b>золотих овець</b>, виконуй замовлення, наймай собак-менеджерів і будуй пастушу імперію!', actions: [{ label: 'Гав, поїхали!', primary: true }] });
   } else showBasket();
   updateSceneBtns();
-  $('worldBtn').addEventListener('pointerdown', e => e.stopPropagation());
   $('pantryBtn').addEventListener('pointerdown', e => e.stopPropagation());
-  $('worldBtn').onclick = () => switchWorld(world === 'ev' ? 'main' : 'ev');
   $('pantryBtn').onclick = openPantry;
   save();
   requestAnimationFrame(frame);
