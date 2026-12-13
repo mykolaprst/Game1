@@ -1,0 +1,80 @@
+// 360 px phone layout: no horizontal page scroll on any world/tab (light and dark), header fits.
+'use strict';
+const { assert, closeModals, overflow, tabNames, clickTab, goWorld, lateState } = require('./lib');
+
+const WORLDS = ['main', 'town', 'fab', 'port', 'lab', 'ev', 'emp'];
+
+// Small tap targets are reported as a note, not a failure (product rule: at least 40 px).
+const smallTargets = p => p.evaluate(() => [...document.querySelectorAll('#list button, #tabs button, #worlds button, header button')]
+  .filter(b => { const r = b.getBoundingClientRect(); return r.width && r.height && (r.height < 32 || r.width < 32) && getComputedStyle(b).visibility !== 'hidden'; })
+  .map(b => (b.className || b.tagName) + ' ' + Math.round(b.getBoundingClientRect().width) + 'x' + Math.round(b.getBoundingClientRect().height)));
+
+async function sweep(t, g, worlds) {
+  const p = g.page, bad = [], small = new Set();
+  let n = 0;
+  for (const k of worlds) {
+    if (k === 'main') { if (await p.locator('#worlds button[data-k="main"]').count()) { await p.locator('#worlds button[data-k="main"]').click(); await p.waitForTimeout(200); } }
+    else assert(await goWorld(p, k) === k, 'could not open ' + k);
+    const names = await tabNames(p);
+    for (let i = 0; i < names.length; i++) {
+      await clickTab(p, i); await closeModals(p);
+      if (k === 'emp' && /Олігархат/.test(names[i]) && !(await g.E(() => window.__collie.S.eco.on))) {
+        await g.E(() => window.__collie.startOlig()); await closeModals(p);
+        if (await g.E(() => window.__collie.world) !== 'emp') await goWorld(p, 'emp');
+        await clickTab(p, i); await closeModals(p);
+      }
+      const o = await overflow(p); n++;
+      if (o.dx > 0) bad.push(`${k}/${names[i].replace(/\s+/g, ' ')}: +${o.dx}px [${o.off.slice(0, 3).join('; ')}]`);
+      (await smallTargets(p)).forEach(s => small.add(k + ':' + s));
+      // Header: the money line must not run under the chips.
+      const hd = await p.evaluate(() => { const m = document.getElementById('money').getBoundingClientRect(), c = document.querySelector('.top-r').getBoundingClientRect(); return { m: Math.round(m.right), c: Math.round(c.left) }; });
+      if (hd.m > hd.c + 1) bad.push(`${k}/${names[i]}: money text (right ${hd.m}) overlaps the chips (left ${hd.c})`);
+    }
+  }
+  if (small.size) t.note(`${small.size} buttons under 32 px: ${[...small].slice(0, 4).join(', ')}`);
+  t.note(n + ' screens');
+  assert(!bad.length, 'horizontal overflow at 360 px:\n  ' + bad.join('\n  '));
+}
+
+module.exports = [
+  {
+    name: '360px fresh player, every tab',
+    async run(t) {
+      const g = await t.open({ state: null, width: 360, height: 780, mobile: true });
+      await closeModals(g.page);
+      await sweep(t, g, ['main']);
+    }
+  },
+  {
+    name: '360px late save, every world and tab (light)',
+    async run(t) {
+      const g = await t.open({ state: lateState(), width: 360, height: 780, mobile: true, scheme: 'light' });
+      await closeModals(g.page);
+      await sweep(t, g, WORLDS);
+    }
+  },
+  {
+    name: '360px late save, every world and tab (dark)',
+    async run(t) {
+      const g = await t.open({ state: lateState(), width: 360, height: 780, mobile: true, scheme: 'dark' });
+      await closeModals(g.page);
+      await sweep(t, g, WORLDS);
+    }
+  },
+  {
+    name: '360px modals fit (settings, basket)',
+    async run(t) {
+      const g = await t.open({ state: lateState(), width: 360, height: 780, mobile: true, awayMs: 5 * 3600e3 });
+      const p = g.page;
+      await p.waitForSelector('#modal:not([hidden]) .basket', { timeout: 5000 });
+      let o = await overflow(p); assert(o.dx <= 0, 'basket modal overflows: ' + o.off.join('; '));
+      await closeModals(p);
+      await p.click('#setBtn'); await p.waitForTimeout(200);
+      o = await overflow(p); assert(o.dx <= 0, 'settings modal overflows: ' + o.off.join('; '));
+      const card = await p.evaluate(() => { const r = document.querySelector('#modal .m-card').getBoundingClientRect(); return { l: r.left, r: r.right }; });
+      assert(card.l >= 0 && card.r <= 360, 'settings card off screen: ' + JSON.stringify(card));
+      await closeModals(p);
+    }
+  }
+];
+require('./run-all').runFile(__filename);
