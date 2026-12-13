@@ -19,12 +19,13 @@ module.exports = [
     name: '3 h away: basket collects the offline income',
     async run(t) {
       const st = lateState(); for (const k of Object.keys(st.auto)) st.auto[k].on = true;
+      st.pending = -1e300; st.ap = Object.assign({}, st.ap, { night: Math.max(2, (st.ap || {}).night || 0) });
       const g = await t.open({ state: st, awayMs: 3 * H });
       const r = await basket(t, g);
       assert(/Поки тебе не було/.test(r.txt), 'basket modal title missing: ' + r.txt.slice(0, 80));
       assert(r.s0.pending > 0, 'nothing pending after 3 h: ' + r.s0.pending);
       assert(Math.abs(r.s0.sec - 3 * 3600) < 120 && !r.s0.cut, `pendingSec ${r.s0.sec}, cut ${r.s0.cut}`);
-      assert(r.s0.buys > 0, 'night shift bought nothing offline (fixture has Нічна зміна II)');
+      assert(r.s0.buys > 0, 'night shift bought nothing offline (Нічна зміна II set)');
       assert(r.s1.hidden, 'basket modal still open after 5 taps');
       assert(r.s1.pending < -1e299, 'pending not cleared: ' + r.s1.pending);
       assert(r.s1.money >= r.s0.pending - 1e-6, `money after collecting (10^${r.s1.money}) below the basket (10^${r.s0.pending})`);
@@ -58,7 +59,8 @@ module.exports = [
   {
     name: 'short absence (10 s): no basket',
     async run(t) {
-      const g = await t.open({ state: lateState(), awayMs: 10e3 });
+      const st = lateState(); st.pending = -1e300; // a real save can carry an uncollected basket
+      const g = await t.open({ state: st, awayMs: 10e3 });
       await g.page.waitForTimeout(800);
       assert(!(await g.page.locator('#modal:not([hidden]) .basket').count()), 'basket shown after only 10 s away');
     }

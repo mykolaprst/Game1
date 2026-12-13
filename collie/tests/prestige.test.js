@@ -16,7 +16,7 @@ module.exports = [
       const g = await t.open({ state: st });
       const p = g.page; await closeModals(p);
       await gloryTab(p);
-      const s0 = await g.E(() => { const S = window.__collie.S; return { medals: S.medals, resets: S.resets, town: S.town.biz.map(b => b.lvl).join(), lab: S.lab.biz.map(b => b.lvl).join(), inf: S.mk.inf, crowns: S.wi.crowns, auto: S.auto.main.lv }; });
+      const s0 = await g.E(() => { const S = window.__collie.S; return { medals: S.medals, resets: S.resets, town: S.town && S.town.biz.map(b => b.lvl).join(), lab: S.lab && S.lab.biz.map(b => b.lvl).join(), inf: S.mk.inf, crowns: S.wi.crowns, auto: S.auto.main.lv }; });
       const btn = p.locator('#list .act.wide', { hasText: 'Отримати' });
       assert(await btn.count() === 1, 'claim button not found (fixture should have medals to claim)');
       await btn.click(); await p.waitForTimeout(200);
@@ -25,7 +25,7 @@ module.exports = [
       const h2 = await p.locator('#modal:not([hidden]) h2').textContent().catch(() => '');
       assert(/^\+/.test(h2.trim()), 'result modal should start with "+N медалей": ' + h2);
       await closeModals(p);
-      const s1 = await g.E(() => { const S = window.__collie.S; return { medals: S.medals, resets: S.resets, money: S.money, upg: S.upg.length, lv: S.biz.map(b => b.lvl), town: S.town.biz.map(b => b.lvl).join(), lab: S.lab.biz.map(b => b.lvl).join(), inf: S.mk.inf, crowns: S.wi.crowns, auto: S.auto.main.lv }; });
+      const s1 = await g.E(() => { const S = window.__collie.S; return { medals: S.medals, resets: S.resets, money: S.money, upg: S.upg.length, lv: S.biz.map(b => b.lvl), town: S.town && S.town.biz.map(b => b.lvl).join(), lab: S.lab && S.lab.biz.map(b => b.lvl).join(), inf: S.mk.inf, crowns: S.wi.crowns, auto: S.auto.main.lv }; });
       assert(s1.resets === s0.resets + 1, 'resets not counted');
       assert(s1.medals > s0.medals, `medals did not grow (${s0.medals} -> ${s1.medals})`);
       assert(s1.upg === 0, 'farm upgrades not reset: ' + s1.upg);

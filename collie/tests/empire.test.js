@@ -144,6 +144,7 @@ module.exports = [
       await p.locator('.aphq .ol-row', { hasText: 'Управителька Зоря' }).locator('.btn-ghost').click(); await p.waitForTimeout(200);
       assert((await S(g)).auto.main.on === !on0, 'pause toggle did nothing');
       await p.locator('.aphq .ol-row', { hasText: 'Управителька Зоря' }).locator('.btn-ghost').click(); await p.waitForTimeout(200);
+      await g.E(() => { const S = window.__collie.S; S.ap.night = Math.max(2, S.ap.night); S.auto.main.on = true; });
       const b0 = (await S(g)).autoBuys || 0;
       await g.E(() => window.__collie.nightShift(7200));
       const b1 = (await S(g)).autoBuys || 0;
@@ -156,7 +157,12 @@ module.exports = [
     async run(t) {
       const g = await t.open({ state: Object.assign(lateState(), {}) });
       const p = g.page; await closeModals(p);
-      await g.E(() => { const S = window.__collie.S; S.lab.money = 9; S.auto.lab.lv = 0; S.auto.lab.on = true; });
+      await g.E(() => {
+        const C = window.__collie, S = C.S;
+        // A real save may not have reached the lab yet: open it the way the game does (port's 5th business).
+        if (!S.lab) { S.port.biz[4].lvl = Math.max(1, S.port.biz[4].lvl); C.ensureLayers(); C.renderList(); }
+        S.lab.money = 9; S.auto.lab.lv = 0; S.auto.lab.on = true;
+      });
       await goWorld(p, 'lab');
       const names = await tabNames(p);
       const ui = names.findIndex(n => /Покращення/.test(n));

@@ -1,6 +1,6 @@
 // 360 px phone layout: no horizontal page scroll on any world/tab (light and dark), header fits.
 'use strict';
-const { assert, closeModals, overflow, tabNames, clickTab, goWorld, lateState } = require('./lib');
+const { assert, closeModals, overflow, tabNames, clickTab, goWorld, lateState, openWorlds } = require('./lib');
 
 const WORLDS = ['main', 'town', 'fab', 'port', 'lab', 'ev', 'emp'];
 
@@ -12,7 +12,8 @@ const smallTargets = p => p.evaluate(() => [...document.querySelectorAll('#list 
 async function sweep(t, g, worlds) {
   const p = g.page, bad = [], small = new Set();
   let n = 0;
-  for (const k of worlds) {
+  const open = await openWorlds(p);
+  for (const k of worlds.filter(w => w === 'main' || open.includes(w))) {
     if (k === 'main') { if (await p.locator('#worlds button[data-k="main"]').count()) { await p.locator('#worlds button[data-k="main"]').click(); await p.waitForTimeout(200); } }
     else assert(await goWorld(p, k) === k, 'could not open ' + k);
     const names = await tabNames(p);
@@ -24,6 +25,9 @@ async function sweep(t, g, worlds) {
         await clickTab(p, i); await closeModals(p);
       }
       const o = await overflow(p); n++;
+      // The goal line under the scene is a grid: long goal names push the ETA out of it.
+      const gl = await p.evaluate(() => { const e = document.getElementById('goalLine'); if (e.hidden) return null; const r = e.getBoundingClientRect(); const c = [...e.children].map(x => x.getBoundingClientRect().right); return Math.max(...c) > r.right + 1 ? `${e.innerText.replace(/\n/g, ' | ')} (child right ${Math.round(Math.max(...c))} > ${Math.round(r.right)})` : null; });
+      if (gl) bad.push(`${k}/${names[i]}: goal line overflows: ${gl}`);
       if (o.dx > 0) bad.push(`${k}/${names[i].replace(/\s+/g, ' ')}: +${o.dx}px [${o.off.slice(0, 3).join('; ')}]`);
       (await smallTargets(p)).forEach(s => small.add(k + ':' + s));
       // Header: the money line must not run under the chips.
@@ -33,7 +37,7 @@ async function sweep(t, g, worlds) {
   }
   if (small.size) t.note(`${small.size} buttons under 32 px: ${[...small].slice(0, 4).join(', ')}`);
   t.note(n + ' screens');
-  assert(!bad.length, 'horizontal overflow at 360 px:\n  ' + bad.join('\n  '));
+  assert(!bad.length, `horizontal overflow at ${g.width} px:\n  ` + bad.join('\n  '));
 }
 
 module.exports = [
@@ -57,6 +61,14 @@ module.exports = [
     name: '360px late save, every world and tab (dark)',
     async run(t) {
       const g = await t.open({ state: lateState(), width: 360, height: 780, mobile: true, scheme: 'dark' });
+      await closeModals(g.page);
+      await sweep(t, g, WORLDS);
+    }
+  },
+  {
+    name: '400px late save, every world and tab (dark)',
+    async run(t) {
+      const g = await t.open({ state: lateState(), width: 400, height: 860, mobile: true, scheme: 'dark' });
       await closeModals(g.page);
       await sweep(t, g, WORLDS);
     }

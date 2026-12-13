@@ -20,7 +20,7 @@ module.exports = [
       const g = await t.open({ state: lateQuiet() });
       const p = g.page; await closeModals(p);
       // Change a few things the save must carry.
-      await g.E(() => { const S = window.__collie.S; S.mk.route.port = 3; S.ap.bulk = 4; S.auto.fab.on = false; S.wi.crowns = 7; S.lab.res.farm = 9; });
+      await g.E(() => { const S = window.__collie.S; S.mk.route.port = 3; S.ap.bulk = 4; S.auto.fab.on = false; S.wi.crowns = 7; if (S.lab) S.lab.res.farm = 9; });
       await g.E(() => { window.__collie.renderList(); });
       const a = await snap(g);
       // The game saves on 'pagehide'. Playwright's reload does not reliably fire it (about 1 in 3 runs the

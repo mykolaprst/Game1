@@ -1,6 +1,6 @@
 // Late-game smoke: the fixture (or COLLIE_SAVE) loads, every world and every tab renders without errors.
 'use strict';
-const { assert, closeModals, badText, badState, tabNames, clickTab, goWorld, lateState } = require('./lib');
+const { assert, closeModals, badText, badState, tabNames, clickTab, goWorld, lateState, lateSource, openWorlds } = require('./lib');
 
 const WORLDS = ['main', 'town', 'fab', 'port', 'lab', 'ev', 'emp'];
 
@@ -12,7 +12,9 @@ module.exports = [
       const p = g.page; await closeModals(p);
       const nav = await g.E(() => [...document.querySelectorAll('#worlds button')].map(b => (b.dataset.k || b.className.replace('wd ', '')) + (b.classList.contains('locked') ? '(locked)' : '')));
       t.note(nav.join(' '));
-      for (const k of ['main', 'town', 'fab', 'port', 'lab', 'wd-ev', 'wd-map']) assert(nav.includes(k), 'world button missing or locked: ' + k + ' in ' + nav.join(','));
+      // The fixture opens every world; a real save (COLLIE_SAVE) may not have them all yet.
+      const need = lateSource() === 'fixture' ? ['main', 'town', 'fab', 'port', 'lab', 'wd-ev', 'wd-map'] : ['main'];
+      for (const k of need) assert(nav.includes(k), 'world button missing or locked: ' + k + ' in ' + nav.join(','));
       const bs = await badState(p); assert(!bs.length, 'non-finite numbers in state: ' + bs.join(', '));
       const tot0 = await g.E(() => window.__collie.S.total);
       await p.waitForTimeout(2500);
@@ -26,7 +28,8 @@ module.exports = [
       const g = await t.open({ state: lateState() });
       const p = g.page; await closeModals(p);
       let n = 0;
-      for (const k of WORLDS) {
+      const open = await openWorlds(p);
+      for (const k of WORLDS.filter(w => open.includes(w))) {
         const w = k === 'main' ? (await p.locator('#worlds button[data-k="main"]').click(), await g.E(() => window.__collie.world)) : await goWorld(p, k);
         assert(w === k, `switching to ${k} landed in ${w}`);
         const names = await tabNames(p);
