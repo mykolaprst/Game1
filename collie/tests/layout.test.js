@@ -78,13 +78,26 @@ module.exports = [
     async run(t) {
       const g = await t.open({ state: lateState(), width: 360, height: 780, mobile: true, awayMs: 5 * 3600e3 });
       const p = g.page;
+      const cardFits = async what => { const c = await p.evaluate(() => { const r = document.querySelector('#modal .m-card').getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right) }; }); assert(c.l >= 0 && c.r <= 360, `${what} card off screen: ${JSON.stringify(c)}`); };
       await p.waitForSelector('#modal:not([hidden]) .basket', { timeout: 5000 });
-      let o = await overflow(p); assert(o.dx <= 0, 'basket modal overflows: ' + o.off.join('; '));
+      await cardFits('basket');
       await closeModals(p);
       await p.click('#setBtn'); await p.waitForTimeout(200);
-      o = await overflow(p); assert(o.dx <= 0, 'settings modal overflows: ' + o.off.join('; '));
-      const card = await p.evaluate(() => { const r = document.querySelector('#modal .m-card').getBoundingClientRect(); return { l: r.left, r: r.right }; });
-      assert(card.l >= 0 && card.r <= 360, 'settings card off screen: ' + JSON.stringify(card));
+      await cardFits('settings');
+      await closeModals(p);
+    }
+  },
+  {
+    // Reproduces the goal line overflow seen behind the basket: after 5 h away the next goal is a long one.
+    name: '360px goal line fits after offline catch-up',
+    async run(t) {
+      const g = await t.open({ state: lateState(), width: 360, height: 780, mobile: true, awayMs: 5 * 3600e3 });
+      const p = g.page; await p.waitForTimeout(600);
+      const gl = await p.evaluate(() => { const e = document.getElementById('goalLine'); if (e.hidden) return null; const r = e.getBoundingClientRect(); return { txt: e.innerText.replace(/\n/g, ' | '), right: Math.round(r.right), kids: Math.round(Math.max(...[...e.children].map(x => x.getBoundingClientRect().right))) }; });
+      const o = await overflow(p);
+      t.note(gl ? `goal "${gl.txt}"` : 'goal line hidden');
+      assert(!gl || gl.kids <= gl.right + 1, `goal line content (right ${gl && gl.kids}) wider than the line (right ${gl && gl.right}): "${gl && gl.txt}"`);
+      assert(o.dx <= 0, `page +${o.dx}px wide: ${o.off.slice(0, 3).join('; ')}`);
       await closeModals(p);
     }
   }

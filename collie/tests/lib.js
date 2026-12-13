@@ -58,22 +58,16 @@ async function open(browser, opts = {}) {
     seeds[SAVE_KEY] = JSON.stringify(s);
   }
   Object.assign(seeds, opts.raw || {});
-  // Seed once per tab: later reloads keep whatever the game saved. The flag lives in window.name, not in
-  // sessionStorage: a storage write made just before page.reload() is sometimes lost in Chromium (the old
-  // renderer's write never reaches the new document), and a lost flag would silently re-seed the old save.
-  await ctx.addInitScript(seedsIn => {
-    window.__seedLog = (window.__seedLog || '') + `[${location.protocol} name=${window.name} len=${(() => { try { return localStorage.length; } catch (e) { return 'x'; } })()}]`;
-    if (location.protocol !== 'file:' || window.name === '__collie_seeded') return; // init scripts also run on about:blank
-    window.name = '__collie_seeded';
-    localStorage.clear();
-    for (const k of Object.keys(seedsIn)) localStorage.setItem(k, seedsIn[k]);
-  }, seeds);
   if (opts.seed !== null) await ctx.addInitScript(SEED_SCRIPT(opts.seed || 1));
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + (e.stack || e.message).split('\n').slice(0, 3).join(' | ')));
   page.on('console', m => { if (m.type() === 'error') errors.push('console.error: ' + m.text() + (m.location() && m.location().url ? ' @' + path.basename(m.location().url) + ':' + m.location().lineNumber : '')); });
   page.on('requestfailed', r => { if (!/^data:/.test(r.url())) errors.push('requestfailed: ' + r.url().replace('file://' + DIR + '/', '') + ' ' + (r.failure() || {}).errorText); });
+  // Seed storage from a blank page of the same file:// origin, then open the game. (Seeding from an init
+  // script with localStorage.clear() made Chromium lose the whole localStorage on ~10% of later reloads.)
+  await page.goto('file://' + path.join(__dirname, 'fixtures', 'blank.html'));
+  await page.evaluate(seedsIn => { localStorage.clear(); sessionStorage.clear(); for (const k of Object.keys(seedsIn)) localStorage.setItem(k, seedsIn[k]); }, seeds);
   await page.goto(URL + (opts.hash === undefined ? '#debug' : opts.hash));
   if ((opts.hash === undefined ? '#debug' : opts.hash) === '#debug') await page.waitForFunction(() => !!window.__collie, null, { timeout: 15000 });
   await page.waitForTimeout(300);
