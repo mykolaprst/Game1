@@ -495,6 +495,36 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
 :root[data-theme="dark"]{--good-ink:#5fd383}
 .rate b,.done-tag,.link-row>b,.map-inc,.mk-up,.league .up{color:var(--good-ink)}
 #modal .m-card .m-actions{position:sticky;bottom:-22px;background:linear-gradient(transparent,var(--card) 35%);padding-top:14px;z-index:2}
+
+/* v4.7 header: long money never runs under the chips */
+.top > div:first-child{flex:1 1 auto}
+.top-r{flex:0 0 auto;flex-wrap:nowrap;max-width:none}
+.money{overflow:hidden}
+.rate{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* v4.7 empire screen: same look and weight as the worlds */
+.emp-dash{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.emp-k{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 4px 9px;border-radius:18px;background:var(--card);box-shadow:var(--shadow);text-align:center;min-width:0}
+.emp-k .e{font-size:20px;line-height:1}
+.emp-k b{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.emp-k small{font-size:11px;color:var(--dim);white-space:nowrap}
+.emp-k.on{box-shadow:0 0 0 2px var(--accent),var(--shadow);background:color-mix(in srgb,var(--accent) 14%,var(--card))}
+.map.emp{gap:0}
+.map.emp .mk-top{border-radius:20px;padding:12px 14px;box-shadow:var(--shadow)}
+.map.emp .mk-top.inf .big{display:none}
+.map.emp .ap-kpi > div{border-radius:18px;box-shadow:var(--shadow)}
+.scene[data-world="emp"]{height:132px}
+.scene[data-world="emp"] .dog{width:112px;height:112px;bottom:6px}
+.scene[data-world="emp"] .dog-shadow{width:90px;margin-left:-45px}
+.map.emp .map-st,.map.emp .ol-row,.map.emp .mk-sk,.map.emp .wi-row{background:var(--card);border-color:transparent;box-shadow:var(--shadow);border-radius:18px}
+.map.emp .map-st{padding:12px}
+.map.emp .ol-row,.map.emp .mk-sk{padding:11px 12px;margin-top:8px}
+.map.emp .wi-row.me{background:color-mix(in srgb,#ffd23f 22%,var(--card));box-shadow:0 0 0 2px #ffd23f,var(--shadow)}
+.map.emp .map-st.locked{background:transparent;box-shadow:none;border:1px dashed var(--line)}
+.map.emp .mk-sec{margin-top:18px}
+.map.emp .sec-h{font-size:17px}
+.map.emp .mk-news > div{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:10px 12px;margin-top:8px}
+.map.emp .mk-news > div.old{box-shadow:none;background:transparent;border:1px solid var(--line)}
+.map.emp .act.sm{min-height:40px;font-size:13.5px}
 </style>
 </head>
 <body>
@@ -1228,7 +1258,7 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
   const portUnlocked = () => !!(S.fab && S.fab.biz[4].lvl > 0);
   const labUnlocked = () => !!(S.port && S.port.biz[4].lvl > 0);
   const LAYERS = ['town', 'fab', 'port', 'lab'];
-  const UNLOCK = { main: () => true, ev: () => evUnlocked(), town: townUnlocked, fab: fabUnlocked, port: portUnlocked, lab: labUnlocked };
+  const UNLOCK = { emp: () => townUnlocked(), main: () => true, ev: () => evUnlocked(), town: townUnlocked, fab: fabUnlocked, port: portUnlocked, lab: labUnlocked };
   function ensureLayers() {
     if (townUnlocked() && !S.town) S.town = freshLayer(TOWN_BIZ);
     if (fabUnlocked() && !S.fab) S.fab = freshLayer(FAB_BIZ);
@@ -1375,7 +1405,7 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
     if (gold) { gold.remove(); gold = null; }
     world = w;
     if (w === 'ev') { ensureEv(); S.evSeen = S.ev.k; scene.dataset.world = curW().id; }
-    else if (isLayer(w)) scene.dataset.world = w;
+    else if (isLayer(w) || w === 'emp') scene.dataset.world = w;
     else delete scene.dataset.world;
     S.seen[w] = 1;
     dogEl.firstChild.src = isLayer(w) ? HERO_FOR[w]() : ART.hero;
@@ -1682,6 +1712,13 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
     scene.append(f); setTimeout(() => f.remove(), 900);
     const all = scene.querySelectorAll('.float'); if (all.length > 14) all[0].remove();
   }
+  // Shrinks the big money line until it fits next to the chips (only when its length changes).
+  function fitMoney() {
+    const me = $('money'); me.style.fontSize = '';
+    let sz = parseFloat(getComputedStyle(me).fontSize);
+    while (me.scrollWidth > me.clientWidth + 1 && sz > 15) { sz -= 1.5; me.style.fontSize = sz + 'px'; }
+  }
+  addEventListener('resize', () => fitMoney());
   function doTap(e) {
     const t = now(), r = scene.getBoundingClientRect(), auto = !!e.auto;
     const x = e.clientX - r.left, y = e.clientY - r.top - 20;
@@ -2095,6 +2132,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     ? [{ id: 'biz', e: '🏡', label: 'Бізнеси' }, { id: 'upg', e: '⬆️', label: 'Покращення' }]
     : [{ id: 'biz', e: '🏡', label: 'Бізнеси' }].concat(k === 'lab' ? [{ id: 'res', e: '💡', label: 'Дослідження' }] : [],
       [{ id: 'upg', e: '⬆️', label: 'Покращення' }, { id: 'links', e: '🔗', label: 'Зв’язки' }]);
+  function setETab(id) { mapView = id; renderTabs(); renderEmp(); sfx.tick(); window.scrollTo({ top: 0, behavior: 'auto' }); }
   function setLTab(id) { ltab = id; renderTabs(); renderList(); sfx.tick(); window.scrollTo({ top: 0, behavior: SET.calm ? 'auto' : 'smooth' }); }
   function renderTabs() {
     const wrap = $('tabs'); wrap.innerHTML = '';
@@ -2102,14 +2140,15 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     ensureLayers();
     const lay = isLayer(world);
     if (lay && !LTABS(world).some(t => t.id === ltab)) ltab = 'biz';
-    for (const t of lay ? LTABS(world) : TABS) {
-      const on = lay ? ltab === t.id : tab === t.id;
-      const b = h('button', { class: on ? 'on' : '', onclick: () => lay ? setLTab(t.id) : setTab(t.id) }, h('span', { class: 'e' }, t.e), t.label, h('span', { class: 'dot', hidden: true }));
-      if (!lay) tabBtns[t.id] = b;
+    const emp = world === 'emp';
+    for (const t of emp ? EMP_TABS : lay ? LTABS(world) : TABS) {
+      const on = emp ? mapView === t.id : lay ? ltab === t.id : tab === t.id;
+      const b = h('button', { class: on ? 'on' : '', onclick: () => emp ? setETab(t.id) : lay ? setLTab(t.id) : setTab(t.id) }, h('span', { class: 'e' }, t.e), t.label, h('span', { class: 'dot', hidden: true }));
+      if (!lay && !emp) tabBtns[t.id] = b;
       wrap.append(b);
     }
     wrap.classList.toggle('many', wrap.children.length > 6);
-    $('tabTitle').textContent = lay ? `${LD[world].e()} ${LD[world].name()}` : TABS.find(t => t.id === tab).title;
+    $('tabTitle').textContent = emp ? EMP_TABS.find(t => t.id === mapView).title : lay ? `${LD[world].e()} ${LD[world].name()}` : TABS.find(t => t.id === tab).title;
     renderWorlds(); renderSeg();
   }
   // ---- World row ----
@@ -2144,8 +2183,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       b.addEventListener('click', () => { if (world !== 'ev') switchWorld('ev'); else { sfx.tick(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
       el.append(b);
     }
-    if (townUnlocked()) el.append(h('button', { class: 'wd wd-map', 'aria-label': 'Карта імперії', onclick: () => openMap() }, h('span', { class: 'e' }, '\uE00B'), 'Карта', h('span', { class: 'dot', hidden: !mkAction() })));
-    if (S.town) el.append(h('button', { class: 'wd wd-ap', 'aria-label': 'Автопілоти', onclick: () => openAuto() }, h('span', { class: 'e' }, '🤖'), 'Авто'));
+    if (townUnlocked()) el.append(h('button', { class: 'wd wd-map' + (world === 'emp' ? ' on' : ''), 'aria-label': 'Імперія: ринки, олігархат, світ, автопілоти', onclick: () => { if (world === 'emp') { sfx.tick(); window.scrollTo({ top: 0, behavior: 'smooth' }); } else openMap(); } }, h('span', { class: 'e' }, '\uE00B'), 'Імперія', h('span', { class: 'dot', hidden: world === 'emp' || !mkAction() })));
   }
   function renderSeg() {
     const seg = $('buySeg'); seg.innerHTML = '';
@@ -2154,7 +2192,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       for (const [k, l] of [['money', '₴ Ферма'], ['toys', '🎾 Скарбничка']]) seg.append(h('button', { class: upgView === k ? 'on' : '', onclick: () => { upgView = k; sfx.tick(); renderSeg(); renderList(); } }, l));
       return;
     }
-    seg.hidden = !(isLayer(world) ? ltab === 'biz' : tab === 'biz');
+    seg.hidden = world === 'emp' || !(isLayer(world) ? ltab === 'biz' : tab === 'biz');
     for (const n of [1, 10, 100, 'next', 'max']) seg.append(h('button', { class: buyN === n ? 'on' : '', title: n === 'next' ? 'Купити рівно стільки, щоб дійти до наступного ×2 швидкості' : '', onclick: () => { buyN = n; sfx.tick(); renderSeg(); refresh(true); } }, n === 'max' ? 'МАКС' : n === 'next' ? 'ДО ×2' : '×' + n));
   }
 
@@ -2165,6 +2203,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   const setOff = (btn, off) => { off = !!off; if (btn.classList.contains('off') === off && btn.hasAttribute('aria-disabled')) return; btn.classList.toggle('off', off); btn.setAttribute('aria-disabled', off ? 'true' : 'false'); };
   function renderList() {
     list.innerHTML = ''; refs = []; ordersEl = null;
+    if (world === 'emp') { renderEmp(); refresh(true); return; }
     if (isLayer(world)) { renderLayer(world); refresh(true); return; }
     if (tab === 'biz') renderBiz();
     if (tab === 'mgr') renderMgr();
@@ -2657,7 +2696,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     if (total) { S.autoBuys = (S.autoBuys || 0) + total; setTimeout(() => toast(`🌙 Нічна зміна: поки тебе не було, автопілоти купили ${num(total)} ${plural(total, 'річ', 'речі', 'речей')}`), 3200); }
   }
   let apRate = [];
-  const apIsOpen = () => !$('modal').hidden && !!$('modal').querySelector('.aphq');
+  const apIsOpen = () => world === 'emp' && mapView === 'auto';
   function apLive() { if (apIsOpen()) openAuto(true); }
   function buyApUp(U, btn) {
     const l = apLv(U.id); if (l >= U.max) return;
@@ -2667,9 +2706,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     else celebrate(`${U.e} ${U.n} ${roman(l + 1)}: ${U.d(l + 1)}`, 'fanfare');
     save(); openAuto(true);
   }
-  function openAuto(keep) {
-    const oldCard = $('modal').querySelector('.m-card'), scroll = keep && oldCard ? oldCard.scrollTop : 0;
-    const node = h('div', { class: 'map aphq' }), upd = [];
+  function buildAuto(node, upd) {
     const btn = (label, cls, on, ok) => { const b = h('button', { class: (cls || 'act') + ' sm' }, label); b.addEventListener('click', () => on(b)); if (ok) refsCost(b, ok); return b; };
     // KPIs
     const k1 = h('b'), k2 = h('b'), k3 = h('b'), k4 = h('b');
@@ -2683,7 +2720,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     // Head managers of the worlds.
     const rows = ['main', 'town', 'fab', 'port', 'lab'].map(k => {
       const A = AUTO[k], lv = autoLv(k), c = autoCost(k), L = LD[A.pay].st(), W = MK_W[k];
-      if (!A.unlocked()) return h('div', { class: 'ol-row locked' }, img(AUTO_ART[k]()), h('div', null, h('b', null, `🔒 ${A.n}`)), h('small', null, `Керуватиме: ${W.e} ${W.n}. Відкриється з наступним світом`), h('span'));
+      if (!A.unlocked()) return h('div', { class: 'ol-row locked' }, img(AUTO_ART[k]()), h('div', null, h('b', null, `🔒 ${A.n}`)), h('small', null, `Керуватиме: ${W.e} ${W.n}. ${k === 'lab' || k === 'port' ? 'Відкриється з Лабораторією' : 'Відкриється з наступним світом'}`), h('span'));
       const st = S.auto[k];
       const main = c == null ? h('span', { class: 'done-tag' }, 'Макс ✓') : btn(`${lv ? '⬆' : 'Найняти'} ${lMoney(A.pay, c)}`, null, b => { buyAuto(k, b); }, () => !!LD[A.pay].st() && LD[A.pay].st().money >= c);
       const tog = lv ? btn(st.on ? 'Пауза' : 'Увімкнути', 'btn-ghost', () => { st.on = !st.on; sfx.tick(); save(); openAuto(true); }) : null;
@@ -2711,11 +2748,6 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       return h('div', { class: 'mk-sk' }, h('b', null, `${U.e} ${U.n}${l ? ' ' + roman(l) : ''}`), h('small', null, U.d(Math.max(1, l + (maxed ? 0 : 1))) + (maxed ? '' : l ? ' (наступний рівень)' : '')), b);
     });
     node.append(olSec('🚀 Масштабування автопілотів', h('div', { class: 'ol-note' }, 'Платиш ⭐ Впливом. Діє на всіх управителів і агентів одразу.'), ...ups));
-    upd.forEach(f => f());
-    const t = setInterval(() => { if (!apIsOpen()) clearInterval(t); else upd.forEach(f => f()); }, 1000);
-    if (!keep) sfx.tick();
-    modal({ emoji: null, title: '🤖 Автопілоти', node, actions: [{ label: 'Закрити', primary: true }] });
-    if (scroll) $('modal').querySelector('.m-card').scrollTop = scroll;
   }
 
   // ================= WORLD COUNCIL: influence race against rival empires =================
@@ -2916,20 +2948,55 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     node.append(olSec('🤖 Агенти', h('div', { class: 'ol-note' }, 'Агенти тепер живуть у меню «🤖 Автопілоти» в рядку світів.')));
   }
   let mapTimer = 0, mapNeedsDraw = false;
-  const mapIsOpen = () => !$('modal').hidden && !!$('modal').querySelector('.map');
+  const mapIsOpen = () => world === 'emp' && mapView !== 'auto';
+  // The empire screen: markets, oligarchy, world council and autopilots, each a full tab like a world.
+  const EMP_TABS = [{ id: 'mk', e: '🗺', label: 'Ринки', title: '🗺 Ринки імперії' }, { id: 'olig', e: '🏦', label: 'Олігархат', title: '🏦 Олігархат' },
+    { id: 'world', e: '🌍', label: 'Світ', title: '🌍 Світова рада' }, { id: 'auto', e: '🤖', label: 'Авто', title: '🤖 Автопілоти' }];
+  function empDash(upd) {
+    const chip = (id, e, lab) => { const v = h('b'), b = h('button', { class: 'emp-k' + (mapView === id ? ' on' : '') }, h('span', { class: 'e' }, e), v, h('small', null, lab)); b.addEventListener('click', () => { if (mapView !== id) setETab(id); }); return [b, v]; };
+    const [b1, v1] = chip('mk', '⭐', 'Вплив'), [b2, v2] = chip('olig', '💼', 'Капітал'), [b3, v3] = chip('world', '🌍', 'Місце'), [b4, v4] = chip('auto', '🤖', 'покупок/с');
+    upd.push(() => {
+      setText(v1, num(Math.floor(S.mk.inf)));
+      setText(v2, ecoOn() ? numL(S.eco.cap) : '🔒');
+      setText(v3, S.wi ? '#' + wiRank() : '—');
+      setText(v4, num(['main', 'town', 'fab', 'port', 'lab'].reduce((a, k) => a + (S.auto[k] && S.auto[k].on && (k === 'main' || LD[k].st()) ? autoRateOf(k) : 0), 0)));
+    });
+    return h('div', { class: 'emp-dash' }, b1, b2, b3, b4);
+  }
+  function renderEmp() {
+    const y = window.scrollY, upd = [];
+    list.innerHTML = ''; refs = [];
+    const node = h('div', { class: 'map emp' + (mapView === 'auto' ? ' aphq' : '') });
+    if (mapView === 'auto') buildAuto(node, upd); else buildMap(node, upd);
+    list.append(empDash(upd), node);
+    upd.forEach(f => f());
+    window.scrollTo(0, y);
+    clearInterval(mapTimer); mapNeedsDraw = false;
+    mapTimer = setInterval(() => {
+      if (world !== 'emp') { clearInterval(mapTimer); return; }
+      if (mapNeedsDraw) { mapNeedsDraw = false; renderEmp(); return; }
+      upd.forEach(f => f());
+    }, 1000);
+  }
+  function openMap(keep) {
+    if (world === 'emp') { if (!keep && mapView === 'auto') { mapView = 'mk'; renderTabs(); } renderEmp(); return; }
+    if (keep) return;
+    if (mapView === 'auto') mapView = 'mk';
+    switchWorld('emp');
+  }
+  function openAuto(keep) {
+    if (world === 'emp') { if (!keep) { mapView = 'auto'; renderTabs(); } renderEmp(); return; }
+    if (keep) return;
+    mapView = 'auto'; switchWorld('emp');
+  }
   // Called when something on the map changed by itself (news, ⭐): redraw if the map is open.
   function mapLive(redraw) { if (mapIsOpen()) { if (redraw) openMap(true); else mapNeedsDraw = true; } }
-  function openMap(keep) {
-    const oldCard = $('modal').querySelector('.m-card'), scroll = keep && oldCard ? oldCard.scrollTop : 0;
-    const upd = [], M = S.mk, tn = now();
-    const node = h('div', { class: 'map' });
-    const SEG = { mk: '🗺 Ринки', olig: '🏦 Олігархат', world: '🌍 Світ' };
-    const segB = v => { const b = h('button', { class: mapView === v ? 'on' : '' }, SEG[v], v === 'olig' ? h('span', { class: 'dot', hidden: ecoOn() }) : null); b.addEventListener('click', () => { if (mapView !== v) { mapView = v; sfx.tick(); openMap(); } }); return b; };
-    if (townUnlocked()) node.append(h('div', { class: 'map-seg' }, segB('mk'), segB('olig'), segB('world')));
+  function buildMap(node, upd) {
+    const M = S.mk, tn = now();
     if (mapView === 'world') renderWorld(node, upd); else if (mapView === 'olig') renderOlig(node, upd); else {
     const infB = h('div', { class: 'big' });
     upd.push(() => setText(infB, `⭐ ${num(Math.floor(M.inf))}`));
-    node.append(h('div', { class: 'mk-top' }, infB, h('div', null, h('b', null, 'Вплив'), h('small', null, 'Кожен новий розряд (×10) у будь-якому світі дає +1⭐. Витрачай на дороги, ажіотаж і контракти.'))));
+    node.append(h('div', { class: 'mk-top inf' }, infB, h('div', null, h('b', null, 'Вплив'), h('small', null, 'Кожен новий розряд (×10) у будь-якому світі дає +1⭐. Витрачай на дороги, ажіотаж і контракти.'))));
     MAP_ORDER.forEach((M2, j) => {
       const k = M2.k, L = k === 'main' ? null : LD[k].st(), open = k === 'main' || !!L;
       const W = WORLD_NAV.find(x => x.k === k);
@@ -3001,16 +3068,6 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
         back.map((r, j) => h('div', null, r[0], '→', r[2], h('span', null, `${r[3]}: ${r[4]}`), vals[j]))));
     }
     }
-    upd.forEach(f => f());
-    clearInterval(mapTimer); mapNeedsDraw = false;
-    mapTimer = setInterval(() => {
-      if (!mapIsOpen()) { clearInterval(mapTimer); return; }
-      if (mapNeedsDraw) { mapNeedsDraw = false; openMap(true); return; }
-      upd.forEach(f => f());
-    }, 1000);
-    if (!keep) sfx.tick();
-    modal({ emoji: null, title: mapView === 'olig' ? '🏦 Олігархат' : mapView === 'world' ? '🌍 Світова рада' : ' Карта імперії', node, actions: [{ label: 'Закрити', primary: true }] });
-    if (scroll) $('modal').querySelector('.m-card').scrollTop = scroll;
   }
   // Map buttons light up when affordable (same steady yellow as everywhere else).
   function refsCost(btn, ok) { const f = () => setOff(btn, !ok()); f(); const t = setInterval(() => { if (!btn.isConnected) clearInterval(t); else f(); }, 500); }
@@ -3305,7 +3362,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   }
   function refresh(force) {
     const evw = isLayer(world) && LD[world].st() ? world : null;
-    setText($('money'), evw ? lMoney(evw, LD[evw].st().money) : money(S.money));
+    { const mt = evw ? lMoney(evw, LD[evw].st().money) : money(S.money), me = $('money'); setText(me, mt); if (me.dataset.len != mt.length) { me.dataset.len = mt.length; fitMoney(); } }
     const tnow = performance.now(), slow = force || tnow - lastSlow > 150;
     for (const r of refs) {
       if (r.kind === 'cost') { if (slow) setOff(r.btn, (r.have ? r.have() : S.money) < r.cost || (r.need && !r.need())); continue; }
