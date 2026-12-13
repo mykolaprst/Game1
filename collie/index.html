@@ -123,8 +123,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .heat i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffd23f, #ff8a3c, #ff3c5a); border-radius: 0 4px 4px 0; }
 .heat-l { position: absolute; left: 12px; bottom: 14px; z-index: 6; font-size: 11.5px; font-weight: 900; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); pointer-events: none; font-variant-numeric: tabular-nums; }
 .scene.frenzy { box-shadow: 0 0 0 3px #ff8a3c, 0 0 26px rgba(255, 90, 60, 0.6); }
-.scene.frenzy .heat i { animation: glow 0.4s ease-in-out infinite alternate; }
-@keyframes glow { to { filter: brightness(1.4); } }
+.scene.frenzy .heat i { filter: brightness(1.25); transition: filter 0.6s; }
 .sheep { position: absolute; z-index: 2; width: 38px; height: 38px; pointer-events: none; animation: run 1.6s linear forwards; }
 @keyframes run { from { transform: translate(0, 0); } 25% { transform: translate(140px, -6px); } 50% { transform: translate(280px, 0); } 75% { transform: translate(420px, -6px); } to { transform: translate(600px, 0); } }
 .float { position: absolute; z-index: 7; font-weight: 900; font-size: 18px; color: #fff; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55); pointer-events: none; animation: floatUp 0.9s cubic-bezier(.2, .8, .3, 1) forwards; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -429,7 +428,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     <div class="dog" id="dog"></div>
     <div class="tap-hint" id="tapHint">Тапай, щоб гнати овець!</div>
     <div class="tap-val" id="tapVal">+₴1 за тап</div>
-    <div class="heat-l" id="heatL">🔥 Азарт</div>
+    <div class="heat-l" id="heatW" hidden>🔥 <span id="heatL"></span></div>
     <div class="heat"><i id="heatFill"></i></div>
     <button class="scene-btn" id="pantryBtn" hidden aria-label="Ласощі"></button>
   </section>
@@ -531,7 +530,18 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     { id: 'streak7', e: '📅', n: 'Тиждень поспіль', d: 'Серія 7 днів', t: () => S.streak.count >= 7 },
     { id: 'retire1', e: '🎖️', n: 'Ветеран', d: 'Піди на пенсію', t: () => S.resets >= 1 },
     { id: 'million', e: '💰', n: 'Мільйонер', d: '₴1 млн за всю гру', t: () => S.total >= 6 },
-    { id: 'billion', e: '🏦', n: 'Мільярдер', d: '₴1 млрд за всю гру', t: () => S.total >= 9 }
+    { id: 'billion', e: '🏦', n: 'Мільярдер', d: '₴1 млрд за всю гру', t: () => S.total >= 9 },
+    { id: 'e50', e: '🌌', n: 'Астроном', d: '₴10⁵⁰ за всю гру', t: () => S.total >= 50 },
+    { id: 'e100', e: '🪐', n: 'Гугол', d: '₴10¹⁰⁰ за всю гру', t: () => S.total >= 100 },
+    { id: 'e200', e: '☄️', n: 'Галактика вовни', d: '₴10²⁰⁰ за всю гру', t: () => S.total >= 200 },
+    { id: 'e300', e: '♾️', n: 'Край числа', d: '₴10³⁰⁰ за всю гру', t: () => S.total >= 300 },
+    { id: 'worlds5', e: '🗺️', n: 'Імперія п’яти світів', d: 'Відкрий Лабораторію', t: () => !!S.lab },
+    { id: 'res10', e: '🔬', n: 'Науковець', d: '10 рівнів досліджень', t: () => !!S.lab && Object.values(S.lab.res || {}).reduce((a, b) => a + (+b || 0), 0) >= 10 },
+    { id: 'retire10', e: '🎗️', n: 'Досвідчений', d: '10 разів на пенсію', t: () => S.resets >= 10 },
+    { id: 'retire50', e: '🏛️', n: 'Легенда', d: '50 разів на пенсію', t: () => S.resets >= 50 },
+    { id: 'league5', e: '🏆', n: 'Еліта', d: 'Дійди до 5-ї ліги', t: () => (S.league || 0) >= 5 },
+    { id: 'lvl2500', e: '🧗', n: 'Глибина', d: 'Бізнес 2500 рівня', t: () => S.biz.some(b => b.lvl >= 2500) },
+    { id: 'auto1k', e: '🤖', n: 'Повна автоматизація', d: 'Автопілоти купили 1 000 речей', t: () => (S.autoBuys || 0) >= 1000 }
   ];
 
   // Painted with Nano Banana 3 (fal.ai); files in art/. Listed literally so the single-file build can inline them.
@@ -699,16 +709,21 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     if (!has(a)) return '0';
     if (!isFinite(a)) return '∞';
     if (a < 3) return num(Math.pow(10, a));
+    if (SET.sci && a >= 6) return sciL(a);
     let k = Math.floor(a / 3), v = Math.pow(10, a - 3 * k);
     if (v >= 999.95) { k++; v /= 1000; }
     return (v >= 100 ? v.toFixed(1) : v.toFixed(2)).replace('.', ',') + (k < UNITS.length ? UNITS[k] : ' ' + tagOf(k - UNITS.length));
   }
+  const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  const sciL = a => { const e = Math.floor(a + 1e-9), m = Math.pow(10, a - e); return m.toFixed(2).replace('.', ',') + '×10' + String(e).replace(/\d/g, d => SUP[d]); };
   const money = a => '₴' + numL(a);
+  // Writes text only when it changed: no DOM churn, no icon re-scans, no flicker.
+  const setText = (el, s) => { if (el && el.textContent !== s) el.textContent = s; };
   // Costs in log form: price of n levels starting from level L.
   const lvlCost = (B, L, n) => B.lc + (L + n) * B.lk + Math.log10(1 - Math.pow(10, -n * B.lk)) - Math.log10(B.coef - 1);
   const lvlAfford = (B, L, m) => Math.max(0, Math.floor(ladd(m - B.lc - L * B.lk + Math.log10(B.coef - 1), 0) / B.lk + 1e-9));
-  // Past level 2000 speed no longer doubles; instead every 500 levels double the profit.
-  const deep = l => l > 2000 ? Math.floor((l - 2000) / 500) : 0;
+  // Past level 2000 speed no longer doubles; instead every 100 levels double the profit.
+  const deep = l => l > 2000 ? Math.floor((l - 2000) / 100) : 0;
   function dur(s) {
     if (s < 1) return s.toFixed(1).replace('.', ',') + ' с';
     s = Math.ceil(s);
@@ -804,6 +819,17 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     if (o.townSeen) o.seen.town = 1;
     if (o.fabSeen) o.seen.fab = 1;
     if (!Array.isArray(o.orders) || o.orders.length !== 3) { o.orders = f.orders; o.orderAt = f.orderAt; }
+    // Broken numbers (NaN, null, strings) would poison every sum: fall back to safe values.
+    const fin = v => typeof v === 'number' && isFinite(v);
+    for (const k of ['money', 'run', 'total', 'pending', 'medals', 'medalsEarned']) if (!fin(o[k])) o[k] = ZERO;
+    for (const k of ['tap', 'plat', 'balls', 'resets', 'league']) if (!fin(o[k]) || o[k] < 0) o[k] = 0;
+    const fixBiz = arr => arr.forEach(b => { if (!b || typeof b !== 'object') return; if (!fin(b.lvl) || b.lvl < 0) b.lvl = 0; b.lvl = Math.floor(b.lvl); if (!fin(b.prog)) b.prog = 0; });
+    if (o.biz.some(b => !b || typeof b !== 'object')) o.biz = f.biz; else fixBiz(o.biz);
+    for (const w of ['ev', 'town', 'fab', 'port', 'lab']) if (o[w]) {
+      if (o[w].biz.some(b => !b || typeof b !== 'object')) { o[w] = null; continue; }
+      if (!fin(o[w].money)) o[w].money = ZERO; if (!fin(o[w].total)) o[w].total = ZERO; fixBiz(o[w].biz);
+    }
+    if (!o.day0 || !fin(o.day0.t)) o.day0 = null;
     return o;
   }
   // v1 save: same businesses and managers; upgrades changed, so their price comes back as money.
@@ -818,8 +844,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     return s;
   }
   function loadState() {
-    const v2 = normalize(store.get(SAVE));
-    if (v2) return v2;
+    for (const key of [SAVE, SAVE + '.bak']) { try { const v2 = normalize(store.get(key)); if (v2) return v2; } catch (e) { console.error(e); } }
     const v1 = store.get(SAVE_V1);
     if (v1 && v1.biz) return fromV1(v1);
     return null;
@@ -832,7 +857,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   let nextGold = now() + rand(40, 70) * 1000, gold = null;
   let nextEscape = now() + rand(100, 160) * 1000, escape = null;
   let race = null, raceCooldown = now() + 120000;
-  let brk = null, brkCooldown = now() + 180000;
+  let brk = null, brkCooldown = now() + 180000, brkForceAt = now() + 600000;
   let world = 'main', autoUntil = 0, autoAcc = 0, upgView = 'money';
   const evNotes = [];
 
@@ -840,7 +865,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   const tl = id => S.toyLv[id] || 0, pl = id => S.platLv[id] || 0, perk = id => S.perks[id] || 0;
   const medalPer = () => 0.02 + 0.01 * pl('collar') + 0.005 * perk('spirit');
   const lMedalBonus = () => ladd(0, Math.log10(medalPer()) + S.medals); // log of (1 + per × medals)
-  const lPerm = () => pl('fleece') * L3 + pl('star') + perk('herd') * L15 + Math.log10(repMult() * exportMult() * sciMult()) + resLv('farm') * L2;
+  const lPerm = () => pl('fleece') * L3 + pl('star') + perk('herd') * L15 + lRep() + lExport() + lSci() + resLv('farm') * L2;
   const boostDur = () => (1 + 0.25 * perk('nose')) * (1 + pl('larder'));
   const goldFreq = () => (1 + 0.15 * perk('gold')) * (1 + 0.3 * tl('frisbee'));
   const frenzyMs = () => 10000 + 5000 * tl('rope');
@@ -874,7 +899,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   const baseRev = i => BIZ[i].lr + LG(S.biz[i].lvl) + deep(S.biz[i].lvl) * L2 + lProfit(i);
   const revenue = i => baseRev(i) + Math.log10(boostMult());
   const perSec = () => lsum(S.biz.map((b, i) => b.lvl && b.mgr ? revenue(i) - Math.log10(cycleTime(i)) : ZERO));
-  const lTapMult = () => (S.tap + perk('bark') + resLv('tap')) * L2 + tl('squeak') * L3 + Math.log10(techMult());
+  const lTapMult = () => (S.tap + perk('bark') + resLv('tap')) * L2 + tl('squeak') * L3 + lTech();
   const tapBase = () => ladd(lTapMult() + lGlobal() + Math.log10(boostMult()), perSec() + Math.log10(0.04));
   // Rewards scale with what the farm could make per second (all businesses, plus steady tapping), without boosts.
   function potentialRate() {
@@ -883,7 +908,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   const incomeFor = sec => Math.max(Math.log10(25), potentialRate() + Math.log10(sec));
   const costFor = (i, n) => lvlCost(BIZ[i], S.biz[i].lvl, n);
   const maxAfford = i => lvlAfford(BIZ[i], S.biz[i].lvl, S.money);
-  const nextMs = lvl => MILESTONES.find(m => m > lvl) || 2000 + 500 * (deep(lvl) + 1);
+  const nextMs = lvl => MILESTONES.find(m => m > lvl) || 2000 + 100 * (deep(lvl) + 1);
   const toNext = lvl => lvl ? nextMs(lvl) - lvl : 1;
   const buyCount = i => buyN === 'max' ? Math.max(1, maxAfford(i)) : buyN === 'next' ? toNext(S.biz[i].lvl) : buyN;
   // Medals: √(lifetime / 1e10), whole medals while the numbers are small.
@@ -1082,14 +1107,16 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     if (t - woolCache.t > 1000) { const w = Math.max(0, perSec()); woolCache = { t, v: 1 + w * w / 10 }; }
     return woolCache.v * Math.pow(1.5, tl('yarn'));
   }
-  const repMult = () => S.town ? Math.pow(logBoost(S.town.total, 2), 2) : 1; // town -> farm profit
-  const goodsMult = () => S.fab ? Math.pow(logBoost(S.fab.total, 2), 2) : 1; // factory -> town profit
+  // Back-links grow with the source world's whole exponent, so every world keeps mattering. All are logs.
+  const linkL = (W, div, k) => W ? Math.max(2 * Math.log10(logBoost(W.total, div)), k * Math.max(0, W.total)) : 0;
+  const lRep = () => linkL(S.town, 2, 0.2); // town -> farm profit
+  const lGoods = () => linkL(S.fab, 2, 0.2); // factory -> town profit
   const ordersMult = () => 1 + lvSum(S.town) / 50; // town -> factory profit
-  const techMult = () => S.fab ? Math.pow(logBoost(S.fab.total, 3), 2) : 1; // factory -> farm taps
+  const lTech = () => linkL(S.fab, 3, 0.15); // factory -> farm taps
   const cargoMult = () => 1 + lvSum(S.fab) / 50; // factory -> port
-  const exportMult = () => S.port ? Math.pow(logBoost(S.port.total, 3), 2) : 1; // port -> farm, town, factory
+  const lExport = () => linkL(S.port, 3, 0.15); // port -> farm, town, factory
   const fundMult = () => 1 + lvSum(S.port) / 50; // port -> lab
-  const sciMult = () => S.lab ? Math.pow(logBoost(S.lab.total, 2), 2) : 1; // lab -> farm, closes the circle
+  const lSci = () => linkL(S.lab, 2, 0.25); // lab -> farm, closes the circle
   // Layer upgrades are endless too: 60 at the old price, then steeper. Generated on demand.
   const layerUpg = (base, step) => {
     const a = [];
@@ -1106,11 +1133,11 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
       tier: n => EV_TIERS[n] ? { p: Math.log10(EV_TIERS[n].p), r: EV_TIERS[n].r } : null },
     town: { biz: TOWN_BIZ, upg: layerUpg(5e4, 8), st: () => S.town, cur: () => '🪙', e: () => '🏘', name: () => 'Містечко',
       names: () => TOWN_BIZ.map(B => B.name), mgrs: () => TOWN_BIZ.map(B => B.m), art: i => ART.town[i],
-      mult: () => Math.log10(woolMult() * goodsMult() * pieMult() * exportMult()) + resLv('town') * L2, speed: () => 1,
+      mult: () => Math.log10(woolMult() * pieMult()) + lGoods() + lExport() + resLv('town') * L2, speed: () => 1,
       tier: n => ({ p: 6 + 2 * n, r: { balls: 3 + 2 * n, plat: n % 2, x2: 1 } }) },
     fab: { biz: FAB_BIZ, upg: layerUpg(5e4, 8), st: () => S.fab, cur: () => '', e: () => '🏭', name: () => 'Фабрика',
       names: () => FAB_BIZ.map(B => B.name), mgrs: () => FAB_BIZ.map(B => B.m), art: i => ART.fab[i],
-      mult: () => Math.log10(ordersMult() * pieMult() * exportMult()) + resLv('fab') * L2, speed: () => Math.pow(1.5, tl('helmet')),
+      mult: () => Math.log10(ordersMult() * pieMult()) + lExport() + resLv('fab') * L2, speed: () => Math.pow(1.5, tl('helmet')),
       tier: n => ({ p: 6 + 2 * n, r: { balls: 2 + n, plat: 1 + Math.floor(n / 3), warp: 1 } }) },
     port: { biz: PORT_BIZ, upg: layerUpg(8e4, 8), st: () => S.port, cur: () => '\uE007', e: () => '\uE009', name: () => 'Порт',
       names: () => PORT_BIZ.map(B => B.name), mgrs: () => PORT_BIZ.map(B => B.m), art: i => ART.port[i],
@@ -1272,7 +1299,31 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     return c;
   }
   const autoAccs = { main: 0, town: 0, fab: 0, port: 0 };
-  let autoDirty = false, autoDrawn = 0;
+  let autoDirty = false, autoDrawn = 0, autoLog = {}, autoReportAt = now() + 60000;
+  const AUTO_EMO = { main: '🏡', town: '🏘', fab: '🏭', port: '\uE009' };
+  // Once a minute: what the autopilots bought, and every 40 purchases a mystery crate.
+  function autoReport() {
+    const tn = now(); if (tn < autoReportAt) return;
+    autoReportAt = tn + 60000;
+    const parts = Object.keys(autoLog).filter(k => autoLog[k] > 0), sum = parts.reduce((a, k) => a + autoLog[k], 0);
+    if (!sum) return;
+    S.autoBuys = (S.autoBuys || 0) + sum;
+    const crates = Math.floor(S.autoBuys / 40) - Math.floor((S.autoBuys - sum) / 40);
+    autoLog = {};
+    const prize = crates > 0 ? mysteryCrate() : '';
+    if (document.hidden || !$('modal').hidden || offlineCalc) return;
+    let txt = '🤖 За хвилину автопілоти купили ' + sum + ' ' + plural(sum, 'річ', 'речі', 'речей') + ' ' + parts.map(k => AUTO_EMO[k]).join('');
+    if (prize) txt += ' · ' + prize;
+    toast(txt);
+  }
+  // A crate with a random prize: money, a boost, a treat or a ball.
+  function mysteryCrate() {
+    const r = Math.random();
+    if (r < 0.35) { const v = incomeFor(rand(60, 300)); earn(v); return '🎁 скринька: ' + money(v); }
+    if (r < 0.6) { addBoost(3, 60, 'Скринька'); return '🎁 скринька: прибуток ×3 на хвилину'; }
+    if (r < 0.85) return '🎁 скринька: ' + grant(Math.random() < 0.5 ? { x2: 1 } : { warp: 1 });
+    return '🎁 скринька: ' + grant({ balls: 2 });
+  }
   function autoRun(dt) {
     for (const k of ['main', 'town', 'fab', 'port']) {
       const r = autoRateOf(k);
@@ -1284,8 +1335,8 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
         const have = k === 'main' ? S.money : LD[k].st().money;
         const best = (k === 'main' ? farmCands() : layerCands(k)).filter(x => x.cost <= have).sort((a, b) => a.cost - b.cost)[0];
         if (!best) { autoAccs[k] = 0; break; }
-        if (k === 'main') { S.money = lsub(S.money, best.cost); lastBuyAt = now(); } else LD[k].st().money = lsub(LD[k].st().money, best.cost);
-        best.go(); bought++;
+        if (k === 'main') S.money = lsub(S.money, best.cost); else LD[k].st().money = lsub(LD[k].st().money, best.cost);
+        best.go(); bought++; autoLog[k] = (autoLog[k] || 0) + 1;
       }
       if (bought && world === k) autoDirty = true;
     }
@@ -1299,12 +1350,18 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
 
   // ================= GOAL LINE & WALL =================
   // The cheapest useful next step on the farm, with an ETA at the current income.
+  // Snapshot of the lifetime total at the start of each day: "today you grew ×N".
+  function dayGrowth() {
+    const d = dayNum();
+    if (!S.day0 || S.day0.d !== d) S.day0 = { d, t: S.total, prev: S.day0 && S.day0.d === d - 1 ? lsub(S.total, S.day0.t) : (S.day0 && S.day0.prev) || ZERO };
+  }
+  const todayL = () => S.day0 ? lsub(S.total, S.day0.t) : ZERO;
   function nearestGoal() {
     const c = [];
     S.biz.forEach((b, i) => {
       if (b.lvl) {
-        const m = MILESTONES.find(x => x > b.lvl);
-        if (m) c.push({ e: img(ART.b[i], 'icon'), t: `${BIZ[i].name} → ${m} рівень`, s: 'швидкість ×2', cost: costFor(i, m - b.lvl), tab: 'biz' });
+        const m = nextMs(b.lvl);
+        if (m) c.push({ e: img(ART.b[i], 'icon'), t: `${BIZ[i].name} → ${m} рівень`, s: m > 2000 ? 'прибуток ×2' : 'швидкість ×2', cost: costFor(i, m - b.lvl), tab: 'biz' });
         if (!b.mgr) c.push({ e: img(ART.m[i], 'icon'), t: `Найняти ${MANAGERS[i].name}`, s: BIZ[i].name + ' працюватиме сам', cost: LG(MANAGERS[i].cost), tab: 'mgr' });
       }
     });
@@ -1568,6 +1625,23 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     setTimeout(() => { g.remove(); if (gold === g) gold = null; }, rain ? 3600 : 4400);
     sfx.sparkle();
   }
+  // Gold sheep in the other worlds: pays two minutes of that world's income (or a few levels' worth when idle).
+  function spawnLayerGold(k) {
+    const g = h('button', { class: 'gold-sheep', 'aria-label': 'Золота вівця', style: `left:0;top:${rand(24, 120)}px` }, img(ART.gold));
+    g.addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      const r = scene.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, L = LD[k].st();
+      g.remove(); if (gold === g) gold = null;
+      if (!L) return;
+      track('gold'); sfx.gold(); buzz([60, 30, 90]); quake(); confetti(e.clientX, e.clientY, 60, ['#ffd23f', '#ffb400', '#fff3c4']);
+      const v = Math.max(ladd(lPerSec(k), 0) + Math.log10(120), L.biz[0].lvl ? lUpgAt(k, 0).lc - 1 : 0);
+      L.money = ladd(L.money, v); L.total = ladd(L.total, v);
+      floatText(x, y, '+' + lMoney(k, v), 'big'); toast(`✨ Золота вівця: ${lMoney(k, v)}`);
+    });
+    scene.append(g); gold = g;
+    setTimeout(() => { g.remove(); if (gold === g) gold = null; }, 4400);
+    sfx.sparkle();
+  }
   function spawnEscape() {
     escape = { until: now() + 6000, got: 0, total: 3, els: [] };
     scene.classList.add('escape');
@@ -1646,7 +1720,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     sfx.tick(); buzz([20, 40, 20]); renderEvents();
   }
   function endBreak(win) {
-    const b = brk; brk = null; brkCooldown = now() + rand(360, 600) * 1000;
+    const b = brk; brk = null; brkCooldown = now() + rand(360, 600) * 1000; brkForceAt = now() + rand(480, 720) * 1000;
     if (b && b.state === 'run') {
       if (b.type === 'rain') celebrate(`🌧️ Дощ скінчився: зловлено ${b.caught} ${plural(b.caught, 'вівцю', 'вівці', 'овець')}!`, 'coins');
       else if (win) { const v = incomeFor(300); earn(v); const txt = grant({ balls: 2, x2: 1 }); celebrate(`📜 Спецзамовлення виконано! +${money(v)} і ${txt}`, 'fanfare'); }
@@ -1702,7 +1776,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     let note = '';
     if (gap === 1) st.count++;
     else if (gap === 2 && st.freezeWeek !== weekNum()) { st.count++; st.freezeWeek = weekNum(); note = '<br>Заморозка серії врятувала пропущений день ❄️'; }
-    else if (gap !== 0) st.count = 1;
+    else if (gap !== 0) { const was = st.count; st.count = Math.max(1, Math.floor(st.count / 2)); if (was > 1) note = `<br>Пропуск днів: серія не згоріла, а зменшилась удвічі (${was} → ${st.count}).`; }
     st.last = today;
     st.days = (st.days || []).filter(x => today - x < 7).concat(today);
     const v = incomeFor(600); earn(v); addBoost(2, 900, 'Скриня');
@@ -2074,20 +2148,20 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   }
   // Every link between the worlds. [from, via, to, name, what it does, value, shown when]
   const LINKS = [
-    ['🏡', '', '🏘', 'Вовна', 'дохід ферми живить Містечко', () => woolMult(), () => !!S.town],
-    ['🏘', '', '🏡', 'Репутація', 'Містечко множить прибуток ферми', () => repMult(), () => !!S.town],
-    ['🏭', '', '🏘', 'Товари', 'Фабрика множить Містечко', () => goodsMult(), () => !!S.fab],
-    ['🏘', '📜', '🏭', 'Замовлення', 'рівні Містечка множать Фабрику', () => ordersMult(), () => !!S.fab],
-    ['🏭', '⚙️', '🏡', 'Техніка', 'Фабрика множить тапи ферми', () => techMult(), () => !!S.fab],
-    ['🏭', '📦', '', 'Вантажі', 'рівні Фабрики множать Порт', () => cargoMult(), () => !!S.port],
-    ['', '', '🌍', 'Експорт', 'Порт множить Ферму, Містечко й Фабрику', () => exportMult(), () => !!S.port],
-    ['', '💰', '', 'Гранти', 'рівні Порту множать Лабораторію', () => fundMult(), () => !!S.lab],
-    ['', '💡', '🏡', 'Наука', 'Лабораторія множить прибуток ферми', () => sciMult(), () => !!S.lab]
+    ['🏡', '', '🏘', 'Вовна', 'дохід ферми живить Містечко', () => Math.log10(woolMult()), () => !!S.town],
+    ['🏘', '', '🏡', 'Репутація', 'Містечко множить прибуток ферми', lRep, () => !!S.town],
+    ['🏭', '', '🏘', 'Товари', 'Фабрика множить Містечко', lGoods, () => !!S.fab],
+    ['🏘', '📜', '🏭', 'Замовлення', 'рівні Містечка множать Фабрику', () => Math.log10(ordersMult()), () => !!S.fab],
+    ['🏭', '⚙️', '🏡', 'Техніка', 'Фабрика множить тапи ферми', lTech, () => !!S.fab],
+    ['🏭', '📦', '', 'Вантажі', 'рівні Фабрики множать Порт', () => Math.log10(cargoMult()), () => !!S.port],
+    ['', '', '🌍', 'Експорт', 'Порт множить Ферму, Містечко й Фабрику', lExport, () => !!S.port],
+    ['', '💰', '', 'Гранти', 'рівні Порту множать Лабораторію', () => Math.log10(fundMult()), () => !!S.lab],
+    ['', '💡', '🏡', 'Наука', 'Лабораторія множить прибуток ферми', lSci, () => !!S.lab]
   ];
   function linksCard() {
     const rows = LINKS.filter(r => r[6]());
     const vals = rows.map(() => h('b'));
-    refs.push({ kind: 'fn', f: () => rows.forEach((r, j) => { vals[j].textContent = '×' + num(r[5]()); }) });
+    refs.push({ kind: 'fn', f: () => rows.forEach((r, j) => { setText(vals[j], '×' + numL(r[5]())); }) });
     const next = WORLD_NAV.find(W => W.k !== 'main' && !LD[W.k].st());
     return h('div', { class: 'card links' }, h('div', { class: 'links-h' }, '🔗 Зв’язки'),
       rows.map((r, j) => h('div', { class: 'link-row' }, h('span', { class: 'lk-flow' }, r[0], '→', r[1], '→', r[2]), h('div', null, h('b', null, r[3]), h('small', null, r[4])), vals[j])),
@@ -2103,7 +2177,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     if (c != null) {
       btn = h('button', { class: 'act' }, (lv ? 'Підвищити · ' : 'Найняти · ') + lMoney(A.pay, c));
       btn.addEventListener('click', () => buyAuto(k, btn));
-      refs.push({ kind: 'cost', btn, cost: c, have: () => pay.st() ? pay.st().money : 0 });
+      refs.push({ kind: 'cost', btn, cost: c, have: () => pay.st() ? pay.st().money : ZERO });
     }
     return h('div', { class: 'item auto-card' }, h('div', { class: 'pic' }, img(AUTO_ART[k](), 'icon')),
       h('div', null, h('h3', null, `${A.n}${lv ? ' ' + roman(lv) : ''}`), h('p', null, `Керує за тебе: ${where[0]}`), st),
@@ -2118,8 +2192,8 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     { k: 'lab', pic: () => ART.lab[0], n: 'Лабораторія', what: 'нескінченні дослідження для всіх' }
   ];
   const MAP_FWD = [ // the arrow under each stage, to the next one around the circle
-    ['Вовна', () => woolMult(), () => !!S.town], ['Замовлення', () => ordersMult(), () => !!S.fab], ['Вантажі', () => cargoMult(), () => !!S.port],
-    ['Гранти', () => fundMult(), () => !!S.lab], ['Наука → назад на Ферму', () => sciMult(), () => !!S.lab]
+    ['Вовна', () => Math.log10(woolMult()), () => !!S.town], ['Замовлення', () => Math.log10(ordersMult()), () => !!S.fab], ['Вантажі', () => Math.log10(cargoMult()), () => !!S.port],
+    ['Гранти', () => Math.log10(fundMult()), () => !!S.lab], ['Наука → назад на Ферму', lSci, () => !!S.lab]
   ];
   let mapTimer = 0;
   function openMap() {
@@ -2138,13 +2212,13 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       });
       node.append(card);
       const F = MAP_FWD[j], val = h('b');
-      if (F[2]()) upd.push(() => { val.textContent = '×' + num(F[1]()); });
+      if (F[2]()) upd.push(() => { setText(val, '×' + numL(F[1]())); });
       node.append(h('div', { class: 'map-ar' }, h('span', { class: 'arr' }, j === 4 ? '↺' : '↓'), F[2]() ? F[0] : '…', F[2]() ? val : null));
     });
     const back = LINKS.filter(r => r[6]() && !['Вовна', 'Замовлення', 'Вантажі', 'Гранти', 'Наука'].includes(r[3]));
     if (back.length) {
       const vals = back.map(() => h('b'));
-      upd.push(() => back.forEach((r, j) => { vals[j].textContent = '×' + num(r[5]()); }));
+      upd.push(() => back.forEach((r, j) => { setText(vals[j], '×' + numL(r[5]())); }));
       node.append(h('div', { class: 'map-back' }, h('div', { class: 'sec-h', style: 'margin:0' }, 'Зворотні зв’язки'),
         back.map((r, j) => h('div', null, r[0], '→', r[2], h('span', null, `${r[3]}: ${r[4]}`), vals[j]))));
     }
@@ -2326,6 +2400,8 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       h('dl', { class: 'stats' },
         h('dt', null, 'Зароблено за всю гру'), h('dd', null, money(S.total)),
         h('dt', null, 'Зароблено цієї імперії'), h('dd', null, money(S.run)),
+        h('dt', null, 'Сьогодні'), h('dd', null, has(todayL()) ? '+' + money(todayL()) : '—'),
+        S.day0 && has(S.day0.prev) ? h('dt', null, 'Вчора') : null, S.day0 && has(S.day0.prev) ? h('dd', null, '+' + money(S.day0.prev)) : null,
         h('dt', null, 'Загальний множник'), h('dd', null, '×' + numL(lGlobal())),
         h('dt', null, 'Тапів'), h('dd', null, num(S.stats.taps)),
         h('dt', null, 'Золотих овець'), h('dd', null, num(S.stats.gold)),
@@ -2358,6 +2434,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     });
   }
   function hardReset() {
+    backup();
     S = fresh(); S.resetAt = now(); tab = 'biz'; heat = 0; frenzyUntil = 0; race = null; brk = null; autoUntil = 0;
     if (world !== 'main') { world = 'main'; delete scene.dataset.world; dogEl.firstChild.src = ART.hero; document.querySelector('nav.tabs').hidden = false; }
     updatePhase(); renderTabs(); renderList(); renderEvents(); save(); cloudSave();
@@ -2416,7 +2493,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   let lastSlow = 0;
   // Milestone bar: speed ×2 every 25 levels up to 2000, then profit ×2 every 500 levels.
   function msBar(r, l) {
-    const next = nextMs(l), prev = l < 2000 ? ([...MILESTONES].reverse().find(m => m <= l) || 0) : 2000 + 500 * deep(l);
+    const next = nextMs(l), prev = l < 2000 ? ([...MILESTONES].reverse().find(m => m <= l) || 0) : 2000 + 100 * deep(l);
     r.msFill.style.width = ((l - prev) / (next - prev) * 100) + '%';
     r.msLabel.textContent = `${l}/${next} до ${next > 2000 ? 'прибутку' : 'швидкості'} ×2`;
   }
@@ -2441,7 +2518,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   }
   function refresh(force) {
     const evw = isLayer(world) && LD[world].st() ? world : null;
-    $('money').textContent = evw ? lMoney(evw, LD[evw].st().money) : money(S.money);
+    setText($('money'), evw ? lMoney(evw, LD[evw].st().money) : money(S.money));
     const tnow = performance.now(), slow = force || tnow - lastSlow > 150;
     for (const r of refs) {
       if (r.kind === 'cost') { if (slow) setOff(r.btn, (r.have ? r.have() : S.money) < r.cost || (r.need && !r.need())); continue; }
@@ -2565,10 +2642,10 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       if (scene.classList.contains('frenzy')) scene.classList.remove('frenzy');
       if (tn - lastTap > 500) heat = Math.max(0, heat - 0.3 * dt);
       $('heatFill').style.width = (heat * 100) + '%';
-      $('heatL').textContent = heat > 0.02 ? `🔥 Азарт ${Math.floor(heat * 100)}%` : '';
+      setText($('heatL'), heat > 0.02 ? `Азарт ${Math.floor(heat * 100)}%` : ''); $('heatW').hidden = heat <= 0.02;
     } else {
       $('heatFill').style.width = ((frenzyUntil - tn) / 100) + '%';
-      $('heatL').textContent = `🔥 АЗАРТ ×5 · ${Math.ceil((frenzyUntil - tn) / 1000)} с`;
+      setText($('heatL'), `АЗАРТ ×5 · ${Math.ceil((frenzyUntil - tn) / 1000)} с`); $('heatW').hidden = false;
     }
     // Auto-taps: the whistle treat (8/s for a minute) and the tennis cannon toy (2/s, always).
     const autoRate = (tn < autoUntil ? 8 : 0) + 2 * tl('cannon');
@@ -2610,8 +2687,9 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
           else if (tn > brk.until) endBreak(false);
           else if (brk.type === 'rain' && tn > brk.next) { spawnGold('rain'); brk.next = tn + 800; }
         }
-      } else if (!race && tn > brkCooldown && S.biz[2].lvl && brkWall() > 240) offerBreak();
-    }
+      } else if (!race && tn > brkCooldown && S.biz[2].lvl && (brkWall() > 240 || tn > brkForceAt)) offerBreak();
+    } else if (isLayer(world) && world !== 'ev' && LD[world].st() && !gold && tn > nextGold) { spawnLayerGold(world); nextGold = tn + rand(60, 180) * 1000 / goldFreq(); }
+    autoReport(); dayGrowth();
     let ordersChanged = false;
     S.orders.forEach((o, k) => { if (!o && tn >= S.orderAt[k]) { S.orders[k] = newOrder(); ordersChanged = true; } });
     if (ordersChanged) renderOrders();
@@ -2621,7 +2699,12 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     checkAch();
   }
   // ================= SAVE (device + cloud) =================
-  function save() { S.saved = now(); store.set(SAVE, S); }
+  function save() {
+    S.saved = now(); store.set(SAVE, S);
+    const d = dayNum(); if (store.get(SAVE + '-day') !== d) { backup(); store.set(SAVE + '-day', d); }
+  }
+  // A spare copy of the save, kept before anything replaces it (cloud adopt, reset) and once a day.
+  function backup() { try { localStorage.setItem(SAVE + '.bak', JSON.stringify(S)); } catch (e) {} }
   // Two cloud backends: the game's own server (Netlify, sync code) or, inside the Claude viewer, the artifact database.
   const SYNC_KEY = 'collie-sync-code';
   const cloud = { st: 'local', mode: null, ref: null, code: store.get(SYNC_KEY), ready: false, writing: false, last: '' };
@@ -2708,6 +2791,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     return '';
   }
   function adopt(remote) {
+    backup();
     S = remote; heat = 0; frenzyUntil = 0; race = null;
     // The new save may not have the world the player is looking at; go back to the farm.
     if (world !== 'main') { world = 'main'; ltab = 'biz'; delete scene.dataset.world; dogEl.firstChild.src = ART.hero; }
@@ -2718,30 +2802,32 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     if (has(S.pending)) setTimeout(showBasket, 400);
   }
   async function cloudSave() {
-    if (!cloud.ready || cloud.writing) return;
-    const json = JSON.stringify(S);
-    if (json === cloud.last) return;
+    if (!cloud.ready) return;
+    if (cloud.writing) { cloud.again = true; return; }
+    const json = JSON.stringify(S), cmp = json.replace(/"saved":\d+,?/, '');
+    if (cmp === cloud.last) return;
     const doc = { json, total: Math.max(0, S.total), lt: 1, resetAt: S.resetAt || 0, savedAt: now() };
     cloud.writing = true;
     try {
-      if (cloud.mode === 'artifact' && cloud.ref) { await cloud.ref.set(doc); cloud.last = json; setCloud('ok'); }
+      if (cloud.mode === 'artifact' && cloud.ref) { await cloud.ref.set(doc); cloud.last = cmp; setCloud('ok'); }
       else if (cloud.mode === 'server' && cloud.code) {
         const r = await api('PUT', 'save', JSON.stringify(doc), cloud.code);
-        if (r.status === 200) { cloud.last = json; setCloud('ok'); }
+        if (r.status === 200) { cloud.last = cmp; setCloud('ok'); }
         else if (r.status === 409) { considerRemote(r.data && r.data.save); setCloud('ok'); }
         else setCloud('error');
       }
     } catch (e) { setCloud('error'); }
-    finally { cloud.writing = false; }
+    finally { cloud.writing = false; if (cloud.again) { cloud.again = false; setTimeout(cloudSave, 1500); } }
   }
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { save(); cloudSave(); }
-    else { catchUp((now() - S.saved) / 1000); save(); last = performance.now(); refresh(true); showBasket(); }
+    if (document.hidden) { save(); cloudSave(); if (AC && AC.state === 'running') AC.suspend().catch(() => {}); }
+    else { if (AC && (SET.sound || SET.music)) AC.resume().catch(() => {}); catchUp((now() - S.saved) / 1000); save(); last = performance.now(); refresh(true); showBasket(); }
   });
   window.addEventListener('pagehide', () => { save(); cloudSave(); });
   setInterval(save, 5000);
-  setInterval(cloudSave, 20000);
+  setInterval(() => { if (!document.hidden) cloudSave(); }, 45000);
+  $('money').onclick = () => { SET.sci = !SET.sci; saveSettings(); sfx.tick(); toast(SET.sci ? '🔬 Числа як 1,23×10⁴⁵' : '🔤 Числа зі словами й буквами'); refresh(true); renderList(); };
   $('medalChip').onclick = () => setTab('glory');
   $('streakChip').onclick = () => setTab('goals');
   $('setBtn').onclick = openSettings;
@@ -2766,7 +2852,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   save();
   requestAnimationFrame(frame);
   cloudInit();
-  if (location.hash === '#debug') window.__collie = { get S() { return S; }, spawnGold, spawnEscape, offerRace, startRace, startFrenzy, renderList, setTab, cloudSave, get cloud() { return cloud; }, grant, switchWorld, offerBreak, startBreak, useTreat, catchUp, openPantry, get world() { return world; }, get brk() { return brk; }, nearestGoal, brkWall, ensureEv, ensureLayers, autoRun, LD, lTick, openMap, setLTab, LAYERS, resLv, upgAt, openUpg, lOpenUpg, tapLc, get ltab() { return ltab; } };
+  if (location.hash === '#debug') window.__collie = { get S() { return S; }, spawnGold, spawnLayerGold, mysteryCrate, autoReport, spawnEscape, offerRace, startRace, startFrenzy, renderList, setTab, cloudSave, get cloud() { return cloud; }, grant, switchWorld, offerBreak, startBreak, useTreat, catchUp, openPantry, get world() { return world; }, get brk() { return brk; }, nearestGoal, brkWall, ensureEv, ensureLayers, autoRun, LD, lTick, openMap, setLTab, LAYERS, resLv, upgAt, openUpg, lOpenUpg, tapLc, get ltab() { return ltab; } };
 
   // Installable app when served from its own site (not inside the Claude viewer).
   if ('serviceWorker' in navigator && !window.claude && /^https:$|^http:$/.test(location.protocol) && !/claude/.test(location.hostname) && document.querySelector('link[rel=manifest]')) {
