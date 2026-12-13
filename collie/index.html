@@ -830,6 +830,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
       if (!fin(o[w].money)) o[w].money = ZERO; if (!fin(o[w].total)) o[w].total = ZERO; fixBiz(o[w].biz);
     }
     if (!o.day0 || !fin(o.day0.t)) o.day0 = null;
+    o.orders.forEach(x => { if (x && x.type === 'earn' && !fin(x.got)) x.got = fin(x.base) ? lsub(o.total, x.base) : ZERO; });
     return o;
   }
   // v1 save: same businesses and managers; upgrades changed, so their price comes back as money.
@@ -916,7 +917,17 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   const potentialMedals = () => floorL((S.total - 10) / 2);
   const claimable = () => { const c = floorL(lsub(potentialMedals(), S.medalsEarned)); return c >= 0 ? c : ZERO; };
   const medalWord = a => plural(a < 3 ? Math.round(pw(a)) : 5, 'медаль', 'медалі', 'медалей');
-  function earn(v) { S.money = ladd(S.money, v); S.run = ladd(S.run, v); S.total = ladd(S.total, v); }
+  // Progress of races, hunts, orders and today's growth is summed on its own: at 10^185 a trillion
+  // more would not even change the lifetime total (float precision), so "total now − total then" reads 0.
+  const gotOf = x => x.got !== undefined && x.got !== null ? x.got : ZERO;
+  function earn(v) {
+    S.money = ladd(S.money, v); S.run = ladd(S.run, v); S.total = ladd(S.total, v);
+    if (offlineCalc) return;
+    if (race && race.state === 'run') race.got = ladd(gotOf(race), v);
+    if (brk && brk.state === 'run' && brk.type === 'hunt') brk.got = ladd(gotOf(brk), v);
+    S.orders.forEach(o => { if (o && o.type === 'earn') o.got = ladd(gotOf(o), v); });
+    if (S.day0) S.day0.g = ladd(gotOf({ got: S.day0.g }), v);
+  }
   // Boosts of the same kind don't multiply each other. Cookies add +1 to the multiplier up to ×11; after that they add time.
   // Every other boost adds its time to the one already running.
   function mergeBoosts(list) {
@@ -1353,9 +1364,9 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   // Snapshot of the lifetime total at the start of each day: "today you grew ×N".
   function dayGrowth() {
     const d = dayNum();
-    if (!S.day0 || S.day0.d !== d) S.day0 = { d, t: S.total, prev: S.day0 && S.day0.d === d - 1 ? lsub(S.total, S.day0.t) : (S.day0 && S.day0.prev) || ZERO };
+    if (!S.day0 || S.day0.d !== d) S.day0 = { d, t: S.total, g: ZERO, prev: S.day0 && S.day0.d === d - 1 ? gotOf({ got: S.day0.g }) : ZERO };
   }
-  const todayL = () => S.day0 ? lsub(S.total, S.day0.t) : ZERO;
+  const todayL = () => S.day0 ? gotOf({ got: S.day0.g }) : ZERO;
   function nearestGoal() {
     const c = [];
     S.biz.forEach((b, i) => {
@@ -1691,7 +1702,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   }
   function startRace() {
     if (!race) return;
-    race.state = 'run'; race.base = S.total; race.until = now() + 45000;
+    race.state = 'run'; race.base = S.total; race.got = ZERO; race.until = now() + 45000;
     sfx.tick(); buzz([20, 40, 20]); renderEvents();
   }
   function endRace(win) {
@@ -1716,7 +1727,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     if (brk.type === 'gift') { const txt = grant({ warp: 1, x2: 1 }); celebrate(`🎁 Сусідка принесла ласощі: ${txt}. Відкрий 🎒 на сцені`, 'fanfare'); return endBreak(null); }
     brk.state = 'run';
     if (brk.type === 'rain') { brk.until = now() + 20000; brk.next = 0; }
-    else { brk.base = S.total; brk.until = now() + 90000; }
+    else { brk.base = S.total; brk.got = ZERO; brk.until = now() + 90000; }
     sfx.tick(); buzz([20, 40, 20]); renderEvents();
   }
   function endBreak(win) {
@@ -1739,13 +1750,13 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
       const i = owned[Math.floor(Math.random() * owned.length)], l = S.biz[i].lvl;
       return { type, i, need: MILESTONES.find(m => m > l) || l + 25, reward };
     }
-    if (type === 'earn') return { type, base: S.total, need: Math.max(Math.log10(200), potentialRate() + Math.log10(rand(90, 200))), reward };
+    if (type === 'earn') return { type, base: S.total, got: ZERO, need: Math.max(Math.log10(200), potentialRate() + Math.log10(rand(90, 200))), reward };
     if (type === 'taps') return { type, base: S.stats.taps, need: Math.round(rand(6, 15)) * 10, reward };
     return { type, base: S.stats[type], need: 1, reward: reward + 120 };
   }
   function orderProgress(o) {
     if (o.type === 'lvl') return Math.min(S.biz[o.i].lvl, o.need);
-    if (o.type === 'earn') return Math.min(lsub(S.total, o.base), o.need);
+    if (o.type === 'earn') return Math.min(o.got !== undefined && o.got !== null ? o.got : lsub(S.total, o.base), o.need);
     if (o.type === 'taps') return Math.min(S.stats.taps - o.base, o.need);
     return Math.min(S.stats[o.type] - o.base, o.need);
   }
@@ -2472,7 +2483,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
         const left = Math.max(0, (B.until - now()) / 1000);
         if (B.state === 'offer') { sub.textContent = `Застряг? Прорив! ${B.type === 'hunt' ? 'Нагорода: 🎾×2 🍪×1 і гроші · ' : B.type === 'rain' ? 'Лови всіх! · ' : ''}ще ${dur(left)}`; fill.style.width = '0'; }
         else if (B.type === 'rain') { sub.textContent = `Зловлено ${B.caught} · лишилось ${dur(left)}`; fill.style.width = (left / 20 * 100) + '%'; act.textContent = '🐑' + B.caught; }
-        else { const got = lsub(S.total, B.base), pct = Math.min(100, pw(got - B.target) * 100); sub.textContent = `${money(got)} · лишилось ${dur(left)} · тапай!`; fill.style.width = pct + '%'; act.textContent = Math.floor(pct) + '%'; }
+        else { const got = gotOf(B), pct = Math.min(100, pw(got - B.target) * 100); sub.textContent = `${money(got)} · лишилось ${dur(left)} · тапай!`; fill.style.width = pct + '%'; act.textContent = Math.floor(pct) + '%'; }
       });
     }
     if (race) {
@@ -2484,7 +2495,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
         if (!race) return;
         const left = Math.max(0, (race.until - now()) / 1000);
         if (race.state === 'offer') { sub.textContent = `Нагорода: прибуток ×2 на 3 хв · пропозиція ще ${dur(left)}`; fill.style.width = '0'; }
-        else { const got = lsub(S.total, race.base), pc = Math.min(100, pw(got - race.target) * 100); sub.textContent = `${money(got)} · лишилось ${dur(left)} · тапай і лови Азарт!`; fill.style.width = pc + '%'; act.textContent = Math.floor(pc) + '%'; }
+        else { const got = gotOf(race), pc = Math.min(100, pw(got - race.target) * 100); sub.textContent = `${money(got)} · лишилось ${dur(left)} · тапай і лови Азарт!`; fill.style.width = pc + '%'; act.textContent = Math.floor(pc) + '%'; }
       });
     }
   }
@@ -2677,13 +2688,13 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       if (!gold && !escape && tn > nextGold) { spawnGold(); nextGold = tn + rand(60, 180) * 1000 / goldFreq(); }
       if (!escape && !gold && tn > nextEscape && S.stats.taps > 20 && !(brk && brk.state === 'run')) spawnEscape();
       if (race) {
-        if (race.state === 'run' && lsub(S.total, race.base) >= race.target) endRace(true);
+        if (race.state === 'run' && gotOf(race) >= race.target) endRace(true);
         else if (tn > race.until) endRace(false);
       } else if (!brk && tn > raceCooldown && tn - lastBuyAt > 150000 && S.biz[1].lvl) offerRace();
       if (brk) {
         if (brk.state === 'offer' && tn > brk.until) endBreak(null);
         else if (brk.state === 'run') {
-          if (brk.type === 'hunt' && lsub(S.total, brk.base) >= brk.target) endBreak(true);
+          if (brk.type === 'hunt' && gotOf(brk) >= brk.target) endBreak(true);
           else if (tn > brk.until) endBreak(false);
           else if (brk.type === 'rain' && tn > brk.next) { spawnGold('rain'); brk.next = tn + 800; }
         }
