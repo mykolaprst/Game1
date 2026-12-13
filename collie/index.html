@@ -340,6 +340,17 @@ body.calm .scene .cloud { display: none; }
 img.ic { background: none; object-fit: contain; margin: 0 !important; }
 .item .pic .ic { width: 40px; height: 40px; }
 .m-card .m-emoji .ic { width: 64px; height: 64px; }
+.league .lg-top { display: flex; gap: 12px; align-items: center; }
+.league .lg-ic { font-size: 46px; line-height: 1; }
+.league .lg-ic .ic { width: 56px; height: 56px; }
+.league .lg-n { font-weight: 900; font-size: 21px; }
+.league small { color: var(--dim); font-size: 12px; font-weight: 700; }
+.lg-bar { position: relative; height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 12px 0 4px; }
+.lg-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--accent); }
+.lg-bar i.soon { background: color-mix(in srgb, var(--accent) 40%, transparent); }
+.league p { margin: 6px 0 0; font-size: 13.5px; }
+.league .up { color: var(--good); }
+.league .lg-rw { color: var(--dim); font-size: 12.5px; }
 </style>
 </head>
 <body>
@@ -415,20 +426,20 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     { name: 'Зірка', cost: 1e10, note: 'Зіграла головну роль у дванадцяти фільмах', art: { coat: '#c98a3a', hi: '#f5c77e', acc: 'shades' } },
     { name: 'Барон', cost: 1e11, note: 'Тримає лапу на пульсі світових ринків', art: { coat: '#5c5f66', hi: '#9a9ea6', acc: 'monocle' } }
   ];
-  const MILESTONES = Array.from({ length: 40 }, (_, k) => 25 * (k + 1));
+  const MILESTONES = Array.from({ length: 80 }, (_, k) => 25 * (k + 1));
   const UPG_NAMES = ['Нові свистки', 'М’які щітки', 'Золоті веретена', 'Альпійська закваска', 'Клікер-тренажери', 'Нові бар’єри', 'Легкі фрісбі', 'Родовід із медалями', 'Кінокамери 8K', 'Глобальна логістика'];
-  const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
-  // 60 upgrades in groups of 6: five single-business ×3, then one all-business ×2.
+  const roman = n => { let r = ''; for (const [v, t] of [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]) while (n >= v) { r += t; n -= v; } return r; };
+  // 120 upgrades in groups of 6: five single-business ×3, then one all-business ×2.
   const UPGRADES = [];
   {
     const tiers = {};
-    for (let n = 0; n < 60; n++) {
+    for (let n = 0; n < 120; n++) {
       const g = Math.floor(n / 6), k = n % 6, target = k < 5 ? (g * 5 + k) % 10 : -1;
       tiers[target] = (tiers[target] || 0) + 1;
       UPGRADES.push({ cost: 2.5e5 * Math.pow(2.6, n), target, mult: k < 5 ? 3 : 2, tier: tiers[target] });
     }
   }
-  const TAP_UPG = Array.from({ length: 16 }, (_, k) => ({ cost: 50 * Math.pow(9, k) }));
+  const TAP_UPG = Array.from({ length: 40 }, (_, k) => ({ cost: 50 * Math.pow(9, k) }));
   const DAILY = [
     { k: 'taps', n: 300, e: '👆', t: 'Тапни 300 разів' },
     { k: 'gold', n: 2, e: '✨', t: 'Злови 2 золоті вівці' },
@@ -497,14 +508,29 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     { id: 'star', n: 'Платинова зірка', d: 'Прибуток ферми ×10', cost: 6 }
   ];
   // Medal shop: spending medals gives up their +2% each, in exchange for a perk that stays forever.
+  // Medal skills: every level costs more (base × k^level). Later skills unlock with leagues.
   const PERKS = [
-    { id: 'start', e: '🚀', n: 'Ранній старт', d: l => `Після перезапуску відкрито ${l + 1} перших бізнеси`, cost: [5, 15, 40] },
-    { id: 'pack', e: '🐕', n: 'Вірна зграя', d: l => `Менеджери ${l} ${plural(l, 'першого бізнесу', 'перших бізнесів', 'перших бізнесів')} найняті одразу після перезапуску`, cost: [8, 20, 50] },
-    { id: 'pantry', e: '🍪', n: 'Комора', d: l => `+${l} медове печиво щодня`, cost: [6, 15, 35] },
-    { id: 'nose', e: '👃', n: 'Довгий нюх', d: l => `Бусти тривають на ${25 * l}% довше`, cost: [5, 10, 20, 40] },
-    { id: 'gold', e: '✨', n: 'Золоте чуття', d: l => `Золоті вівці на ${15 * l}% частіше`, cost: [6, 14, 30] },
-    { id: 'night', e: '🌙', n: 'Нічна зміна', d: l => `Офлайн-ліміт ${8 + 4 * l} год`, cost: [8, 20, 45] }
+    { id: 'start', e: '🚀', n: 'Ранній старт', d: l => `Після перезапуску відкрито ${Math.min(10, l + 1)} перших бізнесів`, base: 5, k: 3, max: 9 },
+    { id: 'pack', e: '🐕', n: 'Вірна зграя', d: l => `Менеджери ${l} ${plural(l, 'першого бізнесу', 'перших бізнесів', 'перших бізнесів')} найняті одразу після перезапуску`, base: 8, k: 3, max: 10 },
+    { id: 'pantry', e: '🍪', n: 'Комора', d: l => `+${l} медове печиво щодня`, base: 6, k: 4, max: 5 },
+    { id: 'nose', e: '👃', n: 'Довгий нюх', d: l => `Бусти тривають на ${25 * l}% довше`, base: 5, k: 2.5, max: 12 },
+    { id: 'gold', e: '✨', n: 'Золоте чуття', d: l => `Золоті вівці на ${15 * l}% частіше`, base: 6, k: 2.6, max: 10 },
+    { id: 'night', e: '🌙', n: 'Нічна зміна', d: l => `Офлайн-ліміт ${8 + 4 * l} год`, base: 8, k: 2.6, max: 10 },
+    { id: 'bark', e: '🥁', n: 'Гучний гавкіт', d: l => `Тапи ×${num(Math.pow(2, l))}`, base: 60, k: 3, max: 20, league: 1 },
+    { id: 'herd', e: '🐑', n: 'Пастуша інтуїція', d: l => `Прибуток усіх бізнесів ×${num(Math.pow(1.5, l))}`, base: 150, k: 2.4, max: 30, league: 3 },
+    { id: 'spirit', e: '🏆', n: 'Чемпіонський дух', d: l => `Кожна медаль сильніша на +${num(0.5 * l)}%`, base: 2500, k: 4, max: 8, league: 5 }
   ];
+  const perkCost = (P, l) => l >= P.max ? null : Math.round(P.base * Math.pow(P.k, l));
+  // Leagues: the long-term ladder. Climb by lifetime medals; each league doubles all income for good and opens new skills.
+  const LEAGUE_NAMES = [['Аматорська ліга', '🐾'], ['Районна ліга', '🥉'], ['Обласна ліга', '🥈'], ['Національна ліга', '🥇'], ['Європейська ліга', '🏆'],
+    ['Світова ліга', '🌍'], ['Ліга легенд', '👑'], ['Зал слави', '🌟'], ['Безсмертні', '🚀']];
+  const leagueAt = i => i ? 25 * Math.pow(10, i - 1) : 0;
+  const leagueName = i => i < LEAGUE_NAMES.length ? LEAGUE_NAMES[i][0] : `Безсмертні ${roman(i - LEAGUE_NAMES.length + 2)}`;
+  const leagueIcon = i => LEAGUE_NAMES[Math.min(i, LEAGUE_NAMES.length - 1)][1];
+  const leagueReward = i => ({ balls: 2 + 3 * i, plat: Math.floor(i / 2), x2: 1 + Math.floor(i / 3) });
+  const leagueFor = m => { let i = 0; while (m >= leagueAt(i + 1)) i++; return i; };
+  const leagueMult = () => Math.pow(2, S.league || 0);
+
   // Event worlds: a parallel economy for 3 days, then the next world. The farm keeps running meanwhile.
   const WORLDS = [
     { id: 'winter', e: '❄️', name: 'Зимові Карпати', cur: '❄️',
@@ -535,7 +561,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
 
   // ================= HELPERS =================
   const $ = id => document.getElementById(id);
-  const UNITS = ['', ' тис', ' млн', ' млрд', ' трлн', ' квдрлн', ' квінтлн', ' секстлн', ' септлн', ' октлн', ' нонлн', ' децлн'];
+  const UNITS = ['', ' тис', ' млн', ' млрд', ' трлн', ' квдрлн', ' квінтлн', ' секстлн', ' септлн', ' октлн', ' нонлн', ' децлн', ' ундецлн', ' дуодецлн', ' тредецлн', ' кватордецлн', ' квіндецлн'];
   function num(n) {
     if (!isFinite(n)) return '∞';
     if (n < 1000) return n < 10 && n % 1 ? n.toFixed(1).replace('.', ',') : Math.floor(n).toLocaleString('uk-UA');
@@ -588,7 +614,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   // ================= STATE =================
   function fresh() {
     return {
-      v: 2, money: 0, run: 0, total: 0, medals: 0, medalsEarned: 0,
+      v: 2, money: 0, run: 0, total: 0, medals: 0, medalsEarned: 0, league: 0,
       biz: BIZ.map((_, i) => ({ lvl: i === 0 ? 1 : 0, prog: 0, running: false, mgr: false })),
       upg: [], tap: 0, resets: 0, started: now(), saved: now(), resetAt: now(),
       stats: { taps: 0, gold: 0, herd: 0, frenzy: 0, orders: 0, rhythm: 0, levels: 0, races: 0, bones: 0, dailies: 0 },
@@ -617,7 +643,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     const s = fresh();
     s.money = (o.money || 0) + (o.upg || []).reduce((sum, u) => sum + 2.5e5 * Math.pow(3.4, u), 0);
     s.run = o.run || 0; s.total = o.total || 0;
-    s.medals = o.medals || 0; s.medalsEarned = o.medalsEarned || 0; s.resets = o.resets || 0;
+    s.medals = o.medals || 0; s.medalsEarned = o.medalsEarned || 0; s.league = o.league || 0; s.resets = o.resets || 0;
     if (Array.isArray(o.biz)) o.biz.forEach((b, i) => { if (s.biz[i]) { s.biz[i].lvl = b.lvl || 0; s.biz[i].mgr = !!b.mgr; } });
     s.tap = o.tap || 0; s.stats.taps = o.taps || 0;
     s.started = o.started || now(); s.saved = o.saved || now(); s.migrated = 1;
@@ -644,9 +670,9 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
 
   // ================= ECONOMY =================
   const hasT = id => S.toys.includes(id), hasP = id => S.plats.includes(id), perk = id => S.perks[id] || 0;
-  const medalPer = () => hasP('collar') ? 0.03 : 0.02;
+  const medalPer = () => (hasP('collar') ? 0.03 : 0.02) + 0.005 * perk('spirit');
   const medalBonus = () => 1 + medalPer() * S.medals;
-  const permMult = () => (hasP('fleece') ? 3 : 1) * (hasP('star') ? 10 : 1);
+  const permMult = () => (hasP('fleece') ? 3 : 1) * (hasP('star') ? 10 : 1) * Math.pow(1.5, perk('herd'));
   const boostDur = () => (1 + 0.25 * perk('nose')) * (hasP('larder') ? 2 : 1);
   const goldFreq = () => (1 + 0.15 * perk('gold')) * (hasT('frisbee') ? 1.3 : 1);
   const frenzyMs = () => hasT('rope') ? 15000 : 10000;
@@ -654,7 +680,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   const rewardMult = () => hasT('goose') ? 3 : 1;
   const achBonus = () => 1 + 0.02 * S.ach.length;
   const streakBonus = () => 1 + 0.03 * Math.min(S.streak.count, 10);
-  const globalMult = () => medalBonus() * achBonus() * streakBonus();
+  const globalMult = () => medalBonus() * achBonus() * streakBonus() * leagueMult();
   function boostMult() {
     if (offlineCalc) return 1;
     let m = 1; const t = now();
@@ -669,7 +695,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   const profitMult = i => globalMult() * upgMult(i) * permMult();
   const revenue = i => BIZ[i].rev * S.biz[i].lvl * profitMult(i) * boostMult();
   const perSec = () => S.biz.reduce((s, b, i) => s + (b.lvl && b.mgr ? revenue(i) / cycleTime(i) : 0), 0);
-  const tapMult = () => Math.pow(2, S.tap) * (hasT('squeak') ? 3 : 1);
+  const tapMult = () => Math.pow(2, S.tap + perk('bark')) * (hasT('squeak') ? 3 : 1);
   const tapBase = () => tapMult() * globalMult() * boostMult() + perSec() * 0.04;
   // Rewards scale with what the farm could make per second (all businesses, plus steady tapping), without boosts.
   function potentialRate() {
@@ -749,7 +775,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     for (const [k, n] of Object.entries(r)) {
       if (!(n > 0)) continue;
       if (k in S.inv) S.inv[k] += n;
-      else if (k === 'medals') { S.medals += n; S.medalsEarned += n; }
+      else if (k === 'medals') S.medals += n;
       else S[k] = (S[k] || 0) + n;
     }
     updateSceneBtns();
@@ -1017,6 +1043,18 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     sfx.buy(); buzz(22);
     renderList(); save();
   }
+  function checkLeague() {
+    const to = leagueFor(S.medalsEarned); if (to <= (S.league || 0)) return;
+    const got = {};
+    for (let i = (S.league || 0) + 1; i <= to; i++) for (const [k, n] of Object.entries(leagueReward(i))) got[k] = (got[k] || 0) + n;
+    const from = S.league || 0; S.league = to;
+    const txt = grant(got);
+    const opened = PERKS.filter(P => P.league > from && P.league <= to).map(P => `«${P.n}»`);
+    sfx.fanfare(); confetti(innerWidth / 2, innerHeight / 3, 140);
+    modal({ emoji: leagueIcon(to), title: leagueName(to) + '!', text: `Твоя зграя піднялась ${to - from > 1 ? `на ${to - from} ліги` : 'в нову лігу'}. Весь дохід тепер <b>×${num(leagueMult())}</b> назавжди.<br>Нагорода: <b>${txt}</b>${opened.length ? `<br>Нова навичка: <b>${opened.join(', ')}</b> на вкладці «Слава».` : ''}`,
+      actions: [{ label: 'Гав!', primary: true }] });
+    renderList(); save();
+  }
   function retire() {
     const add = claimable(); if (!add) return;
     S.medals += add; S.medalsEarned += add; S.resets++;
@@ -1026,7 +1064,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     for (let k = 0; k < perk('pack'); k++) { S.biz[k].mgr = true; S.biz[k].lvl = Math.max(1, S.biz[k].lvl); }
     tab = 'biz'; updatePhase(); renderTabs(); renderList(); save();
     sfx.fanfare(); buzz([60, 30, 90]); confetti(innerWidth / 2, innerHeight / 3, 120);
-    modal({ emoji: '🏅', title: `+${add} ${plural(add, 'медаль', 'медалі', 'медалей')}!`, text: `Нова імперія стартує з бонусом <b>+${num(S.medals * medalPer() * 100)}%</b> до всіх прибутків.` });
+    modal({ emoji: '🏅', title: `+${num(add)} ${plural(add >= 1000 ? 5 : add, 'медаль', 'медалі', 'медалей')}!`, text: `Нова імперія стартує з бонусом <b>+${num(S.medals * medalPer() * 100)}%</b> до всіх прибутків.` });
   }
 
   // ================= TAP, COMBO, RHYTHM =================
@@ -1527,7 +1565,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     });
     if (!shown) list.append(h('div', { class: 'empty' }, 'Відкрий більше бізнесів, щоб найняти менеджерів.'));
   }
-  function upgName(U) { return U.target === -1 ? `Пастуша слава ${ROMAN[U.tier]}` : `${UPG_NAMES[U.target]}${U.tier > 1 ? ' ' + ROMAN[U.tier] : ''}`; }
+  function upgName(U) { return U.target === -1 ? `Пастуша слава ${roman(U.tier)}` : `${UPG_NAMES[U.target]}${U.tier > 1 ? ' ' + roman(U.tier) : ''}`; }
   function renderUpg() {
     const items = [];
     if (TAP_UPG[S.tap]) items.push({ cost: TAP_UPG[S.tap].cost, e: '🦴', name: 'Смачніші кісточки', text: `Тап ×2 (зараз ${money(tapMult() * globalMult())} + 4% доходу/с)`, buy: btn => buyTap(btn) });
@@ -1658,12 +1696,24 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     list.append(h('div', { class: 'card' }, h('div', { class: 'sec-h' }, `🎖️ Досягнення · ${S.ach.length}/${ACH.length} (+${S.ach.length * 2}%)`),
       h('div', { class: 'ach' }, ACH.map(a => h('div', { class: S.ach.includes(a.id) ? 'on' : '', title: a.d }, h('span', null, a.e), a.n, h('br'), h('small', null, a.d))))));
   }
+  function renderLeague(add) {
+    const L = S.league || 0, nextAt = leagueAt(L + 1), prevAt = leagueAt(L), have = S.medalsEarned;
+    const after = leagueFor(have + add);
+    const pct = Math.max(0, Math.min(100, (have - prevAt) / (nextAt - prevAt) * 100)), pctAfter = Math.max(0, Math.min(100, (have + add - prevAt) / (nextAt - prevAt) * 100));
+    const nextPerk = PERKS.find(P => P.league > L);
+    list.append(h('div', { class: 'card league' },
+      h('div', { class: 'lg-top' }, h('div', { class: 'lg-ic' }, leagueIcon(L)),
+        h('div', null, h('small', null, 'Твоя ліга'), h('div', { class: 'lg-n' }, leagueName(L)), h('small', null, `Весь дохід ×${num(leagueMult())} назавжди`))),
+      h('div', { class: 'lg-bar' }, h('i', { class: 'soon', style: `width:${pctAfter}%` }), h('i', { style: `width:${pct}%` })),
+      h('p', { html: `До ліги «${leagueName(L + 1)}»: <b>${num(have)} / ${num(nextAt)}</b> медалей за всю гру.` + (after > L ? ` <b class="up">Перезапуск зараз підніме тебе до «${leagueName(after)}»!</b>` : '') }),
+      h('p', { class: 'lg-rw', html: `Нагорода ліги: весь дохід ×2, ${resText(leagueReward(L + 1))}${nextPerk && nextPerk.league === L + 1 ? `, нова навичка «${nextPerk.n}»` : ''}.` })));
+  }
   function renderGlory() {
     const add = claimable();
-    const btn = h('button', { class: 'act wide' }, add ? `Отримати ${add} ${plural(add, 'медаль', 'медалі', 'медалей')} і почати знову` : 'Поки що медалей немає');
+    const btn = h('button', { class: 'act wide' }, add ? `Отримати ${num(add)} ${plural(add >= 1000 ? 5 : add, 'медаль', 'медалі', 'медалей')} і почати знову` : 'Поки що медалей немає');
     btn.addEventListener('click', () => {
       if (!add) return deny(btn);
-      modal({ emoji: '🏅', title: 'Піти на пенсію?', text: `Ти отримаєш <b>${add}</b> ${plural(add, 'медаль', 'медалі', 'медалей')}. Гроші, бізнеси, менеджери й покращення обнуляться, а медалі, досягнення та серія лишаться назавжди.`,
+      modal({ emoji: '🏅', title: 'Піти на пенсію?', text: `Ти отримаєш <b>${num(add)}</b> ${plural(add, 'медаль', 'медалі', 'медалей')}. Гроші, бізнеси, менеджери й покращення обнуляться, а медалі, досягнення та серія лишаться назавжди.`,
         actions: [{ label: 'Ще ні' }, { label: 'Так, з медалями!', primary: true, on: retire }] });
     });
     setOff(btn, !add);
@@ -1671,15 +1721,16 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     const per = medalPer() * 100, ratio = (1 + medalPer() * (S.medals + add)) / medalBonus();
     const rate = perSec() + tapBase() * 2, nextEta = rate > 0 ? (next - S.total) / rate : Infinity;
     const recCls = !add ? 'rec' : ratio >= 2 ? 'rec great' : ratio >= 1.3 ? 'rec good' : 'rec';
-    const recTxt = !add ? `Перша медаль — коли за всю гру зароблено ${money(1e10)}. Зараз ${money(S.total)}.`
-      : ratio >= 2 ? `🔥 Дуже вигідно! Перезапуск зараз: +${add} → весь дохід ×${num(ratio)}. Нова імперія наздожене цю швидше.`
-      : ratio >= 1.3 ? `👍 Вигідно: +${add} ${plural(add, 'медаль', 'медалі', 'медалей')} → дохід ×${num(ratio)}.`
-      : `Поки рано: +${add} дасть лише ×${num(ratio)}. Варто, коли буде хоча б ×1,3 (від ${Math.ceil(0.3 * medalBonus() / medalPer())} нових медалей).`;
+    const recTxt = !add ? (S.medalsEarned ? `Нові медалі ще не набігли. Наступна — коли за всю гру зароблено ${money(next)}. Поки качай імперію, купуй навички й лізь у ліги.` : `Перша медаль — коли за всю гру зароблено ${money(1e10)}. Зараз ${money(S.total)}.`)
+      : ratio >= 2 ? `🔥 Дуже вигідно! Перезапуск зараз: +${num(add)} → весь дохід ×${num(ratio)}. Нова імперія наздожене цю швидше.`
+      : ratio >= 1.3 ? `👍 Вигідно: +${num(add)} ${plural(add >= 1000 ? 5 : add, 'медаль', 'медалі', 'медалей')} → дохід ×${num(ratio)}.`
+      : `Поки рано: +${num(add)} дасть лише ×${num(ratio)}. Варто, коли буде хоча б ×1,3 (від ${Math.ceil(0.3 * medalBonus() / medalPer())} нових медалей).`;
+    renderLeague(add);
     list.append(h('div', { class: 'card' },
-      h('div', null, h('div', { class: 'big' }, `🏅 ${S.medals}`), h('p', null, 'Медалі чемпіонів')),
+      h('div', null, h('div', { class: 'big' }, `🏅 ${num(S.medals)}`), h('p', null, 'Медалі чемпіонів')),
       h('p', { html: `Кожна медаль дає <b>+${num(per)}%</b> до всіх прибутків і тапів. Зараз бонус: <b>+${num(S.medals * per)}%</b>.` }),
       h('div', { class: recCls }, recTxt),
-      h('p', { html: `Медалі рахуються від усіх грошей за всю гру. Наступна — коли зароблено ${money(next)}${isFinite(nextEta) ? ` (≈ ${dur(nextEta)} при поточному доході)` : ''}.` }),
+      h('p', { html: `Медалі рахуються від усіх грошей за всю гру. Наступна — коли зароблено ${money(next)}${isFinite(nextEta) && nextEta > 1 ? ` (≈ ${dur(nextEta)} при поточному доході)` : ''}.` }),
       btn,
       h('dl', { class: 'stats' },
         h('dt', null, 'Зароблено за всю гру'), h('dd', null, money(S.total)),
@@ -1693,21 +1744,26 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     renderPerks();
   }
   function buyPerk(P, btn) {
-    const l = perk(P.id), c = P.cost[l];
-    if (c == null) return;
+    const l = perk(P.id), c = perkCost(P, l);
+    if (c == null || (P.league || 0) > (S.league || 0)) return;
     if (S.medals < c) return deny(btn);
     S.medals -= c; S.perks[P.id] = l + 1;
-    celebrate(`${P.e} ${P.n} ${ROMAN[l + 1]}: ${P.d(l + 1)}`, 'fanfare'); renderList(); save();
+    celebrate(`${P.e} ${P.n} ${roman(l + 1)}: ${P.d(l + 1)}`, 'fanfare'); renderList(); save();
   }
   function renderPerks() {
     list.append(h('div', { class: 'sec-h' }, '🐾 Навички зграї'));
     list.append(h('p', { style: 'margin:0 4px;font-size:12.5px;color:var(--dim)' }, `Купуються за медалі й лишаються назавжди. Витрачена медаль більше не дає свої +${num(medalPer() * 100)}%, тож обирай з розумом.`));
     PERKS.forEach(P => {
-      const l = perk(P.id), c = P.cost[l];
-      const btn = c == null ? h('span', { class: 'done-tag' }, 'Макс ✓') : h('button', { class: 'act medal' }, '🏅 ' + c);
+      const l = perk(P.id), c = perkCost(P, l), locked = (P.league || 0) > (S.league || 0);
+      if (locked) {
+        list.append(h('div', { class: 'item owned' }, h('div', { class: 'pic' }, '🔒'),
+          h('div', null, h('h3', null, P.n), h('p', null, `${P.d(1)}. Відкривається в лізі «${leagueName(P.league)}».`)), h('span', { class: 'done-tag' }, leagueIcon(P.league))));
+        return;
+      }
+      const btn = c == null ? h('span', { class: 'done-tag' }, 'Макс ✓') : h('button', { class: 'act medal' }, '🏅 ' + num(c));
       if (c != null) { btn.addEventListener('click', () => buyPerk(P, btn)); refs.push({ kind: 'cost', btn, cost: c, have: () => S.medals }); }
       list.append(h('div', { class: 'item' }, h('div', { class: 'pic' }, P.e),
-        h('div', null, h('h3', null, `${P.n}${l ? ' ' + ROMAN[l] : ''}`), h('p', null, l ? `Зараз: ${P.d(l)}.${c != null ? ` Далі: ${P.d(l + 1)}.` : ''}` : P.d(1))), btn));
+        h('div', null, h('h3', null, `${P.n}${l ? ' ' + roman(l) : ''}`), h('p', null, l ? `Зараз: ${P.d(l)}.${c != null ? ` Далі: ${P.d(l + 1)}.` : ''}` : P.d(1))), btn));
     });
   }
   function hardReset() {
@@ -1823,7 +1879,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
         $('tapVal').textContent = `+${money(tapBase() * fz)} за тап`;
       }
       renderGoal();
-      $('medalCount').textContent = S.medals;
+      $('medalCount').textContent = num(S.medals);
       $('streakCount').textContent = S.streak.count;
       for (const f of evRefs) f();
       if (tabBtns.mgr) {
@@ -1937,6 +1993,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     if (autoUntil && tn > autoUntil) { autoUntil = 0; renderEvents(); }
     if (ensureEv()) { if (world === 'ev') { switchWorld('main'); toast('🎉 Подія завершилась — у світі вже нова!'); } else updateSceneBtns(); }
     if (document.hidden || !$('modal').hidden) return;
+    if (leagueFor(S.medalsEarned) > (S.league || 0)) return checkLeague();
     if (world === 'main') {
       if (!gold && !escape && tn > nextGold) { spawnGold(); nextGold = tn + rand(60, 180) * 1000 / goldFreq(); }
       if (!escape && !gold && tn > nextEscape && S.stats.taps > 20 && !(brk && brk.state === 'run')) spawnEscape();
