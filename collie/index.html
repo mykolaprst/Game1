@@ -2721,11 +2721,11 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   // and influence operations. Five rival empires race too; their pace follows yours, so active play wins.
   // Every rival you outrank multiplies all worlds; first place wins a permanent crown (×2 forever).
   const RIVALS = [
-    { id: 'cat', e: '🐈‍⬛', n: 'Котяча Імперія', r: 1.45 },
+    { id: 'cat', e: '🐕', n: 'Доберман-Імперія', r: 1.45 },
     { id: 'husky', e: '🐺', n: 'Хаскі-Холдинг', r: 1.2 },
     { id: 'poodle', e: '🐩', n: 'Пудель-Корпорація', r: 1.0 },
     { id: 'dachs', e: '🌭', n: 'Такса-Трест', r: 0.75 },
-    { id: 'shep', e: '🦮', n: 'Вівчарський Альянс', r: 0.55 }
+    { id: 'shep', e: '🐶', n: 'Коргі-Королівство', r: 0.55 }
   ];
   let wiAcc = 0, wiT = 0, wiCacheT = -1e9, wiCacheL = 0, rivalNext = now() + rand(150, 300) * 1000;
   function wiGain(v) { if (!S.wi) return; S.wi.me = Math.max(0, S.wi.me + v); S.wi.total += Math.max(0, v); wiAcc += v; wiCacheT = -1e9; }
@@ -2782,7 +2782,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       n = { t: `${R.e} ${R.n} пропонує альянс: ${W.e} ${W.n} ×8 на 3 хв і +250🌍 тобі (їм +120) за 2⭐`, k, deal: { c: 2, m: 8, sec: 180 }, until: tn + 150000, riv: R.id, wi: 250, rwi: 120 };
     } else {
       const g = Math.round(200 + 0.03 * st.v); st.v += g;
-      n = { t: `${R.e} ${R.n} провела гучну кампанію: +${num(g)}🌍 їм. Не відставай!`, riv: R.id };
+      n = { t: `${R.e} ${R.n}: гучна кампанія, +${num(g)}🌍 їм. Не відставай!`, riv: R.id };
     }
     n.at = tn; n.id = id; S.mk.news.unshift(n); if (S.mk.news.length > 8) S.mk.news.length = 8;
     toast(n.t + (n.deal || n.fix ? ' · 🗺 Карта' : '')); if (n.bad) sfx.error(); else sfx.sparkle();
