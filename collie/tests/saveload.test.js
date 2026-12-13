@@ -23,6 +23,9 @@ module.exports = [
       await g.E(() => { const S = window.__collie.S; S.mk.route.port = 3; S.ap.bulk = 4; S.auto.fab.on = false; S.wi.crowns = 7; S.lab.res.farm = 9; });
       await g.E(() => { window.__collie.renderList(); });
       const a = await snap(g);
+      // The game saves on 'pagehide'. Playwright's reload does not reliably fire it (about 1 in 3 runs the
+      // old page's writes are lost, even sessionStorage), so fire it ourselves; the 5 s autosave has its own test.
+      await g.E(() => window.dispatchEvent(new Event('pagehide')));
       await p.reload(); await p.waitForFunction(() => !!window.__collie); await closeModals(p);
       const b = await snap(g);
       assert(a === b, 'state changed across reload:\n' + a + '\n' + b);
@@ -30,6 +33,18 @@ module.exports = [
       // The stored JSON parses and carries the same key fields.
       const stored = await g.E(k => JSON.parse(localStorage.getItem(k)), SAVE_KEY);
       assert(stored && stored.mk.route.port === 3 && stored.wi.crowns === 7, 'localStorage save is missing changed fields');
+    }
+  },
+  {
+    name: 'autosave (every 5 s) survives a reload',
+    async run(t) {
+      const g = await t.open({ state: lateQuiet() });
+      const p = g.page; await closeModals(p);
+      await g.E(() => { window.__collie.S.wi.crowns = 9; window.__collie.S.mk.route.main = 4; });
+      await p.waitForTimeout(5600);
+      await p.reload(); await p.waitForFunction(() => !!window.__collie); await closeModals(p);
+      const s = await g.E(() => [window.__collie.S.wi.crowns, window.__collie.S.mk.route.main]);
+      assert(s[0] === 9 && s[1] === 4, 'autosave lost changes: ' + s);
     }
   },
   {
