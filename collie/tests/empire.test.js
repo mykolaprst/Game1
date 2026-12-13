@@ -45,7 +45,8 @@ module.exports = [
       await hy.scrollIntoViewIfNeeded(); const y1 = await g.E(() => scrollY);
       await hy.click(); await p.waitForTimeout(400);
       const s = await S(g);
-      assert(Math.abs(s.mk.inf - (inf0 - 3)) < 1e-9, `hype should cost 3⭐: ${inf0} -> ${s.mk.inf}`);
+      // v4.9: ⭐ also trickle in every second, so allow the small income earned during the test.
+      assert(s.mk.inf - (inf0 - 3) > -1e-9 && s.mk.inf - (inf0 - 3) < 0.5, `hype should cost 3⭐: ${inf0} -> ${s.mk.inf}`);
       assert(s.mk.ev.filter(e => e.hype).length === ev0 + 1, 'no hype event added');
       assert(await p.locator('.burst').count(), 'no ×N burst after hype');
       assert(await g.E(() => window.__collie.world) === 'emp' && /Ринки/.test(await title(g)), 'left the markets tab after hype');
@@ -113,14 +114,18 @@ module.exports = [
       assert(s2.mk.news.length === Math.min(8, n0 + 1) && s2.mk.news[0].riv, 'rival move did not post news');
       await closeModals(p);
       // Season rollover.
-      const h0 = s2.wi.hist.length, rank = await g.E(() => window.__collie.wiRank()), cr0 = s2.wi.crowns;
+      const h0 = s2.wi.hist.length, rank = await g.E(() => window.__collie.wiRank()), cr0 = s2.wi.crowns, la0 = s2.rada.laurels;
       await g.E(() => { window.__collie.S.wi.season -= 1; window.__collie.wiSeason(); });
       await p.waitForSelector('#modal:not([hidden]) h2', { timeout: 4000 });
       const mt = await p.locator('#modal h2').textContent();
       assert(/Сезон Світової ради/.test(mt), 'season modal title: ' + mt);
       const s3 = await S(g);
       assert(s3.wi.hist.length === Math.min(10, h0 + 1) && s3.wi.hist[0].r === rank, 'season history not recorded');
-      assert(s3.wi.crowns === cr0 + (rank === 1 ? 1 : 0), 'crown count wrong for rank ' + rank);
+      // v4.9: the daily #1 wins a 🌿 laurel; crowns come only from a weekly Cup final (which runs if the rollover crossed Monday).
+      const cupWin = !!(s3.rada.fin && s3.rada.fin.r === 1 && Date.now() - s3.rada.fin.at < 60000);
+      assert(s3.wi.crowns === cr0 + (cupWin ? 1 : 0), 'crown count wrong: ' + cr0 + ' -> ' + s3.wi.crowns);
+      assert(s3.rada.laurels === Math.min(10, la0 + (rank === 1 ? 1 : 0)), `laurels wrong for rank ${rank}: ${la0} -> ${s3.rada.laurels}`);
+      assert(Object.values(s3.rada.pts).reduce((a, b) => a + b, 0) > 0 || (s3.rada.fin && Date.now() - s3.rada.fin.at < 60000), 'cup points not awarded');
       assert(s3.wi.me < s2.wi.me && s3.wi.riv.length === 5 && s3.wi.season === t.lib.dayNum(), `new season not reset (me ${s2.wi.me} -> ${s3.wi.me}, season ${s3.wi.season})`);
       await closeModals(p);
       t.note(`rank #${rank}, ${mt.trim()}`);
