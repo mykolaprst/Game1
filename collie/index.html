@@ -89,32 +89,31 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .scene {
   --s1: #ffd6a8; --s2: #fff1dc; --g1: #95d468; --g2: #62b13f; --sun: #ffb347;
   position: relative; height: 220px; border-radius: 24px; overflow: hidden; cursor: pointer; touch-action: manipulation;
-  background: linear-gradient(var(--s1), var(--s2) 62%, var(--g2) 62%);
+  background: var(--s2) url(art/bg-morning.webp) center 70% / cover no-repeat;
   box-shadow: var(--shadow), inset 0 -2px 0 rgba(0, 0, 0, 0.08);
-  transition: background 1s;
 }
+.scene[data-phase="noon"] { background-image: url(art/bg-noon.webp); }
+.scene[data-phase="sunset"] { background-image: url(art/bg-sunset.webp); }
+.scene[data-phase="night"] { background-image: url(art/bg-night.webp); }
+.dog-shadow { position: absolute; left: 50%; bottom: 10px; width: 120px; height: 18px; margin-left: -60px; border-radius: 50%; background: radial-gradient(rgba(0, 0, 0, 0.32), transparent 70%); z-index: 2; pointer-events: none; }
 .scene[data-phase="noon"] { --s1: #8fd0ff; --s2: #e6f6ff; --g1: #84c95a; --g2: #4f9a33; --sun: #ffd23f; }
 .scene[data-phase="sunset"] { --s1: #ff8a5c; --s2: #ffd29a; --g1: #77b350; --g2: #3f7d2e; --sun: #ff5e3a; }
 .scene[data-phase="night"] { --s1: #0d1638; --s2: #2b3c78; --g1: #3a7d45; --g2: #24502c; --sun: #f4f1d0; }
 .scene.escape { touch-action: none; }
-.hill { position: absolute; border-radius: 50%; pointer-events: none; }
-.hill.a { left: -20%; right: 30%; bottom: -60px; height: 150px; background: radial-gradient(ellipse at 45% 18%, rgba(255, 255, 255, 0.22), transparent 55%), var(--g2); }
-.hill.b { left: 20%; right: -25%; bottom: -72px; height: 150px; background: radial-gradient(ellipse at 40% 15%, rgba(255, 255, 255, 0.28), transparent 55%), var(--g1); }
-.sun { position: absolute; top: 16px; right: 22px; width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff8, transparent 60%), var(--sun); box-shadow: 0 0 34px var(--sun); pointer-events: none; transition: background 1s, box-shadow 1s; }
-.scene[data-phase="night"] .sun { box-shadow: inset -10px -4px 0 0 #d9d4a8, 0 0 24px rgba(244, 241, 208, 0.5); background: var(--sun); }
-.stars { position: absolute; inset: 0 0 40% 0; opacity: 0; transition: opacity 1s; pointer-events: none;
-  background-image: radial-gradient(1.5px 1.5px at 12% 20%, #fff, transparent), radial-gradient(1.5px 1.5px at 30% 45%, #fff, transparent), radial-gradient(1px 1px at 48% 15%, #fff, transparent), radial-gradient(1.5px 1.5px at 66% 35%, #fff, transparent), radial-gradient(1px 1px at 78% 12%, #fff, transparent), radial-gradient(1.5px 1.5px at 90% 50%, #fff, transparent), radial-gradient(1px 1px at 20% 60%, #fff, transparent); }
-.scene[data-phase="night"] .stars { opacity: 0.9; }
-.cloud { position: absolute; width: 70px; height: 22px; border-radius: 20px; background: rgba(255, 255, 255, 0.75); pointer-events: none; animation: drift 40s linear infinite; }
-.cloud::before { content: ""; position: absolute; left: 14px; top: -12px; width: 34px; height: 28px; border-radius: 50%; background: inherit; }
+.scene .cloud { position: absolute; width: 70px; height: 22px; border-radius: 20px; background: rgba(255, 255, 255, 0.55); pointer-events: none; animation: drift 40s linear infinite; }
+.scene .cloud::before { content: ""; position: absolute; left: 14px; top: -12px; width: 34px; height: 28px; border-radius: 50%; background: inherit; }
 .scene[data-phase="night"] .cloud { opacity: 0.18; }
 @keyframes drift { from { transform: translateX(-120px); } to { transform: translateX(640px); } }
-.dog { position: absolute; left: 50%; bottom: 16px; width: 136px; height: 136px; transform: translateX(-50%); z-index: 3; transition: transform 0.09s cubic-bezier(.3, 1.6, .5, 1); pointer-events: none; }
-.dog svg { width: 100%; height: 100%; display: block; }
-.dog.squish { transform: translateX(-50%) scale(1.1, 0.88); transition-duration: 0.05s; }
+.dog { position: absolute; left: 50%; bottom: 12px; width: 160px; height: 160px; transform: translateX(-50%); z-index: 3; transition: transform 0.09s cubic-bezier(.3, 1.6, .5, 1); pointer-events: none; }
+.dog img { width: 100%; height: 100%; display: block; transform-origin: 50% 100%; }
+.dog.squish img { animation: none; }
+.dog img { animation: breathe 2.4s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.015, 0.985); } }
+.dog.squish { transform: translateX(-50%) scale(1.1, 0.88); transition-duration: 0.05s; transform-origin: 50% 100%; }
+.dog { transform-origin: 50% 100%; }
 .dog .tongue { transition: transform 0.15s; transform-origin: 60px 84px; transform: scaleY(0.4); }
 .dog.squish .tongue { transform: scaleY(1); }
-.beat { position: absolute; left: 50%; bottom: 20px; width: 128px; height: 128px; margin-left: -64px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.85); z-index: 2; pointer-events: none; opacity: 0; }
+.beat { position: absolute; left: 50%; bottom: 26px; width: 136px; height: 136px; margin-left: -68px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.85); z-index: 2; pointer-events: none; opacity: 0; }
 .beat.hit { border-color: #ffe066; box-shadow: 0 0 18px #ffe066; }
 .tap-hint { position: absolute; left: 12px; top: 12px; z-index: 6; font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.88); color: #1d2a1c; pointer-events: none; }
 .tap-val { position: absolute; right: 12px; bottom: 16px; z-index: 6; font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.38); color: #fff; font-variant-numeric: tabular-nums; pointer-events: none; }
@@ -124,16 +123,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .scene.frenzy { box-shadow: 0 0 0 3px #ff8a3c, 0 0 26px rgba(255, 90, 60, 0.6); }
 .scene.frenzy .heat i { animation: glow 0.4s ease-in-out infinite alternate; }
 @keyframes glow { to { filter: brightness(1.4); } }
-.sheep { position: absolute; z-index: 2; font-size: 26px; pointer-events: none; animation: run 1.6s linear forwards; }
+.sheep { position: absolute; z-index: 2; width: 38px; height: 38px; pointer-events: none; animation: run 1.6s linear forwards; }
 @keyframes run { from { transform: translate(0, 0); } 25% { transform: translate(140px, -6px); } 50% { transform: translate(280px, 0); } 75% { transform: translate(420px, -6px); } to { transform: translate(600px, 0); } }
 .float { position: absolute; z-index: 7; font-weight: 900; font-size: 18px; color: #fff; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55); pointer-events: none; animation: floatUp 0.9s cubic-bezier(.2, .8, .3, 1) forwards; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .float.gold { color: #ffe066; font-size: 21px; }
 .float.big { font-size: 24px; color: #ffe066; }
 @keyframes floatUp { from { opacity: 1; transform: translate(-50%, 0) scale(0.8); } 20% { transform: translate(-50%, -14px) scale(1.12); } to { opacity: 0; transform: translate(-50%, -64px) scale(1); } }
-.bark { position: absolute; z-index: 7; left: calc(50% + 50px); bottom: 136px; padding: 4px 10px; border-radius: 12px; background: #fff; color: #1d2a1c; font-weight: 900; font-size: 14px; animation: floatUp 0.9s ease-out forwards; pointer-events: none; }
-.gold-sheep { position: absolute; z-index: 8; border: none; background: none; padding: 6px; font-size: 34px; line-height: 1; animation: goldRun 4.4s linear forwards; filter: sepia(1) saturate(5) hue-rotate(-12deg) brightness(1.15) drop-shadow(0 0 8px #ffd23f); }
+.bark { position: absolute; z-index: 7; left: calc(50% + 56px); bottom: 150px; padding: 4px 10px; border-radius: 12px; background: #fff; color: #1d2a1c; font-weight: 900; font-size: 14px; animation: floatUp 0.9s ease-out forwards; pointer-events: none; }
+.gold-sheep { position: absolute; z-index: 8; border: none; background: none; padding: 6px; font-size: 34px; line-height: 1; animation: goldRun 4.4s linear forwards; filter: drop-shadow(0 0 10px #ffd23f) drop-shadow(0 0 4px #fff3c4); }
+.gold-sheep img, .runaway img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.gold-sheep { width: 62px; height: 62px; }
 @keyframes goldRun { 0% { transform: translateX(-60px) translateY(0); } 12% { transform: translateX(10%) translateY(-14px); } 25% { transform: translateX(20vw) translateY(0); } 37% { transform: translateX(28vw) translateY(-14px); } 50% { transform: translateX(36vw) translateY(0); } 62% { transform: translateX(44vw) translateY(-14px); } 75% { transform: translateX(52vw) translateY(0); } 100% { transform: translateX(min(110vw, 620px)) translateY(-10px); } }
-.runaway { position: absolute; z-index: 8; border: none; background: rgba(255, 255, 255, 0.35); border-radius: 50%; width: 52px; height: 52px; font-size: 32px; line-height: 52px; padding: 0; animation: wobble 0.5s ease-in-out infinite alternate; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.6); }
+.runaway { position: absolute; z-index: 8; border: none; background: rgba(255, 255, 255, 0.35); border-radius: 50%; width: 56px; height: 56px; padding: 4px; animation: wobble 0.5s ease-in-out infinite alternate; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.6); }
 .runaway.herded { animation: herd 0.5s ease-in forwards; pointer-events: none; }
 .runaway.gone { animation: flee 0.5s ease-in forwards; pointer-events: none; }
 @keyframes wobble { from { transform: rotate(-8deg) translateY(0); } to { transform: rotate(8deg) translateY(-4px); } }
@@ -167,7 +168,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---------- Orders ---------- */
 .orders { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .order { min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 16px; background: var(--card); box-shadow: var(--shadow); font-size: 12px; }
-.order .oe { font-size: 22px; line-height: 1; }
+.order .oe { font-size: 22px; line-height: 1; height: 30px; }
+.order .oe img { width: 34px; height: 34px; margin: -4px 0 0 -4px; }
 .order p { margin: 0; font-weight: 800; line-height: 1.25; min-height: 30px; }
 .order .ob { height: 6px; border-radius: 3px; background: var(--bar); overflow: hidden; }
 .order .ob i { display: block; height: 100%; width: 0; background: var(--good); }
@@ -188,6 +190,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .icon-btn:active { transform: translateY(2px) scale(0.97); }
 .icon-btn.ready { box-shadow: inset 0 0 0 3px var(--accent), 0 3px 0 var(--accent-d); animation: bob 1.2s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateY(-3px); } }
+.icon-btn img { width: 70px; height: 70px; margin-top: -6px; pointer-events: none; filter: drop-shadow(0 3px 2px rgba(0,0,0,.15)); }
+.biz.locked .icon-btn img { filter: grayscale(0.85) opacity(0.7); }
 .icon-btn .lvl { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); padding: 1px 7px; border-radius: 999px; background: var(--ink); color: var(--card); font-size: 11px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .biz-main { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .biz-name { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
@@ -209,7 +213,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .item { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; padding: 12px; border-radius: 20px; background: var(--card); box-shadow: var(--shadow); }
 .item .pic { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; overflow: hidden;
   background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.9), transparent 45%), radial-gradient(circle at 50% 60%, var(--card-2), var(--bar-d)); }
-.item .pic svg { width: 54px; height: 54px; margin-top: 6px; }
+.item .pic img { width: 60px; height: 60px; margin-top: 8px; }
+.item .pic img.icon { width: 54px; height: 54px; margin-top: 0; }
 .item h3 { margin: 0 0 2px; font-size: 15px; font-weight: 900; }
 .item p { margin: 0; font-size: 12.5px; color: var(--dim); line-height: 1.35; }
 .act { border-radius: 12px; padding: 10px 12px; font-size: 13px; white-space: nowrap; }
@@ -289,8 +294,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 60; }
 
 body.calm *, body.calm *::before, body.calm *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
-body.calm .cloud { display: none; }
-@media (prefers-reduced-motion: reduce) { .cloud { display: none; } }
+body.calm .scene .cloud { display: none; }
+@media (prefers-reduced-motion: reduce) { .scene .cloud { display: none; } }
 </style>
 </head>
 <body>
@@ -312,12 +317,9 @@ body.calm .cloud { display: none; }
   <div class="events" id="events"></div>
 
   <section class="scene" id="scene" data-phase="morning" aria-label="Торкніться собаки, щоб гнати овець">
-    <div class="stars"></div>
-    <div class="cloud" style="top:26px;animation-delay:-8s"></div>
-    <div class="cloud" style="top:60px;animation-duration:58s;animation-delay:-30s;transform:scale(.7)"></div>
-    <div class="sun"></div>
-    <div class="hill a"></div>
-    <div class="hill b"></div>
+    <div class="cloud" style="top:20px;animation-delay:-8s"></div>
+    <div class="cloud" style="top:52px;animation-duration:58s;animation-delay:-30s;transform:scale(.7)"></div>
+    <div class="dog-shadow"></div>
     <div class="beat" id="beat"></div>
     <div class="dog" id="dog"></div>
     <div class="tap-hint" id="tapHint">Тапай, щоб гнати овець!</div>
@@ -414,6 +416,14 @@ body.calm .cloud { display: none; }
     { id: 'million', e: '💰', n: 'Мільйонер', d: '₴1 млн за всю гру', t: () => S.total >= 1e6 },
     { id: 'billion', e: '🏦', n: 'Мільярдер', d: '₴1 млрд за всю гру', t: () => S.total >= 1e9 }
   ];
+
+  // Painted with Nano Banana 3 (fal.ai); files in art/. Listed literally so the single-file build can inline them.
+  const ART = {
+    hero: 'art/hero.webp', sheep: 'art/sheep.webp', gold: 'art/gold.webp',
+    m: ['art/m0.webp', 'art/m1.webp', 'art/m2.webp', 'art/m3.webp', 'art/m4.webp', 'art/m5.webp', 'art/m6.webp', 'art/m7.webp', 'art/m8.webp', 'art/m9.webp'],
+    b: ['art/b0.webp', 'art/b1.webp', 'art/b2.webp', 'art/b3.webp', 'art/b4.webp', 'art/b5.webp', 'art/b6.webp', 'art/b7.webp', 'art/b8.webp', 'art/b9.webp']
+  };
+  const img = (src, cls) => { const i = new Image(); i.src = src; i.alt = ''; i.draggable = false; if (cls) i.className = cls; i.decoding = 'async'; return i; };
 
   // ================= HELPERS =================
   const $ = id => document.getElementById(id);
@@ -706,7 +716,7 @@ body.calm .cloud { display: none; }
     dogEl.classList.add('squish'); setTimeout(() => dogEl.classList.remove('squish'), 70);
     $('money').classList.remove('bump'); void $('money').offsetWidth; $('money').classList.add('bump');
     if (Math.random() < 0.35) {
-      const sh = h('div', { class: 'sheep', style: `left:-30px;bottom:${10 + Math.random() * 40}px;animation-duration:${1.2 + Math.random() * 0.8}s` }, '🐑');
+      const sh = img(ART.sheep, 'sheep'); sh.style.cssText = `left:-40px;bottom:${6 + Math.random() * 40}px;animation-duration:${1.2 + Math.random() * 0.8}s`;
       scene.append(sh); setTimeout(() => sh.remove(), 2100);
     }
     if (S.stats.taps % 25 === 0) { const b = h('div', { class: 'bark' }, 'Гав!'); scene.append(b); setTimeout(() => b.remove(), 900); sfx.bark(); }
@@ -742,7 +752,7 @@ body.calm .cloud { display: none; }
 
   // ================= GOLDEN SHEEP & RUNAWAYS =================
   function spawnGold() {
-    const g = h('button', { class: 'gold-sheep', 'aria-label': 'Золота вівця', style: `left:0;top:${rand(30, 110)}px` }, '🐑');
+    const g = h('button', { class: 'gold-sheep', 'aria-label': 'Золота вівця', style: `left:0;top:${rand(24, 100)}px` }, img(ART.gold));
     g.addEventListener('pointerdown', e => {
       e.stopPropagation();
       const r = scene.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
@@ -760,7 +770,7 @@ body.calm .cloud { display: none; }
     scene.classList.add('escape');
     const w = scene.clientWidth;
     for (let k = 0; k < 3; k++) {
-      const el = h('button', { class: 'runaway', 'aria-label': 'Вівця-втікачка', style: `left:${Math.round(w * (0.08 + k * 0.3) + rand(0, w * 0.12))}px;top:${Math.round(rand(50, 140))}px;animation-delay:${-k * 0.17}s` }, '🐑');
+      const el = h('button', { class: 'runaway', 'aria-label': 'Вівця-втікачка', style: `left:${Math.round(w * (0.08 + k * 0.3) + rand(0, w * 0.12))}px;top:${Math.round(rand(50, 140))}px;animation-delay:${-k * 0.17}s` }, img(ART.sheep));
       el.addEventListener('pointerdown', e => { e.stopPropagation(); herd(el); });
       scene.append(el); escape.els.push(el);
     }
@@ -1012,7 +1022,7 @@ ${o.tongue ? '<path class="tongue" d="M55 83 Q60 98 65 83 Z" fill="#ff7b8a"/>' :
 <ellipse cx="40" cy="64" rx="5" ry="3" fill="#ff9aa8" opacity=".35"/><ellipse cx="80" cy="64" rx="5" ry="3" fill="#ff9aa8" opacity=".35"/>
 ${o.acc ? ACC[o.acc] : ''}</svg>`;
   }
-  dogEl.innerHTML = dogSVG({ coat: '#1b1b1b', hi: '#555', tongue: true });
+  dogEl.append(img(ART.hero));
   function updatePhase() {
     const n = S.biz.filter(b => b.lvl).length;
     scene.dataset.phase = n <= 3 ? 'morning' : n <= 5 ? 'noon' : n <= 7 ? 'sunset' : 'night';
@@ -1069,7 +1079,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       }
       const [e, t] = orderText(o);
       const fill = h('i'), cnt = h('small'), btn = h('button', { class: 'act', onclick: () => claimOrder(k, btn) }, 'Забрати');
-      const card = h('div', { class: 'order' }, h('div', { class: 'oe' }, e), h('p', null, t), h('div', { class: 'ob' }, fill), cnt, btn);
+      const card = h('div', { class: 'order' }, h('div', { class: 'oe' }, o.type === 'lvl' ? img(ART.b[o.i]) : e), h('p', null, t), h('div', { class: 'ob' }, fill), cnt, btn);
       ordersEl.append(card);
       refs.push({ kind: 'order', f: () => {
         const p = orderProgress(o), done = p >= o.need;
@@ -1084,7 +1094,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     list.append(h('div', { class: 'sec-h' }, '📦 Замовлення ферми'));
     ordersEl = h('div', { class: 'orders' }); list.append(ordersEl); renderOrders();
     BIZ.forEach((B, i) => {
-      const icon = h('button', { class: 'icon-btn', 'aria-label': `Запустити: ${B.name}` }, B.e, h('span', { class: 'lvl' }));
+      const icon = h('button', { class: 'icon-btn', 'aria-label': `Запустити: ${B.name}` }, img(ART.b[i]), h('span', { class: 'lvl' }));
       icon.addEventListener('click', () => { startBiz(i, icon); refresh(true); });
       const fill = h('div', { class: 'fill' }), barTxt = h('span');
       const bar = h('div', { class: 'bar', onclick: () => { startBiz(i, null); refresh(true); } }, fill, barTxt);
@@ -1109,7 +1119,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       let btn;
       if (owned) btn = h('span', { class: 'done-tag' }, 'Працює ✓');
       else { btn = h('button', { class: 'act' }, money(M.cost)); btn.addEventListener('click', () => hire(i, btn)); }
-      list.append(h('div', { class: 'item' }, h('div', { class: 'pic', html: dogSVG(M.art) }),
+      list.append(h('div', { class: 'item' }, h('div', { class: 'pic' }, img(ART.m[i])),
         h('div', null, h('h3', null, `${M.name} · ${BIZ[i].e} ${BIZ[i].name}`), h('p', null, owned ? M.note : (S.biz[i].lvl ? `${M.note}. Сам запускає цикл, навіть коли тебе немає.` : `Спершу відкрий «${BIZ[i].name}».`))), btn));
       if (!owned) refs.push({ kind: 'cost', btn, cost: M.cost, need: () => S.biz[i].lvl > 0 });
     });
@@ -1121,7 +1131,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     if (TAP_UPG[S.tap]) items.push({ cost: TAP_UPG[S.tap].cost, e: '🦴', name: 'Смачніші ласощі', text: `Тап ×2 (зараз ${money(Math.pow(2, S.tap) * globalMult())} + 4% доходу/с)`, buy: btn => buyTap(btn) });
     UPGRADES.forEach((U, u) => {
       if (S.upg.includes(u)) return;
-      items.push({ cost: U.cost, e: U.target === -1 ? '🌟' : BIZ[U.target].e, name: upgName(U), text: `${U.target === -1 ? 'Усі бізнеси' : BIZ[U.target].name}: прибуток ×${U.mult}`, buy: btn => buyUpg(u, btn) });
+      items.push({ cost: U.cost, e: U.target === -1 ? '🌟' : img(ART.b[U.target], 'icon'), name: upgName(U), text: `${U.target === -1 ? 'Усі бізнеси' : BIZ[U.target].name}: прибуток ×${U.mult}`, buy: btn => buyUpg(u, btn) });
     });
     items.sort((a, b) => a.cost - b.cost).slice(0, 14).forEach(it => {
       const btn = h('button', { class: 'act' }, money(it.cost));
@@ -1298,13 +1308,32 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       return h('div', { class: 'set-row' }, h('div', null, title, h('small', null, sub)), sw);
     };
     const vibNote = navigator.vibrate ? 'Легка вібрація на тапах і нагородах' : 'Цей браузер не підтримує вібрацію (iPhone)';
-    const cloudTxt = { local: 'Тільки на цьому пристрої', connecting: 'Підключаю хмару…', waiting: 'Хмара поки не відповідає — грай, збережу пізніше', ok: 'Збережено в хмарі — гра продовжиться на будь-якому пристрої', error: 'Хмара недоступна, прогрес на пристрої' }[cloud.st];
+    const cloudTxt = { local: 'Прогрес зберігається тільки на цьому пристрої', connecting: 'Підключаю хмару…', waiting: 'Хмара поки не відповідає — грай, збережу пізніше', ok: 'Прогрес у хмарі ✓', error: 'Хмара недоступна, прогрес на пристрої. Спробую ще.' }[cloud.st];
+    const syncBox = h('div', { style: 'margin-top:10px;display:flex;flex-direction:column;gap:8px' }, h('p', { style: 'font-size:13px' }, '☁️ ' + cloudTxt));
+    if (cloud.mode === 'server') {
+      const codeEl = h('b', { style: 'font-size:20px;letter-spacing:.08em;user-select:text;-webkit-user-select:text' }, cloud.code || '…');
+      const copy = h('button', { class: 'btn-ghost', onclick: () => { try { navigator.clipboard.writeText(cloud.code); toast('Код скопійовано'); } catch (e) {} } }, 'Копіювати');
+      const input = h('input', { placeholder: 'Код з іншого пристрою', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', style: 'flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);color:var(--ink);font:inherit;font-size:15px;text-transform:uppercase' });
+      const msg = h('small', { style: 'color:var(--hot);min-height:1em' });
+      const go = h('button', { class: 'act' }, 'Завантажити');
+      go.addEventListener('click', async () => {
+        if (!input.value.trim()) return deny(go);
+        go.textContent = '…';
+        const err = await linkCode(input.value);
+        go.textContent = 'Завантажити';
+        if (err) { msg.textContent = err; deny(go); } else { $('modal').hidden = true; toast('☁️ Пристрій під’єднано до коду ' + cloud.code); }
+      });
+      syncBox.append(
+        h('p', { style: 'font-size:13px' }, 'Твій код синхронізації. Введи його на іншому пристрої, щоб продовжити гру там:'),
+        h('div', { style: 'display:flex;gap:8px;align-items:center;justify-content:center' }, codeEl, copy),
+        h('div', { style: 'display:flex;gap:8px' }, input, go), msg);
+    }
     modal({ emoji: '⚙️', title: 'Налаштування', node: h('div', null,
       row('sound', 'Звуки', 'Тапи, монети, фанфари'),
       row('music', 'Музика', 'Тиха мелодія на фоні'),
       row('vib', 'Вібрація', vibNote),
       row('calm', 'Менше руху', 'Без конфеті, тряски й анімацій'),
-      h('p', { style: 'margin-top:10px;font-size:13px' }, '☁️ ' + cloudTxt)),
+      syncBox),
       actions: [{ label: 'Готово', primary: true }] });
   }
 
@@ -1358,15 +1387,29 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   }
   // ================= SAVE (device + cloud) =================
   function save() { S.saved = now(); store.set(SAVE, S); }
-  const cloud = { st: 'local', ref: null, ready: false, writing: false, last: '' };
+  // Two cloud backends: the game's own server (Netlify, sync code) or, inside the Claude viewer, the artifact database.
+  const SYNC_KEY = 'collie-sync-code';
+  const cloud = { st: 'local', mode: null, ref: null, code: store.get(SYNC_KEY), ready: false, writing: false, last: '' };
   function setCloud(st) {
     cloud.st = st; const c = $('cloudChip');
     c.hidden = st === 'local'; c.dataset.st = st;
     c.textContent = st === 'ok' ? '☁️✓' : st === 'error' ? '☁️!' : '☁️…';
   }
+  const isNewer = r => r && ((r.resetAt || 0) > (S.resetAt || 0) || ((r.resetAt || 0) === (S.resetAt || 0) && r.total > S.total * 1.0001 + 1));
+  function considerRemote(saveDoc) {
+    if (!saveDoc || typeof saveDoc.json !== 'string') return false;
+    let remote = null;
+    try { remote = normalize(JSON.parse(saveDoc.json)); } catch (e) {}
+    // Newer reset wins; otherwise more lifetime earnings wins (it only ever grows).
+    if (isNewer(remote)) { adopt(remote); return true; }
+    return false;
+  }
   async function cloudInit() {
     const c = window.claude;
-    if (!c || typeof c.use !== 'function') return;
+    if (c && typeof c.use === 'function') return artifactInit(c);
+    if (/^https?:$/.test(location.protocol)) return serverInit();
+  }
+  async function artifactInit(c) {
     setCloud('connecting');
     let db = null, user = null, uid = null;
     try { [db, user] = await Promise.all([c.use('db'), c.use('user')]); } catch (e) {}
@@ -1374,19 +1417,60 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     try { uid = await user.id(); } catch (e) {}
     if (!uid) return setCloud('local');
     try { cloud.ref = db.doc('data/users/' + uid + '/save'); } catch (e) { return setCloud('error'); }
+    cloud.mode = 'artifact';
     const timer = setTimeout(() => { if (!cloud.ready) setCloud('waiting'); }, 10000);
     cloud.ref.onSnapshot(snap => {
       if (snap.metadata && (snap.metadata.fromCache || snap.metadata.hasPendingWrites)) return;
       clearTimeout(timer);
-      if (snap.exists) {
-        let remote = null;
-        try { remote = normalize(JSON.parse(snap.data().json)); } catch (e) {}
-        // Newer reset wins; otherwise more lifetime earnings wins (it only ever grows).
-        if (remote && ((remote.resetAt || 0) > (S.resetAt || 0) || ((remote.resetAt || 0) === (S.resetAt || 0) && remote.total > S.total * 1.0001 + 1))) adopt(remote);
-      }
+      if (snap.exists) considerRemote(snap.data());
       const first = !cloud.ready; cloud.ready = true; setCloud('ok');
       if (first) cloudSave();
     }, () => { clearTimeout(timer); setCloud('error'); });
+  }
+  async function api(method, path, body, code) {
+    const r = await fetch('api/' + path, {
+      method, keepalive: method === 'PUT' && body && body.length < 60000,
+      headers: Object.assign({ 'content-type': 'application/json' }, code ? { 'x-sync-code': code } : {}),
+      body
+    });
+    let data = null; try { data = await r.json(); } catch (e) {}
+    return { status: r.status, data };
+  }
+  let serverRetry = null;
+  async function serverInit() {
+    clearTimeout(serverRetry);
+    cloud.mode = 'server'; setCloud('connecting');
+    try {
+      if (!cloud.code) {
+        const r = await api('POST', 'new');
+        if (r.status !== 200 || !r.data || !r.data.code) throw new Error('new');
+        cloud.code = r.data.code; store.set(SYNC_KEY, cloud.code);
+      }
+      const r = await api('GET', 'save', null, cloud.code);
+      if (r.status === 404) { cloud.code = null; store.set(SYNC_KEY, null); return serverInit(); }
+      if (r.status !== 200) throw new Error('get');
+      considerRemote(r.data && r.data.save);
+      cloud.ready = true; setCloud('ok'); cloudSave();
+    } catch (e) {
+      setCloud('error');
+      serverRetry = setTimeout(serverInit, 60000);
+    }
+  }
+  // Switch this device to another device's sync code: load that save, then keep saving there.
+  async function linkCode(raw) {
+    const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^(.{4})(.{4})(.{4})$/, '$1-$2-$3');
+    if (!/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) return 'Код має 12 символів, напр. ABCD-EFGH-JKLM';
+    let r;
+    try { r = await api('GET', 'save', null, code); } catch (e) { return 'Немає зв’язку з сервером'; }
+    if (r.status === 404 || r.status === 400) return 'Такого коду не знайдено';
+    if (r.status !== 200) return 'Сервер не відповів, спробуй пізніше';
+    const doc = r.data && r.data.save;
+    let remote = null;
+    try { remote = doc && normalize(JSON.parse(doc.json)); } catch (e) {}
+    cloud.code = code; store.set(SYNC_KEY, code); cloud.ready = true; cloud.last = '';
+    if (remote) adopt(remote); else cloudSave();
+    setCloud('ok');
+    return '';
   }
   function adopt(remote) {
     S = remote; heat = 0; frenzyUntil = 0; race = null;
@@ -1397,12 +1481,20 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     if (S.pending > 0) setTimeout(showBasket, 400);
   }
   async function cloudSave() {
-    if (!cloud.ready || cloud.writing || !cloud.ref) return;
+    if (!cloud.ready || cloud.writing) return;
     const json = JSON.stringify(S);
     if (json === cloud.last) return;
+    const doc = { json, total: S.total, resetAt: S.resetAt || 0, savedAt: now() };
     cloud.writing = true;
-    try { await cloud.ref.set({ json, total: S.total, resetAt: S.resetAt || 0, savedAt: now() }); cloud.last = json; setCloud('ok'); }
-    catch (e) { setCloud('error'); }
+    try {
+      if (cloud.mode === 'artifact' && cloud.ref) { await cloud.ref.set(doc); cloud.last = json; setCloud('ok'); }
+      else if (cloud.mode === 'server' && cloud.code) {
+        const r = await api('PUT', 'save', JSON.stringify(doc), cloud.code);
+        if (r.status === 200) { cloud.last = json; setCloud('ok'); }
+        else if (r.status === 409) { considerRemote(r.data && r.data.save); setCloud('ok'); }
+        else setCloud('error');
+      }
+    } catch (e) { setCloud('error'); }
     finally { cloud.writing = false; }
   }
 
@@ -1410,9 +1502,9 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     if (document.hidden) { save(); cloudSave(); }
     else { catchUp((now() - S.saved) / 1000); save(); last = performance.now(); refresh(true); showBasket(); }
   });
-  window.addEventListener('pagehide', save);
+  window.addEventListener('pagehide', () => { save(); cloudSave(); });
   setInterval(save, 5000);
-  setInterval(cloudSave, 30000);
+  setInterval(cloudSave, 20000);
   $('medalChip').onclick = () => setTab('glory');
   $('streakChip').onclick = () => setTab('goals');
   $('cloudChip').onclick = openSettings;
@@ -1434,7 +1526,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   save();
   requestAnimationFrame(frame);
   cloudInit();
-  if (location.hash === '#debug') window.__collie = { get S() { return S; }, spawnGold, spawnEscape, offerRace, startRace, startFrenzy, renderList, setTab };
+  if (location.hash === '#debug') window.__collie = { get S() { return S; }, spawnGold, spawnEscape, offerRace, startRace, startFrenzy, renderList, setTab, cloudSave, get cloud() { return cloud; } };
 
   // Installable app when served from its own site (not inside the Claude viewer).
   if ('serviceWorker' in navigator && !window.claude && /^https:$|^http:$/.test(location.protocol) && !/claude/.test(location.hostname) && document.querySelector('link[rel=manifest]')) {
