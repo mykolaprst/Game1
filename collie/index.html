@@ -77,10 +77,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #setBtn[data-cloud="error"]::after { display: block; background: var(--hot); }
 
 /* ---------- Event strip (boosts, races) ---------- */
-.events { display: flex; gap: 8px; flex-wrap: wrap; }
+.events { display: flex; flex-direction: column; gap: 8px; margin-top: -4px; }
 .events:empty { display: none; }
-.boost { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; font-weight: 900; font-size: 12.5px; background: linear-gradient(180deg, #fff3c4, #ffd76a); color: #4a3200; box-shadow: 0 2px 0 #d9a520; font-variant-numeric: tabular-nums; animation: pop 0.25s ease; }
-.race { flex: 1 1 100%; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 16px; background: var(--card); box-shadow: var(--shadow); animation: pop 0.25s ease; }
+/* One row of compact pills; if they ever do not fit, the row scrolls sideways without a visible scrollbar. */
+.ev-pills { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin: 0 -16px; padding: 0 16px 3px; }
+.ev-pills::-webkit-scrollbar { display: none; }
+.ev-pills:empty { display: none; }
+.boost { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 5px 9px 5px 7px; border-radius: 999px; font-weight: 900; font-size: 12.5px; white-space: nowrap; background: linear-gradient(180deg, #fff3c4, #ffd76a); color: #4a3200; box-shadow: 0 2px 0 #d9a520; font-variant-numeric: tabular-nums; animation: pop 0.25s ease; }
+.boost .bt { font-weight: 800; opacity: 0.72; }
+.race { flex: none; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 16px; background: var(--card); box-shadow: var(--shadow); animation: pop 0.25s ease; }
 .race .re { font-size: 26px; }
 .race b { display: block; font-size: 14px; }
 .race small { color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -231,6 +236,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .stats dt { color: var(--dim); }
 .stats dd { margin: 0; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
 .act.wide { width: 100%; padding: 14px; font-size: 15px; }
+/* Best-value upgrade: steady accent outline, no animation. */
+.item.best { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+.best-tag { display: inline-block; vertical-align: 2px; padding: 2px 7px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 10.5px; font-weight: 900; letter-spacing: 0.1px; white-space: nowrap; }
+/* «Купити всі доступні»: sticks just above the bottom tab bar while the list scrolls. */
+.bulk-bar { position: sticky; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); z-index: 5; margin-top: 2px; padding: 6px 0 2px; }
+.bulk-bar .act { min-height: 48px; box-shadow: 0 3px 0 var(--accent-d), 0 6px 18px rgba(0, 0, 0, 0.18); }
+.bulk-bar.idle { position: static; }
+/* While the buy-all bar floats above the tab bar, toasts rise above it instead of covering it. */
+body:has(.bulk-bar:not(.idle)) .toast { bottom: calc(136px + env(safe-area-inset-bottom, 0px)); }
+.bulk-bar .act.off { box-shadow: 0 3px 0 var(--bar-d), 0 6px 18px rgba(0, 0, 0, 0.12); }
 .link-btn { border: none; background: none; color: var(--dim); text-decoration: underline; font-size: 13px; padding: 6px; align-self: center; }
 .streak { display: flex; align-items: center; gap: 14px; }
 .streak .fire { font-size: 44px; line-height: 1; }
@@ -525,6 +540,15 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
 .map.emp .mk-news > div{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:10px 12px;margin-top:8px}
 .map.emp .mk-news > div.old{box-shadow:none;background:transparent;border:1px solid var(--line)}
 .map.emp .act.sm{min-height:40px;font-size:13.5px}
+/* Imperia at 360 px: 40 px tap targets for pause toggles, road text beside its button, long empire names never push the score out. */
+.map.emp .btn-ghost.sm{min-height:40px;font-size:13px}
+.map-ar .rt-line{width:100%;display:flex;align-items:center;gap:10px;padding-left:24px}
+.map-ar .rt-line .rt{flex:1 1 auto;min-width:0;padding-left:0;width:auto;line-height:1.3}
+.map-ar .rt-line .act.sm{flex:none;margin-left:0}
+.wi-row{grid-template-columns:30px minmax(0,1fr) auto}
+.wi-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Autopilots: the dashboard above already shows purchases/s and influence, so only the two new numbers stay. */
+.map.emp .ap-kpi > div:nth-child(1),.map.emp .ap-kpi > div:nth-child(4){display:none}
 </style>
 </head>
 <body>
@@ -543,8 +567,6 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
   </header>
 
   <nav class="worlds" id="worlds" aria-label="Світи" hidden></nav>
-  <div class="events" id="events"></div>
-
   <section class="scene" id="scene" data-phase="morning" aria-label="Торкніться собаки, щоб гнати овець">
     <div class="cloud" style="top:20px;animation-delay:-8s"></div>
     <div class="cloud" style="top:52px;animation-duration:58s;animation-delay:-30s;transform:scale(.7)"></div>
@@ -557,6 +579,8 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
     <div class="heat"><i id="heatFill"></i></div>
     <button class="scene-btn" id="pantryBtn" hidden aria-label="Ласощі"></button>
   </section>
+  <!-- Boosts and race/break cards sit under the scene, so the tap area never moves under the finger. -->
+  <div class="events" id="events"></div>
 
   <button class="goal-line" id="goalLine" hidden></button>
 
@@ -1377,13 +1401,15 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
     sfx.bark(); buzz([20, 60, 20]); toast(`${D.mgrs()[i]} тепер керує: ${D.names()[i]}`);
     renderList(); save();
   }
-  function lBuyUpg(k, u, btn) {
+  function lBuyUpg(k, u, btn, bulk) {
     const D = LD[k], L = D.st();
-    if (L.upg.includes(u) || !lUpgAt(k, u)) return;
+    if (L.upg.includes(u) || !lUpgAt(k, u)) return false;
     const c = lUpgAt(k, u).lc;
-    if (L.money < c) return deny(btn);
+    if (L.money < c) { if (!bulk) deny(btn); return false; }
     L.money = lsub(L.money, c); L.upg.push(u);
+    if (bulk) return true;
     sfx.buy(); buzz(22); renderList(); save();
+    return true;
   }
   // Old names kept for the event world.
   const evMoney = n => lMoney('ev', n), evTick = dt => lTick('ev', dt);
@@ -1664,20 +1690,25 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
     toast(`${MANAGERS[i].name} тепер керує: ${BIZ[i].name}`);
     renderList(); save();
   }
-  function buyUpg(u, btn) {
-    if (S.upg.includes(u)) return;
+  // bulk: part of «Купити всі доступні», which plays one sound and re-renders once at the end.
+  function buyUpg(u, btn, bulk) {
+    if (S.upg.includes(u)) return false;
     const c = upgAt(u).lc;
-    if (S.money < c) return deny(btn);
+    if (S.money < c) { if (!bulk) deny(btn); return false; }
     S.money = lsub(S.money, c); S.upg.push(u); lastBuyAt = now();
+    if (bulk) return true;
     sfx.buy(); buzz(22);
     renderList(); save();
+    return true;
   }
-  function buyTap(btn) {
+  function buyTap(btn, bulk) {
     const c = tapLc(S.tap);
-    if (S.money < c) return deny(btn);
+    if (S.money < c) { if (!bulk) deny(btn); return false; }
     S.money = lsub(S.money, c); S.tap++; lastBuyAt = now();
+    if (bulk) return true;
     sfx.buy(); buzz(22);
     renderList(); save();
+    return true;
   }
   function checkLeague() {
     const to = leagueFor(S.medalsEarned); if (to <= (S.league || 0)) return;
@@ -2276,20 +2307,70 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     if (!shown) list.append(h('div', { class: 'empty' }, 'Відкрий більше бізнесів, щоб найняти менеджерів.'));
   }
   function upgName(U) { return U.target === -1 ? `Пастуша слава ${roman(U.tier)}` : `${UPG_NAMES[U.target]}${U.tier > 1 ? ' ' + roman(U.tier) : ''}`; }
+  // ---- Upgrade lists: best-value tag and «Купити всі доступні» ----
+  // Income an upgrade adds per second, in log form: (mult − 1) × what its target earns now.
+  const bizIncL = i => S.biz[i].lvl && S.biz[i].mgr ? revenue(i) - Math.log10(cycleTime(i)) : ZERO;
+  const lBizIncL = (k, i) => { const b = LD[k].st().biz[i]; return b.lvl && b.mgr ? lRevenue(k, i) - Math.log10(lCycle(k, i)) : ZERO; };
+  // The item that adds the most income per hryvnia gets the tag; tap upgrades have no gain value and are skipped.
+  function markBest(items) {
+    let best = null;
+    for (const it of items) if (it.gain != null && has(it.gain) && (!best || it.gain - it.cost > best.gain - best.cost)) best = it;
+    if (best) best.best = true;
+  }
+  function upgRow(it, fmt) {
+    const btn = h('button', { class: 'act' }, fmt(it.cost));
+    btn.addEventListener('click', () => it.buy(btn));
+    const name = h('h3', null, it.name);
+    if (it.best) name.append(' ', h('span', { class: 'best-tag' }, 'Найвигідніше'));
+    return [h('div', { class: 'item' + (it.best ? ' best' : '') }, h('div', { class: 'pic' }, it.e), h('div', null, name, h('p', null, it.text)), btn), btn];
+  }
+  // How many of the cheapest-first list the wallet covers together.
+  function bulkCount(items, have) {
+    let sum = ZERO, n = 0;
+    for (const it of items) { if (it.own && it.own()) continue; const s2 = ladd(sum, it.cost); if (s2 > have + 1e-9) break; sum = s2; n++; }
+    return n;
+  }
+  // Sticky bar under the list: one tap buys everything affordable, cheapest first, with one summary burst.
+  function bulkBar(k, items, have) {
+    const btn = h('button', { class: 'act wide bulk-btn' });
+    btn.addEventListener('click', () => {
+      const left = items.filter(it => !(it.own && it.own())), n = bulkCount(left, have());
+      if (!n) return deny(btn);
+      const before = incL(k);
+      let got = 0;
+      for (const it of left.slice(0, n)) if (it.buy(null, true)) got++;
+      if (!got) return;
+      if (k === 'main') lastBuyAt = now();
+      renderList(); save();
+      const title = `Куплено ${got} ${plural(got, 'покращення', 'покращення', 'покращень')}`;
+      if (MK_W[k]) burst(k, before, title); else { sfx.buy(); buzz(22); toast(`⬆️ ${title}`); }
+    });
+    const bar = h('div', { class: 'bulk-bar' }, btn), fmt = k === 'main' ? money : c => lMoney(k, c);
+    refs.push({ kind: 'fn', f: () => {
+      const n = bulkCount(items, have());
+      setText(btn, n ? `⬆️ Купити всі доступні (${n})` : `Найдешевше: ${fmt(items[0].cost)}`);
+      setOff(btn, !n);
+      // Nothing to buy: the bar stops floating over the list and waits at its end.
+      if (bar.classList.contains('idle') !== !n) bar.classList.toggle('idle', !n);
+    } });
+    return bar;
+  }
   function renderUpg() {
     const items = [];
-    items.push({ cost: tapLc(S.tap), e: '🦴', name: 'Смачніші кісточки' + (S.tap ? ' ' + roman(S.tap + 1) : ''), text: `Тап ×2 (зараз ${money(lTapMult() + lGlobal())} + 4% доходу/с)`, buy: btn => buyTap(btn) });
+    items.push({ cost: tapLc(S.tap), e: '🦴', name: 'Смачніші кісточки' + (S.tap ? ' ' + roman(S.tap + 1) : ''), text: `Тап ×2 (зараз ${money(lTapMult() + lGlobal())} + 4% доходу/с)`, buy: (btn, bulk) => buyTap(btn, bulk) });
     openUpg(14).forEach(u => {
       const U = upgAt(u);
-      items.push({ cost: U.lc, e: U.target === -1 ? '🌟' : img(ART.b[U.target], 'icon'), name: upgName(U), text: `${U.target === -1 ? 'Усі бізнеси' : BIZ[U.target].name}: прибуток ×${U.mult}`, buy: btn => buyUpg(u, btn) });
+      items.push({ cost: U.lc, gain: Math.log10(U.mult - 1) + (U.target === -1 ? perSec() : bizIncL(U.target)), e: U.target === -1 ? '🌟' : img(ART.b[U.target], 'icon'), name: upgName(U), text: `${U.target === -1 ? 'Усі бізнеси' : BIZ[U.target].name}: прибуток ×${U.mult}`, buy: (btn, bulk) => buyUpg(u, btn, bulk), own: () => S.upg.includes(u) });
     });
-    items.sort((a, b) => a.cost - b.cost).slice(0, 14).forEach(it => {
-      const btn = h('button', { class: 'act' }, money(it.cost));
-      btn.addEventListener('click', () => it.buy(btn));
-      list.append(h('div', { class: 'item' }, h('div', { class: 'pic' }, it.e), h('div', null, h('h3', null, it.name), h('p', null, it.text)), btn));
+    const shown = items.sort((a, b) => a.cost - b.cost).slice(0, 14);
+    markBest(shown);
+    shown.forEach(it => {
+      const [row, btn] = upgRow(it, money);
+      list.append(row);
       refs.push({ kind: 'cost', btn, cost: it.cost });
     });
-    if (!items.length) list.append(h('div', { class: 'empty' }, 'Усі покращення куплено. Ти легенда пасовищ!'));
+    if (shown.length) list.append(bulkBar('main', shown, () => S.money));
+    else list.append(h('div', { class: 'empty' }, 'Усі покращення куплено. Ти легенда пасовищ!'));
   }
   function walletEl() {
     const b = h('b'), p = h('b');
@@ -3032,7 +3113,8 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
         const l = routeLv(to), c = routeCost(l), rb = h('button', { class: 'act sm' }, `🛣 ×3 · ${c}⭐`);
         rb.addEventListener('click', () => buyRoute(to, rb));
         refsCost(rb, () => S.mk.inf >= c);
-        ar.append(rb, h('small', { class: 'rt' }, l ? `Дорога ${roman(l)}: ${MK_W[to].n} ×${numL(l * ROUTE_L)} назавжди` : `Збудуй дорогу: ${MK_W[to].n} ×3 назавжди`));
+        // The road's text sits next to its button, so it is clear what the button buys.
+        ar.append(h('div', { class: 'rt-line' }, h('small', { class: 'rt' }, l ? `Дорога ${roman(l)}: ${MK_W[to].n} ×${numL(l * ROUTE_L)} назавжди. Наступна ще ×3` : `Збудуй дорогу: ${MK_W[to].n} ×3 назавжди`), rb));
       }
       node.append(ar);
     });
@@ -3112,15 +3194,19 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       const ups = lOpenUpg(k, k === 'ev' ? 4 : 8);
       if (ups.length) list.append(h('div', { class: 'sec-h' }, k === 'ev' ? '⬆️ Покращення світу' : `⬆️ Покращення: ${D.name()}`));
       else list.append(h('div', { class: 'empty' }, 'Усі покращення світу куплено!'));
-      ups.forEach(u => {
-        const U = lUpgAt(k, u), c = U.lc;
-        const btn = h('button', { class: 'act' }, lMoney(k, c));
-        btn.addEventListener('click', () => lBuyUpg(k, u, btn));
-        const [allName, oneName] = k === 'ev' ? [`Свято в ${curW().name.split(' ')[0].replace(/і$/, 'ах')}`, 'Сезонний розпал'] : UPG_WORDS[k];
-        list.append(h('div', { class: 'item' }, h('div', { class: 'pic' }, U.target === -1 ? '🌟' : img(D.art(U.target), 'icon')),
-          h('div', null, h('h3', null, U.target === -1 ? allName : `${oneName}: ${D.names()[U.target]}`), h('p', null, `${U.target === -1 ? 'Усі бізнеси' : D.names()[U.target]}: прибуток ×${U.mult}`)), btn));
-        refs.push({ kind: 'cost', btn, cost: c, have: () => L.money });
+      const [allName, oneName] = k === 'ev' ? [`Свято в ${curW().name.split(' ')[0].replace(/і$/, 'ах')}`, 'Сезонний розпал'] : UPG_WORDS[k];
+      const items = ups.map(u => {
+        const U = lUpgAt(k, u);
+        return { cost: U.lc, gain: Math.log10(U.mult - 1) + (U.target === -1 ? lPerSec(k) : lBizIncL(k, U.target)), e: U.target === -1 ? '🌟' : img(D.art(U.target), 'icon'),
+          name: U.target === -1 ? allName : `${oneName}: ${D.names()[U.target]}`, text: `${U.target === -1 ? 'Усі бізнеси' : D.names()[U.target]}: прибуток ×${U.mult}`, buy: (btn, bulk) => lBuyUpg(k, u, btn, bulk), own: () => L.upg.includes(u) };
+      }).sort((a, b) => a.cost - b.cost);
+      markBest(items);
+      items.forEach(it => {
+        const [row, btn] = upgRow(it, c => lMoney(k, c));
+        list.append(row);
+        refs.push({ kind: 'cost', btn, cost: it.cost, have: () => L.money });
       });
+      if (items.length) list.append(bulkBar(k, items, () => L.money));
       return;
     }
     if (k === 'ev') {
@@ -3286,24 +3372,28 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
 
   // ================= UI: event strip =================
   let evRefs = [];
+  // Short time for pills: «14д 4г» for days, «2:59 год» for hours, m:ss under an hour.
+  const durPill = s => s >= 86400 ? `${Math.floor(s / 86400)}д ${Math.floor(s % 86400 / 3600)}г` : s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor(s % 3600 / 60)).padStart(2, '0')} год` : dur(s);
+  const BOOST_E = { 'Печиво': '🍪', 'Золото': '✨', 'Скринька': '🎁', 'Виставка': '🏆', 'Кістка': '🦴', 'Гонка': '🏁', 'Скриня': '🧰' };
   function renderEvents() {
     const wrap = $('events'); wrap.innerHTML = ''; evRefs = [];
-    const t = now();
+    const t = now(), pills = h('div', { class: 'ev-pills' });
+    wrap.append(pills);
+    const pill = (cls, e, name, mult, left) => {
+      const s = h('span', { class: 'bt' });
+      pills.append(h('div', { class: cls, title: `${name} ×${mult}`, 'aria-label': `${name}: прибуток ×${mult}` }, `${e} ×${mult}`, s));
+      evRefs.push(() => { const l = Math.max(0, left()); setText(s, durPill(l)); return l; });
+    };
     S.boosts = S.boosts.filter(b => b.until > t);
-    for (const b of S.boosts) {
-      const s = h('span');
-      wrap.append(h('div', { class: 'boost' }, `✨ ${b.label} ×${b.mult}`, s));
-      evRefs.push(() => { s.textContent = durLong(Math.max(0, (b.until - now()) / 1000)); });
-    }
+    for (const b of S.boosts) pill('boost', BOOST_E[b.label] || '✨', b.label, b.mult, () => (b.until - now()) / 1000);
     if ((S.pieUntil || 0) > t) {
-      const s = h('span');
-      wrap.append(h('div', { class: 'boost' }, '🏘 Пиріг ×3', s));
-      evRefs.push(() => { const l = (S.pieUntil - now()) / 1000; s.textContent = durLong(Math.max(0, l)); if (l <= 0) renderEvents(); });
+      pill('boost', '🏘', 'Пиріг', 3, () => (S.pieUntil - now()) / 1000);
+      const f = evRefs.pop(); evRefs.push(() => { if (f() <= 0) renderEvents(); });
     }
     if (autoUntil > t) {
-      const s = h('span');
-      wrap.append(h('div', { class: 'boost auto' }, '📯 Автотап', s));
-      evRefs.push(() => { s.textContent = dur(Math.max(0, (autoUntil - now()) / 1000)); });
+      const s = h('span', { class: 'bt' });
+      pills.append(h('div', { class: 'boost auto', title: 'Автотап' }, '📯 Автотап', s));
+      evRefs.push(() => { setText(s, dur(Math.max(0, (autoUntil - now()) / 1000))); });
     }
     if (brk && world === 'main') {
       const B = brk, sub = h('small'), fill = h('i');
