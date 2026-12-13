@@ -899,7 +899,12 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
   const sciL = a => { const e = Math.floor(a + 1e-9), m = Math.pow(10, a - e); return m.toFixed(2).replace('.', ',') + '×10' + String(e).replace(/\d/g, d => SUP[d]); };
   const money = a => '₴' + numL(a);
   // Writes text only when it changed: no DOM churn, no icon re-scans, no flicker.
-  const setText = (el, s) => { if (el && el.textContent !== s) el.textContent = s; };
+  // The last string is kept on the element (el.__t): emoji are swapped for icons after the write,
+  // so comparing with textContent would never match and rewrite every frame.
+  // Elements written through setText must not be written any other way.
+  const setText = (el, s) => { s = '' + s; if (el && el.__t !== s) { el.__t = s; el.textContent = s; } };
+  const setHid = (el, v) => { v = !!v; if (el && el.hidden !== v) el.hidden = v; };
+  const setHTML = (el, s) => { if (el && el.__h !== s) { el.__h = s; el.innerHTML = s; } };
   // Costs in log form: price of n levels starting from level L.
   const lvlCost = (B, L, n) => lDisc() + B.lc + (L + n) * B.lk + Math.log10(1 - Math.pow(10, -n * B.lk)) - Math.log10(B.coef - 1);
   const lvlAfford = (B, L, m) => Math.max(0, Math.floor(ladd(m - lDisc() - B.lc - L * B.lk + Math.log10(B.coef - 1), 0) / B.lk + 1e-9));
@@ -1181,13 +1186,19 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
     '\uE007': () => ART.portCoin, '\uE008': () => ART.idea, '\uE009': () => ART.port[2], '\uE00A': () => ART.lab[0], '\uE00B': () => ART.map
   };
   const EMO_RE = new RegExp('(?:' + Object.keys(EMO).sort((a, b) => b.length - a.length).join('|') + ')\uFE0F?', 'gu');
+  const IC_CACHE = new Map();
   function icon(ch) {
-    const v = EMO[ch.replace(/\uFE0F/g, '')];
-    if (typeof v === 'function') { const i = img(v(), 'ic'); i.setAttribute('aria-hidden', 'true'); return i; }
-    const n = IC_ORDER.indexOf(v), el = document.createElement('i');
-    el.className = 'ic'; el.setAttribute('aria-hidden', 'true');
-    el.style.backgroundPosition = `${(n % 8) * 100 / 7}% ${Math.floor(n / 8) * 100 / 7}%`;
-    return el;
+    const v = EMO[ch.replace(/\uFE0F/g, '')], key = typeof v === 'function' ? v() : v;
+    let el = IC_CACHE.get(key);
+    if (!el) {
+      if (typeof v === 'function') el = img(key, 'ic');
+      else {
+        const n = IC_ORDER.indexOf(v); el = document.createElement('i'); el.className = 'ic';
+        el.style.backgroundPosition = `${(n % 8) * 100 / 7}% ${Math.floor(n / 8) * 100 / 7}%`;
+      }
+      el.setAttribute('aria-hidden', 'true'); IC_CACHE.set(key, el);
+    }
+    return el.cloneNode(true);
   }
   const SKIP_IC = new Set(['SCRIPT', 'STYLE', 'TITLE', 'TEXTAREA', 'INPUT', 'OPTION']);
   function iconText(t) {
@@ -1420,7 +1431,7 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
     if (wasZero) { celebrate(`${D.e()} ${D.names()[i]} відкрито!`, 'fanfare'); if (i === 4) openNextWorld(); renderList(); }
     else if (msCount(b.lvl) > before) { sfx.milestone(); buzz([30, 40, 60]); quake(); toast(`${D.names()[i]}: швидкість ×2!`); }
     else { sfx.buy(); buzz(18); }
-    btn.classList.remove('ping'); void btn.offsetWidth; btn.classList.add('ping');
+    replay(btn, 'ping');
     refresh(true); save();
   }
   function lHire(k, i, btn) {
@@ -1466,7 +1477,7 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
     S.seen[w] = 1;
     dogEl.firstChild.src = isLayer(w) ? HERO_FOR[w]() : ART.hero;
     sfx.whoosh ? sfx.whoosh() : sfx.tick(); buzz([20, 40, 20]);
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    window.scrollTo({ top: 0, behavior: 'auto' }); dropRects();
     renderTabs(); renderSeg(); renderList(); renderEvents(); updateSceneBtns(); save();
   }
 
@@ -1601,17 +1612,24 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
     if (!S.day0 || S.day0.d !== d) S.day0 = { d, t: S.total, g: ZERO, prev: S.day0 && S.day0.d === d - 1 ? gotOf({ got: S.day0.g }) : ZERO };
   }
   const todayL = () => S.day0 ? gotOf({ got: S.day0.g }) : ZERO;
+  // Candidates carry art paths (a); renderGoal builds the image only when the goal changes.
+  // Memoized per slow refresh tick (slowN), so the goal line, the wall check and events share one pass.
+  let ngMemo = null, ngAt = -1, slowN = 0;
   function nearestGoal() {
+    if (ngAt === slowN) return ngMemo;
+    ngAt = slowN; return (ngMemo = nearestGoalNow());
+  }
+  function nearestGoalNow() {
     const c = [];
     S.biz.forEach((b, i) => {
       if (b.lvl) {
         const m = nextMs(b.lvl);
-        if (m) c.push({ e: img(ART.b[i], 'icon'), t: `${BIZ[i].name} → ${m} рівень`, s: m > 2000 ? 'прибуток ×2' : 'швидкість ×2', cost: costFor(i, m - b.lvl), tab: 'biz' });
-        if (!b.mgr) c.push({ e: img(ART.m[i], 'icon'), t: `Найняти ${MANAGERS[i].name}`, s: BIZ[i].name + ' працюватиме сам', cost: LG(MANAGERS[i].cost), tab: 'mgr' });
+        if (m) c.push({ a: ART.b[i], t: `${BIZ[i].name} → ${m} рівень`, s: m > 2000 ? 'прибуток ×2' : 'швидкість ×2', cost: costFor(i, m - b.lvl), tab: 'biz' });
+        if (!b.mgr) c.push({ a: ART.m[i], t: `Найняти ${MANAGERS[i].name}`, s: BIZ[i].name + ' працюватиме сам', cost: LG(MANAGERS[i].cost), tab: 'mgr' });
       }
     });
     const lock = S.biz.findIndex(b => !b.lvl);
-    if (lock >= 0) c.push({ e: img(ART.b[lock], 'icon'), t: `Відкрити «${BIZ[lock].name}»`, s: 'новий бізнес', cost: BIZ[lock].lc, tab: 'biz' });
+    if (lock >= 0) c.push({ a: ART.b[lock], t: `Відкрити «${BIZ[lock].name}»`, s: 'новий бізнес', cost: BIZ[lock].lc, tab: 'biz' });
     const u = openUpg(1)[0];
     c.push({ e: '⬆️', t: upgName(upgAt(u)), s: 'покращення', cost: upgAt(u).lc, tab: 'upg' });
     if (!c.length) return null;
@@ -1620,8 +1638,8 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
   const farmRate = () => perSec();
   // Seconds until the next goal at the current income (Infinity if never).
   const etaL = (cost, have, rate) => has(rate) ? pw(lsub(cost, have) - rate) : Infinity;
-  function brkWall() {
-    const g = nearestGoal(); if (!g || S.money >= g.cost) return 0;
+  function brkWall(g = nearestGoal()) {
+    if (!g || S.money >= g.cost) return 0;
     return etaL(g.cost, S.money, farmRate());
   }
   let goalKey = '';
@@ -1632,13 +1650,13 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
     const key = g.t;
     if (key !== goalKey) {
       goalKey = key; el.innerHTML = '';
-      el.append(h('div', { class: 'ge' }, g.e), h('div', null, h('b', null, g.t), h('small', null, g.s)), h('div', { class: 'eta' }), h('div', { class: 'gb' }, h('i')));
+      el.append(h('div', { class: 'ge' }, g.a ? img(g.a, 'icon') : g.e), h('div', null, h('b', null, g.t), h('small', null, g.s)), h('div', { class: 'eta' }), h('div', { class: 'gb' }, h('i')));
       el.onclick = () => { if (tab !== g.tab) setTab(g.tab); };
     }
-    const ready = S.money >= g.cost, w = brkWall();
+    const ready = S.money >= g.cost, w = brkWall(g);
     el.classList.toggle('ready', ready); el.classList.toggle('wall', !ready && w > 300);
     el.querySelector('.gb i').style.width = Math.min(100, pw(S.money - g.cost) * 100) + '%';
-    el.querySelector('.eta').textContent = ready ? 'Можна!' : isFinite(w) && w < 365 * 86400 ? '≈ ' + durLong(w) : money(g.cost);
+    setText(el.querySelector('.eta'), ready ? 'Можна!' : isFinite(w) && w < 365 * 86400 ? '≈ ' + durLong(w) : money(g.cost));
   }
 
   function tick(dt) {
@@ -1703,7 +1721,7 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
 
   // ================= ACTIONS =================
   function deny(btn) {
-    if (btn) { btn.classList.remove('nope'); void btn.offsetWidth; btn.classList.add('nope'); }
+    replay(btn, 'nope');
     sfx.error(); buzz([15, 40, 15]);
   }
   function startBiz(i, el) {
@@ -1727,7 +1745,7 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
       const r = btn.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top, 40);
       toast(`${BIZ[i].e} ${BIZ[i].name}: швидкість ×2!`);
     } else { sfx.buy(); buzz(18); }
-    btn.classList.remove('ping'); void btn.offsetWidth; btn.classList.add('ping');
+    replay(btn, 'ping');
     refresh(true); save();
   }
   function hire(i, btn) {
@@ -1799,9 +1817,16 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
     while (me.scrollWidth > me.clientWidth + 1 && sz > 15) { sz -= 1.5; me.style.fontSize = sz + 'px'; }
   }
   addEventListener('resize', () => fitMoney());
+  // Scene and dog rects, cached: reading them every tap forced a layout. Dropped on resize, scroll,
+  // world switch and whenever the header, world bar or scene change size (which moves the scene).
+  let sceneR = null, dogR = null;
+  const dropRects = () => { sceneR = dogR = null; };
+  const sceneRect = () => sceneR || (sceneR = scene.getBoundingClientRect());
+  const dogRect = () => dogR || (dogR = dogEl.getBoundingClientRect());
+  addEventListener('resize', dropRects); addEventListener('scroll', dropRects, { passive: true });
+  if (window.ResizeObserver) { const ro = new ResizeObserver(dropRects); [document.querySelector('header.top'), $('worlds'), scene].forEach(el => el && ro.observe(el)); }
   function doTap(e) {
-    const t = now(), r = scene.getBoundingClientRect(), auto = !!e.auto;
-    const x = e.clientX - r.left, y = e.clientY - r.top - 20;
+    const t = now(), auto = !!e.auto;
     if (!auto) {
       const gap = t - lastTap; lastTap = t;
       if (t >= frenzyUntil) {
@@ -1816,14 +1841,22 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
     if (!auto && S.stats.taps >= 40) { const p = beatPhase(); if (p > 0.86 || p < 0.08) { rhythm = true; v += L3; } }
     if (ev) lEarn(ev, v); else earn(v);
     if (!auto) { track('taps'); if (rhythm) track('rhythm'); }
-    const label = ev ? lMoney(ev, v) : money(v);
-    if (auto) { if (t - autoSq > 600) { autoSq = t; floatText(x, y, '+' + label, ''); dogEl.classList.add('squish'); setTimeout(() => dogEl.classList.remove('squish'), 60); } return; }
+    if (auto) {
+      // Auto-taps only show a number now and then, and none on the Imperia screen.
+      if (t - autoSq > 600 && world !== 'emp') {
+        autoSq = t;
+        const r = sceneRect(), d = dogRect(), x = d.left + d.width * rand(0.3, 0.7) - r.left, y = d.top + d.height * rand(0.2, 0.5) - r.top - 20;
+        floatText(x, y, '+' + (ev ? lMoney(ev, v) : money(v)), ''); dogEl.classList.add('squish'); setTimeout(() => dogEl.classList.remove('squish'), 60);
+      }
+      return;
+    }
+    const label = ev ? lMoney(ev, v) : money(v), r = sceneRect(), x = e.clientX - r.left, y = e.clientY - r.top - 20;
     floatText(x, y, (rhythm ? 'Ритм! ' : '') + '+' + label, rhythm ? 'gold' : '');
     sfx.tap(t < frenzyUntil ? 1 : heat, rhythm);
     buzz(rhythm ? [10, 25, 14] : 8);
     if (rhythm) { beatEl.classList.add('hit'); setTimeout(() => beatEl.classList.remove('hit'), 120); }
     dogEl.classList.add('squish'); setTimeout(() => dogEl.classList.remove('squish'), 70);
-    $('money').classList.remove('bump'); void $('money').offsetWidth; $('money').classList.add('bump');
+    replay($('money'), 'bump');
     if (Math.random() < 0.35) {
       const sh = img(ART.sheep, 'sheep'); sh.style.cssText = `left:-40px;bottom:${6 + Math.random() * 40}px;animation-duration:${1.2 + Math.random() * 0.8}s`;
       scene.append(sh); setTimeout(() => sh.remove(), 2100);
@@ -1831,7 +1864,7 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
     if (S.stats.taps % 25 === 0) { const b = h('div', { class: 'bark' }, 'Гав!'); scene.append(b); setTimeout(() => b.remove(), 900); sfx.bark(); }
     if (S.stats.taps === 40) toast('🥁 Тапай, коли кільце стискається до собаки, — ритм дає ×3!');
     if (!ev && Math.random() < 1 / 200) bone(x, y);
-    $('tapHint').hidden = S.stats.taps > 30;
+    { const th = $('tapHint'), hid = S.stats.taps > 30; if (th.hidden !== hid) th.hidden = hid; }
   }
   function startFrenzy() {
     frenzyUntil = now() + frenzyMs(); heat = 0; track('frenzy');
@@ -2070,7 +2103,7 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
     basket.addEventListener('pointerdown', e => {
       n++;
       pips.children[n - 1].classList.add('on');
-      basket.classList.remove('hit'); void basket.offsetWidth; basket.classList.add('hit');
+      replay(basket, 'basket');
       sfx.tap(n / need, false); buzz(12);
       confetti(e.clientX, e.clientY, 14, ['#ffd23f', '#ffb400']);
       if (n >= need) {
@@ -2278,7 +2311,26 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
       fxc.fillStyle = p.c; fxc.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); fxc.restore();
     }
   }
-  function quake() { if (SET.calm) return; const a = $('app'); a.classList.remove('quake'); void a.offsetWidth; a.classList.add('quake'); }
+  function quake() { replay($('app'), 'quake'); }
+  // One-shot animations through the Web Animations API: restarting a CSS class needed a forced
+  // reflow (offsetWidth) every time. Same keyframes and timing as the CSS versions they replace.
+  function anims() {
+    if (anims.t) return anims.t;
+    const k = (ease, ...fs) => fs.map(f => Object.assign({ easing: ease }, f));
+    const I = { transform: 'none' }, bez = 'cubic-bezier(.3, 1.6, .5, 1)';
+    return (anims.t = {
+      bump: [k('ease-out', I, { offset: 0.4, transform: 'scale(1.04)' }, I), 180],
+      ping: [k(bez, I, { offset: 0.4, transform: 'scale(1.06)' }, I), 350],
+      nope: [k('ease', I, { offset: 0.2, transform: 'translateX(-5px)' }, { offset: 0.4, transform: 'translateX(5px)' }, { offset: 0.6, transform: 'translateX(-3px)' }, { offset: 0.8, transform: 'translateX(2px)' }, I), 300],
+      quake: [k('ease', I, { offset: 0.2, transform: 'translate(-4px, 2px)' }, { offset: 0.4, transform: 'translate(4px, -2px)' }, { offset: 0.6, transform: 'translate(-3px, -1px)' }, { offset: 0.8, transform: 'translate(2px, 1px)' }, I), 320],
+      basket: [k(bez, I, { offset: 0.3, transform: 'scale(1.18, 0.86) rotate(-6deg)' }, { offset: 0.7, transform: 'scale(0.95, 1.06) rotate(4deg)' }, I), 220],
+    });
+  }
+  function replay(el, name) {
+    if (!el || SET.calm || !el.animate) return;
+    const a = el.__anim; if (a) a.cancel();
+    const [kf, ms] = anims()[name]; el.__anim = el.animate(kf, ms);
+  }
   function celebrate(msg, sound) { toast(msg); sfx[sound || 'milestone'](); buzz([30, 40, 60]); confetti(innerWidth / 2, innerHeight * 0.3, 70); }
 
   // ================= ART: clay dogs =================
@@ -2437,9 +2489,9 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       refs.push({ kind: 'order', f: () => {
         const p = orderProgress(o), done = p >= o.need;
         fill.style.width = (o.type === 'earn' ? Math.min(100, pw(p - o.need) * 100) : Math.max(0, p) / o.need * 100) + '%';
-        cnt.textContent = o.type === 'earn' ? `${money(p)} / ${money(o.need)}` : `${Math.max(0, Math.floor(p))} / ${o.need}`;
+        setText(cnt, o.type === 'earn' ? `${money(p)} / ${money(o.need)}` : `${Math.max(0, Math.floor(p))} / ${o.need}`);
         card.classList.toggle('ready', done); setOff(btn, !done);
-        btn.textContent = done ? `+${money(incomeFor(o.reward * rewardMult()))}` : 'Забрати';
+        setText(btn, done ? `+${money(incomeFor(o.reward * rewardMult()))}` : 'Забрати');
       } });
     });
   }
@@ -3356,7 +3408,22 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     }
   }
   // Map buttons light up when affordable (same steady yellow as everywhere else).
-  function refsCost(btn, ok) { const f = () => setOff(btn, !ok()); f(); const t = setInterval(() => { if (!btn.isConnected) clearInterval(t); else f(); }, 500); }
+  // Price-dependent buttons: one shared 500 ms timer instead of one interval per button.
+  // A button is dropped once it is detached (checked from its first tick, 500 ms after creation, as before).
+  const costBtns = []; let costT = 0;
+  function refsCost(btn, ok) {
+    setOff(btn, !ok()); costBtns.push({ btn, ok, t: performance.now() + 490 });
+    if (!costT) costT = setInterval(costTick, 500);
+  }
+  function costTick() {
+    const tn = performance.now();
+    for (let i = costBtns.length; i--;) {
+      const c = costBtns[i];
+      if (tn < c.t) continue;
+      if (!c.btn.isConnected) costBtns.splice(i, 1); else setOff(c.btn, !c.ok());
+    }
+    if (!costBtns.length) { clearInterval(costT); costT = 0; }
+  }
   // ---- Lab research ----
   function buyRes(R, btn) {
     const l = resLv(R.id), c = resCost(R, l);
@@ -3633,7 +3700,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   function msBar(r, l) {
     const next = nextMs(l), prev = l < 2000 ? ([...MILESTONES].reverse().find(m => m <= l) || 0) : 2000 + 100 * deep(l);
     r.msFill.style.width = ((l - prev) / (next - prev) * 100) + '%';
-    r.msLabel.textContent = `${l}/${next} до ${next > 2000 ? 'прибутку' : 'швидкості'} ×2`;
+    setText(r.msLabel, `${l}/${next} до ${next > 2000 ? 'прибутку' : 'швидкості'} ×2`);
   }
   function refreshLBiz(r, slow) {
     const k = r.k, D = LD[k], L = D.st(), i = r.i, b = L.biz[i], ct = lCycle(k, i), fast = b.mgr && ct < 0.25;
@@ -3642,22 +3709,23 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     if (!slow) return;
     r.card.classList.toggle('locked', !b.lvl);
     r.icon.classList.toggle('ready', b.lvl > 0 && !b.mgr && !b.running);
-    r.icon.querySelector('.lvl').textContent = b.lvl;
-    r.barTxt.textContent = b.lvl ? (fast ? lMoney(k, lRevenue(k, i) - Math.log10(ct)) + '/с' : lMoney(k, lRevenue(k, i))) : `${lMoney(k, D.biz[i].lr + lUpgL(k, i) + D.mult())} за цикл`;
-    r.timer.textContent = !b.lvl ? '🔒' : fast ? '⚡' : b.running || b.mgr ? dur((1 - b.prog) * ct) : dur(ct);
-    r.note.textContent = b.mgr ? `🐕 ${D.mgrs()[i]}` : '';
+    setText(r.lvl || (r.lvl = r.icon.querySelector('.lvl')), b.lvl);
+    setText(r.barTxt, b.lvl ? (fast ? lMoney(k, lRevenue(k, i) - Math.log10(ct)) + '/с' : lMoney(k, lRevenue(k, i))) : `${lMoney(k, D.biz[i].lr + lUpgL(k, i) + D.mult())} за цикл`);
+    setText(r.timer, !b.lvl ? '🔒' : fast ? '⚡' : b.running || b.mgr ? dur((1 - b.prog) * ct) : dur(ct));
+    setText(r.note, b.mgr ? `🐕 ${D.mgrs()[i]}` : '');
     const n = lBuyCount(k, i), c = lCostFor(k, i, n);
-    r.buyLbl.textContent = b.lvl ? `Купити ×${n}` : 'Відкрити';
-    r.buyCost.textContent = lMoney(k, c);
+    setText(r.buyLbl, b.lvl ? `Купити ×${n}` : 'Відкрити');
+    setText(r.buyCost, lMoney(k, c));
     setOff(r.buy, L.money < c);
     r.hire.hidden = b.mgr || !b.lvl;
-    if (!r.hire.hidden) { r.hire.textContent = `🐕 Найняти ${D.mgrs()[i]} · ${lMoney(k, D.biz[i].lm)}`; setOff(r.hire, L.money < D.biz[i].lm); }
+    if (!r.hire.hidden) { setText(r.hire, `🐕 Найняти ${D.mgrs()[i]} · ${lMoney(k, D.biz[i].lm)}`); setOff(r.hire, L.money < D.biz[i].lm); }
     msBar(r, b.lvl);
   }
   function refresh(force) {
     const evw = isLayer(world) && LD[world].st() ? world : null;
     { const mt = evw ? lMoney(evw, LD[evw].st().money) : money(S.money), me = $('money'); setText(me, mt); if (me.dataset.len != mt.length) { me.dataset.len = mt.length; fitMoney(); } }
     const tnow = performance.now(), slow = force || tnow - lastSlow > 150;
+    if (slow) slowN++;
     for (const r of refs) {
       if (r.kind === 'cost') { if (slow) setOff(r.btn, (r.have ? r.have() : S.money) < r.cost || (r.need && !r.need())); continue; }
       if (r.kind === 'fn' || r.kind === 'order') { if (slow) r.f(); continue; }
@@ -3670,13 +3738,13 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       if (!slow) continue;
       r.card.classList.toggle('locked', !b.lvl);
       r.icon.classList.toggle('ready', b.lvl > 0 && !b.mgr && !b.running);
-      r.icon.querySelector('.lvl').textContent = b.lvl;
-      r.barTxt.textContent = b.lvl ? (fast ? money(revenue(i) - Math.log10(ct)) + '/с' : money(revenue(i))) : `${money(B.lr + lProfit(i))} за цикл`;
-      r.timer.textContent = !b.lvl ? '🔒' : fast ? '⚡' : b.running || b.mgr ? dur((1 - b.prog) * ct) : dur(ct);
-      r.note.textContent = b.mgr ? `🐕 ${MANAGERS[i].name}` : '';
+      setText(r.lvl || (r.lvl = r.icon.querySelector('.lvl')), b.lvl);
+      setText(r.barTxt, b.lvl ? (fast ? money(revenue(i) - Math.log10(ct)) + '/с' : money(revenue(i))) : `${money(B.lr + lProfit(i))} за цикл`);
+      setText(r.timer, !b.lvl ? '🔒' : fast ? '⚡' : b.running || b.mgr ? dur((1 - b.prog) * ct) : dur(ct));
+      setText(r.note, b.mgr ? `🐕 ${MANAGERS[i].name}` : '');
       const n = buyCount(i), c = costFor(i, n);
-      r.buyLbl.textContent = b.lvl ? `Купити ×${n}` : 'Відкрити';
-      r.buyCost.textContent = money(c);
+      setText(r.buyLbl, b.lvl ? `Купити ×${n}` : 'Відкрити');
+      setText(r.buyCost, money(c));
       setOff(r.buy, S.money < c);
       msBar(r, b.lvl);
     }
@@ -3685,24 +3753,24 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       const bm = boostMult();
       const fz = now() < frenzyUntil ? 5 : 1;
       if (evw) {
-        $('rate').innerHTML = `<b>+${lMoney(evw, lPerSec(evw))}/с</b> · ферма +${money(perSec())}/с`;
-        $('tapVal').textContent = `+${lMoney(evw, lTapBase(evw) + Math.log10(fz))} за тап`;
+        setHTML($('rate'), `<b>+${lMoney(evw, lPerSec(evw))}/с</b> · ферма +${money(perSec())}/с`);
+        setText($('tapVal'), `+${lMoney(evw, lTapBase(evw) + Math.log10(fz))} за тап`);
       } else {
-        $('rate').innerHTML = `<b>+${money(perSec())}/с</b> від менеджерів${bm > 1 ? ` · ✨×${num(bm)}` : ''}`;
-        $('tapVal').textContent = `+${money(tapBase() + Math.log10(fz))} за тап`;
+        setHTML($('rate'), `<b>+${money(perSec())}/с</b> від менеджерів${bm > 1 ? ` · ✨×${num(bm)}` : ''}`);
+        setText($('tapVal'), `+${money(tapBase() + Math.log10(fz))} за тап`);
       }
       renderGoal();
-      $('medalCount').textContent = numL(S.medals);
-      $('streakCount').textContent = S.streak.count;
+      setText($('medalCount'), numL(S.medals));
+      setText($('streakCount'), S.streak.count);
       for (const f of evRefs) f();
       if (tabBtns.mgr) {
-        tabBtns.mgr.querySelector('.dot').hidden = !MANAGERS.some((M, i) => !S.biz[i].mgr && S.biz[i].lvl && S.money >= LG(M.cost));
+        setHid(tabBtns.mgr.querySelector('.dot'), !MANAGERS.some((M, i) => !S.biz[i].mgr && S.biz[i].lvl && S.money >= LG(M.cost)));
         const cheapest = Math.min(tapLc(S.tap), upgAt(openUpg(1)[0]).lc);
-        tabBtns.upg.querySelector('.dot').hidden = S.money < cheapest && !TOYS.some(T => (!T.need || T.need()) && S.balls >= (itemCost(T, tl(T.id)) ?? Infinity)) && !PLATS.some(P => S.plat >= (itemCost(P, pl(P.id)) ?? Infinity));
+        setHid(tabBtns.upg.querySelector('.dot'), S.money < cheapest && !TOYS.some(T => (!T.need || T.need()) && S.balls >= (itemCost(T, tl(T.id)) ?? Infinity)) && !PLATS.some(P => S.plat >= (itemCost(P, pl(P.id)) ?? Infinity)));
         const d = S.daily;
-        tabBtns.goals.querySelector('.dot').hidden = !(d && !d.claimed && d.ids.every((id, j) => d.prog[j] >= DAILY[id].n));
-        { const c = claimable(); tabBtns.glory.querySelector('.dot').hidden = !has(c) || c < Math.max(0, S.medals + Math.log10(0.5)); }
-        tabBtns.biz.querySelector('.dot').hidden = tab === 'biz' || !S.orders.some(o => o && orderProgress(o) >= o.need);
+        setHid(tabBtns.goals.querySelector('.dot'), !(d && !d.claimed && d.ids.every((id, j) => d.prog[j] >= DAILY[id].n)));
+        { const c = claimable(); setHid(tabBtns.glory.querySelector('.dot'), !has(c) || c < Math.max(0, S.medals + Math.log10(0.5))); }
+        setHid(tabBtns.biz.querySelector('.dot'), tab === 'biz' || !S.orders.some(o => o && orderProgress(o) >= o.need));
       }
     }
   }
@@ -3771,6 +3839,13 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     try { frameBody(t); } catch (e) { console.error(e); }
     requestAnimationFrame(frame);
   }
+  // The combo meter: DOM writes only when a value changes (it sits at 0 most of the time).
+  let heatPct = -1, heatHid = null;
+  function heatUi(pct, label, hid) {
+    if (pct !== heatPct) { heatPct = pct; $('heatFill').style.width = pct + '%'; }
+    setText($('heatL'), label);
+    if (hid !== heatHid) { heatHid = hid; $('heatW').hidden = hid; }
+  }
   function frameBody(t) {
     const dt = Math.min((t - last) / 1000, 1); last = t;
     tick(dt); evTick(dt); LAYERS.forEach(k => lTick(k, dt)); autoRun(dt); ecoTick(dt); wiTick(dt);
@@ -3779,17 +3854,15 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     if (tn >= frenzyUntil) {
       if (scene.classList.contains('frenzy')) scene.classList.remove('frenzy');
       if (tn - lastTap > 500) heat = Math.max(0, heat - 0.3 * dt);
-      $('heatFill').style.width = (heat * 100) + '%';
-      setText($('heatL'), heat > 0.02 ? `Азарт ${Math.floor(heat * 100)}%` : ''); $('heatW').hidden = heat <= 0.02;
+      heatUi(heat * 100, heat > 0.02 ? `Азарт ${Math.floor(heat * 100)}%` : '', heat <= 0.02);
     } else {
-      $('heatFill').style.width = ((frenzyUntil - tn) / 100) + '%';
-      setText($('heatL'), `АЗАРТ ×5 · ${Math.ceil((frenzyUntil - tn) / 1000)} с`); $('heatW').hidden = false;
+      heatUi((frenzyUntil - tn) / 100, `АЗАРТ ×5 · ${Math.ceil((frenzyUntil - tn) / 1000)} с`, false);
     }
     // Auto-taps: the whistle treat (8/s for a minute) and the tennis cannon toy (2/s, always).
     const autoRate = (tn < autoUntil ? 8 : 0) + 2 * tl('cannon');
     if (autoRate && !document.hidden) {
       autoAcc = Math.min(autoAcc + dt * autoRate, 20);
-      if (autoAcc >= 1) { const r = dogEl.getBoundingClientRect(); while (autoAcc >= 1) { autoAcc--; doTap({ auto: true, clientX: r.left + r.width * rand(0.3, 0.7), clientY: r.top + r.height * rand(0.2, 0.5) }); } }
+      while (autoAcc >= 1) { autoAcc--; doTap({ auto: true }); }
     }
     // Rhythm ring shrinks onto the dog once per beat.
     if (S.stats.taps >= 40 && !SET.calm && tn - lastTap < 2500) {
