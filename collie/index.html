@@ -2495,8 +2495,9 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   // Touches the DOM only when the state really changes, so buttons never flicker.
   const setOff = (btn, off) => { off = !!off; if (btn.classList.contains('off') === off && btn.hasAttribute('aria-disabled')) return; btn.classList.toggle('off', off); btn.setAttribute('aria-disabled', off ? 'true' : 'false'); };
   function renderList() {
+    // Imperia keeps the scroll position: renderEmp reads it before it clears the list.
+    if (world === 'emp') { ordersEl = null; renderEmp(); refresh(true); return; }
     list.innerHTML = ''; refs = []; ordersEl = null;
-    if (world === 'emp') { renderEmp(); refresh(true); return; }
     if (isLayer(world)) { renderLayer(world); refresh(true); return; }
     if (tab === 'biz') renderBiz();
     if (tab === 'mgr') renderMgr();

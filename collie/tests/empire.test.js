@@ -56,6 +56,24 @@ module.exports = [
     }
   },
   {
+    name: 'autopilots: upgrading an agent keeps the scroll position',
+    async run(t) {
+      const g = await openEmp(t), p = g.page;
+      await clickTab(p, EMP.auto);
+      const bs = p.locator('#list button.act.sm', { hasText: / млн$/ }); // a world manager upgrade (the ⬆ is an icon)
+      const n = await bs.count(); assert(n > 0, 'no affordable autopilot upgrade on the late save');
+      const b = bs.nth(n - 1); await b.scrollIntoViewIfNeeded();
+      await g.E(() => window.scrollBy(0, 60)); const y1 = await g.E(() => scrollY);
+      assert(y1 > 200, `test needs a scrolled page, scrollY=${y1}`);
+      const lv0 = JSON.stringify((await S(g)).auto);
+      await b.click(); await p.waitForTimeout(400);
+      assert(JSON.stringify((await S(g)).auto) !== lv0, 'the upgrade did not buy anything');
+      const y2 = await g.E(() => scrollY);
+      assert(Math.abs(y2 - y1) < 40, `scroll jumped after an autopilot upgrade: ${y1} -> ${y2}`);
+      t.note(`scroll ${y1} -> ${y2}`);
+    }
+  },
+  {
     name: 'markets: road upgrade and news actions',
     async run(t) {
       const g = await openEmp(t), p = g.page;
