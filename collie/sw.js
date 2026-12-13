@@ -1,5 +1,5 @@
 // Offline cache for the installed game. Bump VERSION on every release.
-const VERSION = 'collie-v2.1.0';
+const VERSION = 'collie-v2.1.1';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-180.png',
   './art/b0.webp', './art/b1.webp', './art/b2.webp', './art/b3.webp', './art/b4.webp', './art/b5.webp', './art/b6.webp', './art/b7.webp', './art/b8.webp', './art/b9.webp', './art/bg-morning.webp', './art/bg-night.webp', './art/bg-noon.webp', './art/bg-sunset.webp', './art/gold.webp', './art/hero.webp', './art/m0.webp', './art/m1.webp', './art/m2.webp', './art/m3.webp', './art/m4.webp', './art/m5.webp', './art/m6.webp', './art/m7.webp', './art/m8.webp', './art/m9.webp', './art/sheep.webp'];
 self.addEventListener('install', e => {

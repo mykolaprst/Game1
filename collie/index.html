@@ -70,9 +70,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .rate b { color: var(--good); }
 .top-r { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; max-width: 46%; }
 .chip { display: inline-flex; align-items: center; gap: 4px; padding: 7px 10px; border: none; border-radius: 999px; background: var(--card); box-shadow: var(--shadow); font-weight: 800; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.chip.cloud { padding: 7px 9px; }
-.chip.cloud[data-st="ok"] { color: var(--good); }
-.chip.cloud[data-st="error"] { color: var(--hot); }
+#setBtn { position: relative; }
+#setBtn::after { content: ""; position: absolute; right: 1px; top: 1px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--card); display: none; }
+#setBtn[data-cloud="ok"]::after { display: block; background: var(--good); }
+#setBtn[data-cloud="connecting"]::after, #setBtn[data-cloud="waiting"]::after { display: block; background: var(--accent); }
+#setBtn[data-cloud="error"]::after { display: block; background: var(--hot); }
 
 /* ---------- Event strip (boosts, races) ---------- */
 .events { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -309,7 +311,6 @@ body.calm .scene .cloud { display: none; }
     <div class="top-r">
       <button class="chip" id="streakChip" title="Серія днів">🔥 <span id="streakCount">0</span></button>
       <button class="chip" id="medalChip" title="Медалі чемпіонів">🏅 <span id="medalCount">0</span></button>
-      <button class="chip cloud" id="cloudChip" title="Збереження" hidden>☁️</button>
       <button class="chip" id="setBtn" aria-label="Налаштування">⚙️</button>
     </div>
   </header>
@@ -1391,9 +1392,9 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   const SYNC_KEY = 'collie-sync-code';
   const cloud = { st: 'local', mode: null, ref: null, code: store.get(SYNC_KEY), ready: false, writing: false, last: '' };
   function setCloud(st) {
-    cloud.st = st; const c = $('cloudChip');
-    c.hidden = st === 'local'; c.dataset.st = st;
-    c.textContent = st === 'ok' ? '☁️✓' : st === 'error' ? '☁️!' : '☁️…';
+    // Status rides on the settings button as a dot, so the header stays one row on phones.
+    cloud.st = st; const b = $('setBtn'); b.dataset.cloud = st;
+    b.title = { local: 'Налаштування', connecting: 'Налаштування · хмара підключається', waiting: 'Налаштування · хмара не відповідає', ok: 'Налаштування · прогрес у хмарі', error: 'Налаштування · хмара недоступна' }[st];
   }
   const isNewer = r => r && ((r.resetAt || 0) > (S.resetAt || 0) || ((r.resetAt || 0) === (S.resetAt || 0) && r.total > S.total * 1.0001 + 1));
   function considerRemote(saveDoc) {
@@ -1507,7 +1508,6 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   setInterval(cloudSave, 20000);
   $('medalChip').onclick = () => setTab('glory');
   $('streakChip').onclick = () => setTab('goals');
-  $('cloudChip').onclick = openSettings;
   $('setBtn').onclick = openSettings;
   document.addEventListener('pointerdown', () => { if (SET.sound || SET.music) audio(); }, { once: true });
 
