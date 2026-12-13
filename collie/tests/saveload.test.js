@@ -23,9 +23,7 @@ module.exports = [
       await g.E(() => { const S = window.__collie.S; S.mk.route.port = 3; S.ap.bulk = 4; S.auto.fab.on = false; S.wi.crowns = 7; if (S.lab) S.lab.res.farm = 9; });
       await g.E(() => { window.__collie.renderList(); });
       const a = await snap(g);
-      // The game saves on 'pagehide'. Playwright's reload does not reliably fire it (about 1 in 3 runs the
-      // old page's writes are lost, even sessionStorage), so fire it ourselves; the 5 s autosave has its own test.
-      await g.E(() => window.dispatchEvent(new Event('pagehide')));
+      // No explicit save: the game's own 'pagehide' handler must write the save before the reload.
       await p.reload(); await p.waitForFunction(() => !!window.__collie); await closeModals(p);
       const b = await snap(g);
       assert(a === b, 'state changed across reload:\n' + a + '\n' + b);

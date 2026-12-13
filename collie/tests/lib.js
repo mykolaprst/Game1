@@ -58,10 +58,12 @@ async function open(browser, opts = {}) {
     seeds[SAVE_KEY] = JSON.stringify(s);
   }
   Object.assign(seeds, opts.raw || {});
-  // Seed once per context: later reloads keep whatever the game saved.
+  // Seed once per tab: later reloads keep whatever the game saved. The flag lives in window.name, not in
+  // sessionStorage: a storage write made just before page.reload() is sometimes lost in Chromium (the old
+  // renderer's write never reaches the new document), and a lost flag would silently re-seed the old save.
   await ctx.addInitScript(seedsIn => {
-    if (sessionStorage.getItem('__seeded')) return;
-    sessionStorage.setItem('__seeded', '1');
+    if (location.protocol !== 'file:' || window.name === '__collie_seeded') return; // init scripts also run on about:blank
+    window.name = '__collie_seeded';
     localStorage.clear();
     for (const k of Object.keys(seedsIn)) localStorage.setItem(k, seedsIn[k]);
   }, seeds);

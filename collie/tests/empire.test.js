@@ -163,7 +163,9 @@ module.exports = [
         if (!S.lab) { S.port.biz[4].lvl = Math.max(1, S.port.biz[4].lvl); C.ensureLayers(); C.renderList(); }
         S.lab.money = 9; S.auto.lab.lv = 0; S.auto.lab.on = true;
       });
-      await goWorld(p, 'lab');
+      await g.E(() => window.__collie.ensureLayers());
+      await g.E(() => window.__collie.setTab('biz')); // re-renders the world row, so a just-opened lab gets its button
+      assert(await goWorld(p, 'lab') === 'lab', 'could not open the lab');
       const names = await tabNames(p);
       const ui = names.findIndex(n => /Покращення/.test(n));
       assert(ui >= 0, 'lab has no upgrades tab: ' + names.join('|'));
