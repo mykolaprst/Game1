@@ -626,6 +626,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     if (m) return `${m}:${String(sec).padStart(2, '0')}`;
     return sec + ' с';
   }
+  const durLong = s => s >= 86400 ? `${Math.floor(s / 86400)} д ${Math.floor(s % 86400 / 3600)} год` : dur(s);
   function h(tag, attrs, ...kids) {
     const el = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs || {})) {
@@ -680,6 +681,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     o.week = Object.assign(f.week, o.week);
     o.inv = Object.assign(f.inv, o.inv);
     if (!o.perks || typeof o.perks !== 'object') o.perks = {};
+    if (Array.isArray(o.boosts)) o.boosts = mergeBoosts(o.boosts);
     // v3 kept owned toys as a list; they become level 1.
     if (!o.toyLv || typeof o.toyLv !== 'object') o.toyLv = {};
     if (!o.platLv || typeof o.platLv !== 'object') o.platLv = {};
@@ -774,7 +776,17 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   const potentialMedals = () => Math.floor(Math.sqrt(S.total / 1e10));
   const claimable = () => Math.max(0, potentialMedals() - S.medalsEarned);
   function earn(v) { S.money += v; S.run += v; S.total += v; }
-  function addBoost(mult, sec, label) { S.boosts.push({ mult, until: now() + sec * boostDur() * 1000, label }); renderEvents(); }
+  // Boosts of the same kind don't multiply each other: a second cookie adds its time to the first one.
+  function mergeBoosts(list) {
+    const t = now(), out = [];
+    for (const b of list) {
+      if (!(b.until > t)) continue;
+      const same = out.find(o => o.label === b.label && o.mult === b.mult);
+      if (same) same.until += b.until - t; else out.push(Object.assign({}, b));
+    }
+    return out;
+  }
+  function addBoost(mult, sec, label) { S.boosts = mergeBoosts(S.boosts.concat({ mult, until: now() + sec * boostDur() * 1000, label })); renderEvents(); }
 
   // ================= RESOURCES: treats, balls, platinum =================
 
@@ -844,7 +856,7 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
   function useTreat(k, btn) {
     if (!(S.inv[k] > 0)) return deny(btn);
     S.inv[k]--;
-    if (k === 'x2') { addBoost(2, 600, 'Печиво'); celebrate('🍪 Прибуток ×2 на ' + dur(600 * boostDur()), 'gold'); }
+    if (k === 'x2') { addBoost(2, 600, 'Печиво'); const b = S.boosts.find(x => x.label === 'Печиво'); celebrate(`🍪 Прибуток ×2 · разом ${dur((b.until - now()) / 1000)}`, 'gold'); }
     if (k === 'warp') { const v = incomeFor(3600); earn(v); celebrate(`⏳ Стрибок у часі: +${money(v)}`, 'coins'); }
     if (k === 'auto') { autoUntil = Math.max(now(), autoUntil) + 60000 * boostDur(); renderEvents(); celebrate('📯 Зграя тапає за тебе!', 'bark'); }
     updateSceneBtns(); save();
@@ -2031,7 +2043,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     for (const b of S.boosts) {
       const s = h('span');
       wrap.append(h('div', { class: 'boost' }, `✨ ${b.label} ×${b.mult}`, s));
-      evRefs.push(() => { s.textContent = dur(Math.max(0, (b.until - now()) / 1000)); });
+      evRefs.push(() => { s.textContent = durLong(Math.max(0, (b.until - now()) / 1000)); });
     }
     if (autoUntil > t) {
       const s = h('span');
