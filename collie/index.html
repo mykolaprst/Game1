@@ -325,6 +325,9 @@ body.calm .scene .cloud { display: none; }
 .auto-acts .act { flex: 1; }
 .auto-tog { padding: 8px 14px; }
 .locked-item { opacity: 0.6; }
+.recipe { grid-template-columns: 56px 1fr auto; }
+.rc-acts { display: flex; flex-direction: column; gap: 6px; }
+.rc-acts .btn-ghost { padding: 6px 10px; }
 .scene-btn { position: absolute; top: 10px; z-index: 7; display: inline-flex; align-items: center; gap: 4px; max-width: 58%; border: none; border-radius: 999px; padding: 4px 10px 4px 5px; background: rgba(255, 255, 255, 0.92); color: #1d2a1c; font-weight: 900; font-size: 12.5px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .scene-btn img { width: 26px; height: 26px; flex: none; }
 .scene-btn:active { transform: translateY(2px); box-shadow: none; }
@@ -866,6 +869,16 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
     return resText(r);
   }
   const treatCount = () => S.inv.x2 + S.inv.warp + S.inv.auto;
+  const pieMult = () => !offlineCalc && (S.pieUntil || 0) > now() ? 3 : 1;
+  const RECIPES = [
+    { n: 'Святковий пиріг', d: 'Містечко і Фабрика заробляють ×3 протягом 30 хв (Комора й Довгий нюх подовжують). Ще один пиріг додає час.', cost: 10, art: () => ART.goods,
+      need: () => !!S.town, lock: 'Відкривається з Містечком',
+      go: n => { S.pieUntil = Math.max(now(), S.pieUntil || 0) + n * 1800e3 * boostDur(); renderEvents(); celebrate(`🏘 Святковий пиріг: Містечко і Фабрика ×3 · ${durLong((S.pieUntil - now()) / 1000)}`, 'fanfare'); } },
+    { n: 'Пекарня', d: '5 печивок → 1 тенісний м’ячик для Скарбнички', cost: 5, bulk: true, art: () => ART.ball,
+      go: n => { S.balls += n; celebrate(`🎾 +${num(n)} ${plural(n, 'м’ячик', 'м’ячики', 'м’ячиків')} з пекарні`, 'coins'); } },
+    { n: 'Платиновий торт', d: '60 печивок → 1 платинова вівця', cost: 60, bulk: true, art: () => ART.plat,
+      go: n => { S.plat += n; celebrate(`\uE001 +${num(n)} ${plural(n, 'платинова вівця', 'платинові вівці', 'платинових овець')}`, 'fanfare'); } }
+  ];
   function useTreat(k, btn) {
     if (!(S.inv[k] > 0)) return deny(btn);
     S.inv[k]--;
@@ -882,7 +895,30 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
       const cnt = h('span', { class: 'cnt' }, '×' + S.inv[k]);
       return h('div', { class: 'item', style: 'text-align:left' }, h('div', { class: 'pic' }, img(RES[k].art(), 'icon')), h('div', null, h('h3', null, T.n, ' ', cnt), h('p', null, T.d)), btn);
     });
+    // Cookie recipes: a way to spend a big pile of cookies.
+    const cookieCnt = rows[0].querySelector('.cnt');
+    const recipes = RECIPES.map(R => {
+      const locked = R.need && !R.need();
+      const btn = h('button', { class: 'act' }, '🍪 ' + R.cost);
+      const all = R.bulk ? h('button', { class: 'btn-ghost' }, 'Усе') : null;
+      const go = (times, b) => {
+        if (locked) return deny(b);
+        const n = Math.min(times, Math.floor(S.inv.x2 / R.cost));
+        if (n < 1) return deny(b);
+        S.inv.x2 -= n * R.cost; R.go(n);
+        cookieCnt.textContent = '×' + S.inv.x2;
+        recipes.forEach(r => r.sync()); updateSceneBtns(); save();
+      };
+      btn.addEventListener('click', () => go(1, btn));
+      if (all) all.addEventListener('click', () => go(Infinity, all));
+      const row = h('div', { class: 'item recipe' + (locked ? ' locked-item' : ''), style: 'text-align:left' }, h('div', { class: 'pic' }, img(R.art(), 'icon')),
+        h('div', null, h('h3', null, R.n), h('p', null, locked ? R.lock : R.d)), h('div', { class: 'rc-acts' }, btn, all));
+      row.sync = () => { setOff(btn, locked || S.inv.x2 < R.cost); if (all) setOff(all, locked || S.inv.x2 < R.cost * 2); };
+      row.sync();
+      return row;
+    });
     modal({ emoji: null, title: '🎒 Ласощі', node: h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, rows,
+      h('div', { class: 'sec-h', style: 'margin:6px 0 0' }, '🍪 Рецепти з печива'), recipes,
       h('p', { style: 'font-size:12.5px;color:var(--dim)' }, 'Ласощі дають скриня дня, замовлення, кістки-сюрпризи, події та «Прорив». Бережи їх для моменту, коли застряг.')),
       actions: [{ label: 'Закрити', primary: true }] });
   }
@@ -938,11 +974,11 @@ img.ic { background: none; object-fit: contain; margin: 0 !important; }
       tier: n => EV_TIERS[n] || null },
     town: { biz: TOWN_BIZ, upg: layerUpg(5e4, 8), st: () => S.town, cur: () => '🪙', e: () => '🏘', name: () => 'Містечко',
       names: () => TOWN_BIZ.map(B => B.name), mgrs: () => TOWN_BIZ.map(B => B.m), art: i => ART.town[i],
-      mult: () => woolMult() * goodsMult(), speed: () => 1,
+      mult: () => woolMult() * goodsMult() * pieMult(), speed: () => 1,
       tier: n => ({ p: 1e6 * Math.pow(100, n), r: { balls: 3 + 2 * n, plat: n % 2, x2: 1 } }) },
     fab: { biz: FAB_BIZ, upg: layerUpg(5e4, 8), st: () => S.fab, cur: () => '', e: () => '🏭', name: () => 'Фабрика',
       names: () => FAB_BIZ.map(B => B.name), mgrs: () => FAB_BIZ.map(B => B.m), art: i => ART.fab[i],
-      mult: () => ordersMult(), speed: () => Math.pow(1.5, tl('helmet')),
+      mult: () => ordersMult() * pieMult(), speed: () => Math.pow(1.5, tl('helmet')),
       tier: n => ({ p: 1e6 * Math.pow(100, n), r: { balls: 2 + n, plat: 1 + Math.floor(n / 3), warp: 1 } }) }
   };
   const isLayer = w => w === 'ev' || w === 'town' || w === 'fab';
@@ -2058,6 +2094,11 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       wrap.append(h('div', { class: 'boost' }, `✨ ${b.label} ×${b.mult}`, s));
       evRefs.push(() => { s.textContent = durLong(Math.max(0, (b.until - now()) / 1000)); });
     }
+    if ((S.pieUntil || 0) > t) {
+      const s = h('span');
+      wrap.append(h('div', { class: 'boost' }, '🏘 Пиріг ×3', s));
+      evRefs.push(() => { const l = (S.pieUntil - now()) / 1000; s.textContent = durLong(Math.max(0, l)); if (l <= 0) renderEvents(); });
+    }
     if (autoUntil > t) {
       const s = h('span');
       wrap.append(h('div', { class: 'boost auto' }, '📯 Автотап', s));
@@ -2437,7 +2478,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   save();
   requestAnimationFrame(frame);
   cloudInit();
-  if (location.hash === '#debug') window.__collie = { get S() { return S; }, spawnGold, spawnEscape, offerRace, startRace, startFrenzy, renderList, setTab, cloudSave, get cloud() { return cloud; }, grant, switchWorld, offerBreak, startBreak, useTreat, catchUp, get world() { return world; }, get brk() { return brk; }, nearestGoal, brkWall, ensureEv, ensureLayers, autoRun, LD, lTick };
+  if (location.hash === '#debug') window.__collie = { get S() { return S; }, spawnGold, spawnEscape, offerRace, startRace, startFrenzy, renderList, setTab, cloudSave, get cloud() { return cloud; }, grant, switchWorld, offerBreak, startBreak, useTreat, catchUp, openPantry, get world() { return world; }, get brk() { return brk; }, nearestGoal, brkWall, ensureEv, ensureLayers, autoRun, LD, lTick };
 
   // Installable app when served from its own site (not inside the Claude viewer).
   if ('serviceWorker' in navigator && !window.claude && /^https:$|^http:$/.test(location.protocol) && !/claude/.test(location.hostname) && document.querySelector('link[rel=manifest]')) {
