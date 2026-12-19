@@ -1556,12 +1556,12 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
   // ================= AUTOPILOT: head managers that buy for you =================
   // Zorya runs the farm (paid in town coins); Gvyntyk runs the town (paid in factory goods).
   const AUTO = {
-    main: { n: 'Управителька Зоря', done: 'стала', pay: 'town', base: 2e4, k: 14, max: 100, unlocked: () => !!S.town },
-    town: { n: 'Бригадир Гвинтик', done: 'став', pay: 'fab', base: 5e4, k: 14, max: 100, unlocked: () => !!S.fab },
-    fab: { n: 'Боцман Якорик', done: 'став', pay: 'port', base: 8e4, k: 14, max: 100, unlocked: () => !!S.port },
-    port: { n: 'Професорка Колба', done: 'стала', pay: 'lab', base: 1e5, k: 14, max: 100, unlocked: () => !!S.lab },
+    main: { n: 'Управителька Зоря', done: 'стала', pay: 'town', base: 2e4, k: 14, max: 150, unlocked: () => !!S.town },
+    town: { n: 'Бригадир Гвинтик', done: 'став', pay: 'fab', base: 5e4, k: 14, max: 150, unlocked: () => !!S.fab },
+    fab: { n: 'Боцман Якорик', done: 'став', pay: 'port', base: 8e4, k: 14, max: 150, unlocked: () => !!S.port },
+    port: { n: 'Професорка Колба', done: 'стала', pay: 'lab', base: 1e5, k: 14, max: 150, unlocked: () => !!S.lab },
     // The lab is the last world, so its assistant is paid with the lab's own grants.
-    lab: { n: 'Лаборант Пробірка', done: 'став', pay: 'lab', base: 3e5, k: 14, max: 100, unlocked: () => !!S.lab }
+    lab: { n: 'Лаборант Пробірка', done: 'став', pay: 'lab', base: 3e5, k: 14, max: 150, unlocked: () => !!S.lab }
   };
   // Which head manager is hired with each world's money (shown on that world's upgrades tab).
   const AUTO_IN = { town: 'main', fab: 'town', port: 'fab', lab: 'port' };
@@ -1570,9 +1570,14 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
   const autoLv = k => (S.auto && S.auto[k] && S.auto[k].lv) || 0;
   const autoCost = k => autoLv(k) >= AUTO[k].max ? null : Math.log10(AUTO[k].base) + autoLv(k) * Math.log10(AUTO[k].k);
   const autoRateOf = k => autoLv(k) ? (1 + autoLv(k)) * apTurbo() : 0; // purchases per second
-  // Head managers also run the business: each level ×1,2 to their world's income, every 10 levels ×10 more.
-  const AUTO_MS = 10, AUTO_LV = Math.log10(1.2);
-  const lAuto = k => { const l = autoLv(k); return l * AUTO_LV + Math.floor(l / AUTO_MS); };
+  // Head managers also run the business, and their bonus grows with the world itself:
+  // each level ×1,2, every 10 levels ×10, and each level adds 0,2% of the world's earned magnitude (its log).
+  // The last part keeps a level worth buying at any size (×10+ per level on a 10^500 farm). It is bounded:
+  // at the max level it lengthens the world's number by at most 30%.
+  const AUTO_MS = 10, AUTO_LV = Math.log10(1.2), AUTO_SC = 0.002;
+  const autoT = k => Math.max(0, k === 'main' ? S.total : (LD[k] && LD[k].st() ? LD[k].st().total : 0)) || 0;
+  const lAutoAt = (k, l) => l ? l * AUTO_LV + Math.floor(l / AUTO_MS) + AUTO_SC * l * autoT(k) : 0;
+  const lAuto = k => lAutoAt(k, autoLv(k));
   function buyAuto(k, btn) {
     const c = autoCost(k), L = LD[AUTO[k].pay].st();
     if (c == null || !L) return;
@@ -3183,7 +3188,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       const main = c == null ? h('span', { class: 'done-tag' }, 'Макс ✓') : btn(`${lv ? '⬆' : 'Найняти'} ${lMoney(A.pay, c)}`, null, b => { buyAuto(k, b); }, () => !!LD[A.pay].st() && LD[A.pay].st().money >= c);
       const tog = lv ? btn(st.on ? 'Пауза' : 'Увімкнути', 'btn-ghost', () => { st.on = !st.on; sfx.tick(); save(); openAuto(true); }) : null;
       const sub = h('small');
-      upd.push(() => setText(sub, lv ? `${W.e} ${W.n} · ${st.on ? 'працює' : 'на паузі'} · дохід ×${xN(lAuto(k))} · ${num(autoRateOf(k))} покупок/с${lv < A.max ? ` · на ${(Math.floor(lv / AUTO_MS) + 1) * AUTO_MS} рівні ×10` : ''}` : `Керуватиме: ${W.e} ${W.n}. Платиш валютою ${k === 'lab' ? 'самої Лабораторії' : 'наступного світу'}`));
+      upd.push(() => setText(sub, lv ? `${W.e} ${W.n} · ${st.on ? 'працює' : 'на паузі'} · дохід ×${xN(lAuto(k))}${lv < A.max ? ` · наступний рівень ще ×${xN(lAutoAt(k, lv + 1) - lAuto(k))}` : ''} · ${num(autoRateOf(k))} покупок/с` : `Керуватиме: ${W.e} ${W.n}. Платиш валютою ${k === 'lab' ? 'самої Лабораторії' : 'наступного світу'}`));
       return h('div', { class: 'ol-row' }, img(AUTO_ART[k]()), h('div', null, h('b', null, `${A.n}${lv ? ' ' + roman(lv) : ''}`)), sub, h('div', { class: 'ol-btns' }, main, tog));
     });
     node.append(olSec('🧭 Управителі світів', ...rows));
@@ -4517,7 +4522,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   save();
   requestAnimationFrame(frame);
   cloudInit();
-  if (location.hash === '#debug') window.__collie = { get S() { return S; }, starParts, starRate, starTick, buyTower, towerL, cupTable, cupDays, cupFinal, cupScore, wiRankChange, wiPassiveParts, wiPassive, wiOffline, wiOpGain, wiAdvance, claimDaily, dealerRun, catchUpW: s => catchUp(s), get lastTap() { return lastTap; }, freshLayer, LAB_BIZ, switchWorld, autoRun, autoRateOf, wiTick, wiRank, wiSeason, rivalMoves, lWorld, wiGain, openAuto, nightShift, lStake, startOlig, ecoTick, upgraderBuy, lEco, ecoWL, capRateL, capPlan, agPlan, capCands, hire, buyOff, buySmug, autoPick, get agLast() { return agLast; }, mkNews, mkTick, burst, spawnGold, spawnLayerGold, mysteryCrate, autoReport, spawnEscape, offerRace, startRace, startFrenzy, renderList, setTab, cloudSave, get cloud() { return cloud; }, grant, switchWorld, offerBreak, startBreak, useTreat, catchUp, openPantry, get world() { return world; }, get brk() { return brk; }, nearestGoal, brkWall, ensureEv, ensureLayers, autoRun, LD, lTick, openMap, setLTab, LAYERS, resLv, upgAt, openUpg, lOpenUpg, tapLc, get ltab() { return ltab; }, openChronicle, storyCheck, toEmp, setETab, STORY, get rankSeen() { return rankSeen; }, rankDrama };
+  if (location.hash === '#debug') window.__collie = { get S() { return S; }, incL, lAuto, autoCost, lMk, starParts, starRate, starTick, buyTower, towerL, cupTable, cupDays, cupFinal, cupScore, wiRankChange, wiPassiveParts, wiPassive, wiOffline, wiOpGain, wiAdvance, claimDaily, dealerRun, catchUpW: s => catchUp(s), get lastTap() { return lastTap; }, freshLayer, LAB_BIZ, switchWorld, autoRun, autoRateOf, wiTick, wiRank, wiSeason, rivalMoves, lWorld, wiGain, openAuto, nightShift, lStake, startOlig, ecoTick, upgraderBuy, lEco, ecoWL, capRateL, capPlan, agPlan, capCands, hire, buyOff, buySmug, autoPick, get agLast() { return agLast; }, mkNews, mkTick, burst, spawnGold, spawnLayerGold, mysteryCrate, autoReport, spawnEscape, offerRace, startRace, startFrenzy, renderList, setTab, cloudSave, get cloud() { return cloud; }, grant, switchWorld, offerBreak, startBreak, useTreat, catchUp, openPantry, get world() { return world; }, get brk() { return brk; }, nearestGoal, brkWall, ensureEv, ensureLayers, autoRun, LD, lTick, openMap, setLTab, LAYERS, resLv, upgAt, openUpg, lOpenUpg, tapLc, get ltab() { return ltab; }, openChronicle, storyCheck, toEmp, setETab, STORY, get rankSeen() { return rankSeen; }, rankDrama };
 
   // Installable app when served from its own site (not inside the Claude viewer).
   if ('serviceWorker' in navigator && !window.claude && /^https:$|^http:$/.test(location.protocol) && !/claude/.test(location.hostname) && document.querySelector('link[rel=manifest]')) {
