@@ -212,7 +212,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .timer { flex: 0 0 64px; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--card-2); font-size: 12px; font-weight: 800; color: var(--dim); font-variant-numeric: tabular-nums; }
 .buy { flex: 1; min-width: 0; border-radius: 11px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 13px; }
 .ms { height: 5px; border-radius: 3px; background: var(--bar); overflow: hidden; }
-.ms i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--hot)); transition: width 0.25s; }
+.ms i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--hot)); }
 .ms-label { font-size: 10.5px; color: var(--dim); margin-top: -2px; }
 
 /* ---------- Managers / upgrades ---------- */
@@ -313,6 +313,10 @@ body:has(.bulk-bar:not(.idle)) .toast { bottom: calc(136px + env(safe-area-inset
 
 body.calm *, body.calm *::before, body.calm *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 body.calm .scene .cloud { display: none; }
+/* Battery: decorative loops pause when the player is idle; the saver mode hides them. */
+body.idle .scene .cloud, body.idle .dog img, body.idle .order.ready, body.idle .icon-btn.ready, body.idle .scene-btn.glow, body.idle #impBtn.full, body.idle .bar .fill.fast { animation-play-state: paused; }
+body.saver .scene .cloud { display: none; }
+body.saver .dog img, body.saver .order.ready, body.saver .icon-btn.ready, body.saver .scene-btn.glow, body.saver #impBtn.full, body.saver .bar .fill.fast { animation: none; }
 @media (prefers-reduced-motion: reduce) { .scene .cloud { display: none; } }
 /* ---------- v3: event worlds, treats, goal line, treasury ---------- */
 .scene[data-world="winter"] { background-image: url(art/ev-winter.webp); }
@@ -399,7 +403,7 @@ body.calm .scene .cloud { display: none; }
 .ol-shadow button { all: unset; cursor: pointer; text-align: center; padding: 8px 0; border-radius: 10px; border: 1px solid var(--line); font-weight: 800; font-size: 13px; }
 .ol-shadow button.on { background: #7b4bd6; color: #fff; border-color: #7b4bd6; }
 .ol-risk { height: 8px; border-radius: 6px; background: color-mix(in srgb, var(--line) 80%, transparent); overflow: hidden; margin-top: 8px; }
-.ol-risk i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffd23f, #ff8a3c, #d9534f); transition: width 0.8s; }
+.ol-risk i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffd23f, #ff8a3c, #d9534f); }
 .ol-note { font-size: 12px; color: var(--dim); margin-top: 4px; text-align: left; }
 .ol-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; grid-column: 2 / 4; }
 .ol-bal > div.mul { background: color-mix(in srgb, var(--good) 20%, var(--card)); }
@@ -485,7 +489,7 @@ body.calm .burst { animation: burstCalm 2.4s linear forwards; }
 .goal-line small { color: var(--dim); font-size: 11.5px; }
 .goal-line .eta { font-weight: 900; font-size: 12.5px; font-variant-numeric: tabular-nums; text-align: right; }
 .goal-line .gb { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: var(--bar); overflow: hidden; }
-.goal-line .gb i { display: block; height: 100%; width: 0; background: var(--good); transition: width 0.3s; }
+.goal-line .gb i { display: block; height: 100%; width: 0; background: var(--good); }
 .goal-line.ready { box-shadow: 0 0 0 2px var(--good), var(--shadow); }
 .goal-line.wall .eta { color: var(--hot); }
 .wallet { display: flex; gap: 8px; flex-wrap: wrap; font-weight: 900; font-size: 15px; }
@@ -595,7 +599,7 @@ body.calm .gold-sheep{animation:none!important;left:50%!important;margin-left:-3
 .chr-goal b{display:block;font-size:13px}
 .chr-goal .chr-s{display:block;font-size:11.5px;color:var(--dim);line-height:1.3}
 .chr-goal .gb{height:5px;border-radius:3px;background:var(--bar);overflow:hidden;margin-top:5px}
-.chr-goal .gb i{display:block;height:100%;width:0;background:#e0a100;transition:width .3s}
+.chr-goal .gb i{display:block;height:100%;width:0;background:#e0a100}
 .chr-goal .act.sm{min-height:40px}
 .chr-list{display:flex;flex-direction:column;gap:6px;max-height:58vh;overflow-y:auto;text-align:left;margin:4px 0 8px}
 .chr-it{display:grid;grid-template-columns:32px minmax(0,1fr);gap:8px;align-items:start;padding:8px 10px;border-radius:12px;border:1px solid var(--line)}
@@ -1007,7 +1011,9 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
 
   // ================= SETTINGS =================
   const SET = Object.assign({ vib: true, sound: true, music: false, calm: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) }, store.get(SETTINGS) || {});
-  const saveSettings = () => { store.set(SETTINGS, SET); document.body.classList.toggle('calm', SET.calm); };
+  let batLow = false;
+  const saverOn = () => !!SET.saver || batLow;
+  const saveSettings = () => { store.set(SETTINGS, SET); document.body.classList.toggle('calm', SET.calm); document.body.classList.toggle('saver', saverOn()); };
 
   // ================= STATE =================
   function fresh() {
@@ -1151,6 +1157,7 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
   let tab = 'biz', ltab = 'biz', buyN = 1;
 
   // Runtime-only state (not saved).
+  let lastInput = performance.now(); // last user input, for the battery-friendly frame rate
   let beatOn = true, autoSq = 0, heat = 0, lastTap = 0, frenzyUntil = 0, lastBuyAt = now(), offlineCalc = false;
   let nextGold = now() + rand(40, 70) * 1000, gold = null;
   let nextEscape = now() + rand(100, 160) * 1000, escape = null;
@@ -1760,7 +1767,7 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
     }
     const ready = S.money >= g.cost, w = brkWall(g);
     el.classList.toggle('ready', ready); el.classList.toggle('wall', !ready && w > 300);
-    el.querySelector('.gb i').style.width = Math.min(100, pw(S.money - g.cost) * 100) + '%';
+    setW(el.querySelector('.gb i'), Math.min(100, pw(S.money - g.cost) * 100) + '%');
     setText(el.querySelector('.eta'), ready ? 'Можна!' : isFinite(w) && w < 365 * 86400 ? '≈ ' + durLong(w) : money(g.cost));
   }
 
@@ -1949,8 +1956,8 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
     if (ev) lEarn(ev, v); else earn(v);
     if (!auto) { track('taps'); if (rhythm) track('rhythm'); }
     if (auto) {
-      // Auto-taps only show a number now and then, and none on the Imperia screen.
-      if (t - autoSq > 600 && world !== 'emp') {
+      // Auto-taps only show a number now and then: none on the Imperia screen, while idle or in battery saver.
+      if (t - autoSq > 600 && world !== 'emp' && !saverOn() && !document.body.classList.contains('idle')) {
         autoSq = t;
         const r = sceneRect(), d = dogRect(), x = d.left + d.width * rand(0.3, 0.7) - r.left, y = d.top + d.height * rand(0.2, 0.5) - r.top - 20;
         floatText(x, y, '+' + (ev ? lMoney(ev, v) : money(v)), ''); dogEl.classList.add('squish'); setTimeout(() => dogEl.classList.remove('squish'), 60);
@@ -2482,11 +2489,17 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
 
   // ================= VISUAL FX =================
   const fx = $('fx'), fxc = fx.getContext('2d');
+  // Bars: write a width only when it moved by half a percent or more, so a 60-fps loop does not force layout.
+  function setW(el, w) {
+    if (!el) return;
+    const v = typeof w === 'string' && w.endsWith('%') ? (Math.round(parseFloat(w) * 2) / 2) + '%' : w;
+    if (el._w !== v) { el._w = v; el.style.width = v; }
+  }
   let parts = [], fxDirty = false;
   function sizeFx() { const d = Math.min(2, window.devicePixelRatio || 1); fx.width = innerWidth * d; fx.height = innerHeight * d; fxc.setTransform(d, 0, 0, d, 0, 0); }
   window.addEventListener('resize', sizeFx); sizeFx();
   function confetti(x, y, n = 50, colors = ['#ffb400', '#ff5a3c', '#2e9b4f', '#3b8bff', '#ff7bc4', '#ffffff']) {
-    if (SET.calm) return;
+    if (SET.calm || saverOn()) return;
     for (let k = 0; k < n; k++) {
       const a = rand(-Math.PI * 0.95, -Math.PI * 0.05), sp = rand(160, 520);
       parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rand(0, 6.28), vr: rand(-10, 10), s: rand(5, 9), c: colors[k % colors.length], life: rand(0.9, 1.6) });
@@ -2681,7 +2694,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       ordersEl.append(card);
       refs.push({ kind: 'order', f: () => {
         const p = orderProgress(o), done = p >= o.need;
-        fill.style.width = (o.type === 'earn' ? Math.min(100, pw(p - o.need) * 100) : Math.max(0, p) / o.need * 100) + '%';
+        setW(fill, (o.type === 'earn' ? Math.min(100, pw(p - o.need) * 100) : Math.max(0, p) / o.need * 100) + '%');
         setText(cnt, o.type === 'earn' ? `${money(p)} / ${money(o.need)}` : `${Math.max(0, Math.floor(p))} / ${o.need}`);
         card.classList.toggle('ready', done); setOff(btn, !done);
         setText(btn, done ? `+${money(incomeFor(o.reward * rewardMult()))}` : 'Забрати');
@@ -3714,7 +3727,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     if (G) {
       const go = h('button', { class: 'act sm' }, 'До мети →'); go.addEventListener('click', () => { sfx.tick(); G.go(); });
       card.append(h('div', { class: 'chr-goal' }, h('div', null, h('b', null, '🎯 ' + G.t), sub, h('div', { class: 'gb' }, fill)), go));
-      upd.push(() => { let p = 0; try { p = G.p(); } catch (e) {} fill.style.width = (Math.max(0, Math.min(1, p)) * 100).toFixed(1) + '%'; try { setText(sub, G.s()); } catch (e) {} });
+      upd.push(() => { let p = 0; try { p = G.p(); } catch (e) {} setW(fill, (Math.max(0, Math.min(1, p)) * 100).toFixed(1) + '%'); try { setText(sub, G.s()); } catch (e) {} });
     }
     return card;
   }
@@ -3733,7 +3746,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       el.setAttribute('aria-label', `Розділ ${chNum(ch)}: ${C.n}. Мета: ${C.g.t}`);
     }
     let p = 0; try { p = C.g.p(); } catch (e) {}
-    el.querySelector('.gb i').style.width = (Math.max(0, Math.min(1, p)) * 100).toFixed(1) + '%';
+    setW(el.querySelector('.gb i'), (Math.max(0, Math.min(1, p)) * 100).toFixed(1) + '%');
     let s = ''; try { s = C.g.s(); } catch (e) {}
     setText(el.querySelector('small'), `Розділ ${chNum(ch)} · ${s}`);
   }
@@ -3775,7 +3788,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       track));
     upd.push(() => {
       const f = incL('main'), have = E.cap, c = offL(), p = Math.min(1, pw(have - c));
-      barI.style.width = (p * 100).toFixed(1) + '%';
+      setW(barI, (p * 100).toFixed(1) + '%');
       setText(fromTo, `🏡 Ферма: ${farm(f)} → ${farm(f + OFF_W + (E.off < OFF_SHN ? OFF_SH * autoT('main') : 0))}`);
       setText(etaT, have >= c ? 'Можна купувати!' : `${Math.floor(p * 100)}% · ще ${etaTxt(pw(lsub(c, have) - capRateL()))}`);
     });
@@ -4043,7 +4056,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       refs.push({ kind: 'fn', f: () => {
         timer.textContent = dur(Math.max(0, (evEndMs() - now()) / 1000)).replace(/^(\d+):/, (m, hh) => hh >= 24 ? `${Math.floor(hh / 24)} д ${hh % 24}:` : m);
         const T = EV_TIERS[E.tier], prev = E.tier ? EV_TIERS[E.tier - 1].p : 0;
-        bar.style.width = T ? Math.max(0, Math.min(100, (pw(E.total) - prev) / (T.p - prev) * 100)) + '%' : '100%';
+        setW(bar, T ? Math.max(0, Math.min(100, (pw(E.total) - prev) / (T.p - prev) * 100)) + '%' : '100%');
         nextTxt.textContent = T ? `Зароблено ${evMoney(E.total)} · до нагороди ${resText(T.r)} лишилось ${evMoney(lsub(Math.log10(T.p), E.total))}` : 'Усі нагороди події зібрано! 🎉';
         [...track.children].forEach((el, j) => el.classList.toggle('on', E.tier > j));
       } });
@@ -4055,7 +4068,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       const bar = h('i'), nextTxt = h('small', { style: 'color:var(--dim)' });
       refs.push({ kind: 'fn', f: () => {
         const T = D.tier(L.tier), prev = L.tier ? D.tier(L.tier - 1).p : 0;
-        bar.style.width = Math.min(100, Math.max(0, Math.max(0, L.total) - prev) / Math.max(1e-9, T.p - prev) * 100) + '%';
+        setW(bar, Math.min(100, Math.max(0, Math.max(0, L.total) - prev) / Math.max(1e-9, T.p - prev) * 100) + '%');
         nextTxt.textContent = `Нагорода №${L.tier + 1}: ${resText(T.r)} за ${lMoney(k, T.p)} зароблених · зараз ${lMoney(k, L.total)}`;
       } });
       list.append(h('div', { class: 'card' }, h('p', { style: 'margin:0;font-size:13.5px' }, LAYER_ABOUT[k]), h('div', { class: 'ev-bar' }, bar), nextTxt));
@@ -4095,7 +4108,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     chest.addEventListener('click', () => claimDaily(chest));
     const rows = d.ids.map((id, j) => {
       const D = DAILY[id], fill = h('i'), cnt = h('small');
-      refs.push({ kind: 'fn', f: () => { fill.style.width = (d.prog[j] / D.n * 100) + '%'; cnt.textContent = `${Math.floor(d.prog[j])}/${D.n}`; } });
+      refs.push({ kind: 'fn', f: () => { setW(fill, (d.prog[j] / D.n * 100) + '%'); cnt.textContent = `${Math.floor(d.prog[j])}/${D.n}`; } });
       return h('div', { class: 'ch' }, h('div', { class: 'ce' }, D.e), h('div', null, h('b', null, D.t), h('div', { class: 'ob' }, fill)), cnt);
     });
     refs.push({ kind: 'fn', f: () => {
@@ -4231,9 +4244,9 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       evRefs.push(() => {
         if (!brk) return;
         const left = Math.max(0, (B.until - now()) / 1000);
-        if (B.state === 'offer') { sub.textContent = `Застряг? Прорив! ${B.type === 'hunt' ? 'Нагорода: 🎾×2 🍪×1 і гроші · ' : B.type === 'rain' ? 'Лови всіх! · ' : ''}ще ${dur(left)}`; fill.style.width = '0'; }
-        else if (B.type === 'rain') { sub.textContent = `Зловлено ${B.caught} · лишилось ${dur(left)}`; fill.style.width = (left / 20 * 100) + '%'; act.textContent = '🐑' + B.caught; }
-        else { const got = gotOf(B), pct = Math.min(100, pw(got - B.target) * 100); sub.textContent = `${money(got)} · лишилось ${dur(left)} · тапай!`; fill.style.width = pct + '%'; act.textContent = Math.floor(pct) + '%'; }
+        if (B.state === 'offer') { sub.textContent = `Застряг? Прорив! ${B.type === 'hunt' ? 'Нагорода: 🎾×2 🍪×1 і гроші · ' : B.type === 'rain' ? 'Лови всіх! · ' : ''}ще ${dur(left)}`; setW(fill, '0'); }
+        else if (B.type === 'rain') { sub.textContent = `Зловлено ${B.caught} · лишилось ${dur(left)}`; setW(fill, (left / 20 * 100) + '%'); act.textContent = '🐑' + B.caught; }
+        else { const got = gotOf(B), pct = Math.min(100, pw(got - B.target) * 100); sub.textContent = `${money(got)} · лишилось ${dur(left)} · тапай!`; setW(fill, pct + '%'); act.textContent = Math.floor(pct) + '%'; }
       });
     }
     if (race) {
@@ -4244,8 +4257,8 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       evRefs.push(() => {
         if (!race) return;
         const left = Math.max(0, (race.until - now()) / 1000);
-        if (race.state === 'offer') { sub.textContent = `Нагорода: прибуток ×2 на 3 хв · пропозиція ще ${dur(left)}`; fill.style.width = '0'; }
-        else { const got = gotOf(race), pc = Math.min(100, pw(got - race.target) * 100); sub.textContent = `${money(got)} · лишилось ${dur(left)} · тапай і лови Азарт!`; fill.style.width = pc + '%'; act.textContent = Math.floor(pc) + '%'; }
+        if (race.state === 'offer') { sub.textContent = `Нагорода: прибуток ×2 на 3 хв · пропозиція ще ${dur(left)}`; setW(fill, '0'); }
+        else { const got = gotOf(race), pc = Math.min(100, pw(got - race.target) * 100); sub.textContent = `${money(got)} · лишилось ${dur(left)} · тапай і лови Азарт!`; setW(fill, pc + '%'); act.textContent = Math.floor(pc) + '%'; }
       });
     }
   }
@@ -4255,7 +4268,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   // Milestone bar: speed ×2 every 25 levels up to 2000, then profit ×2 every 500 levels.
   function msBar(r, l) {
     const next = nextMs(l), prev = l < 2000 ? ([...MILESTONES].reverse().find(m => m <= l) || 0) : 2000 + 100 * deep(l);
-    r.msFill.style.width = ((l - prev) / (next - prev) * 100) + '%';
+    setW(r.msFill, ((l - prev) / (next - prev) * 100) + '%');
     setText(r.msLabel, `${l}/${next} до ${next > 2000 ? 'прибутку' : 'швидкості'} ×2`);
   }
   function refreshLBiz(r, slow) {
@@ -4277,10 +4290,13 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     if (!r.hire.hidden) { setText(r.hire, `🐕 Найняти ${D.mgrs()[i]} · ${lMoney(k, D.biz[i].lm)}`); setOff(r.hire, L.money < D.biz[i].lm); }
     msBar(r, b.lvl);
   }
+  let lastMoneyT = 0;
   function refresh(force) {
     const evw = isLayer(world) && LD[world].st() ? world : null;
-    { const mt = evw ? lMoney(evw, LD[evw].st().money) : money(S.money), me = $('money'); setText(me, mt); if (me.dataset.len != mt.length) { me.dataset.len = mt.length; fitMoney(); } }
-    const tnow = performance.now(), slow = force || tnow - lastSlow > 150;
+    const tnow0 = performance.now();
+    const idleUi = tnow0 - lastInput > 4000;
+    if (force || tnow0 - lastMoneyT > (idleUi ? 250 : 80)) { lastMoneyT = tnow0; const mt = evw ? lMoney(evw, LD[evw].st().money) : money(S.money), me = $('money'); setText(me, mt); if (me.dataset.len != mt.length) { me.dataset.len = mt.length; fitMoney(); } }
+    const tnow = performance.now(), slow = force || tnow - lastSlow > (idleUi ? 400 : 150);
     if (slow) slowN++;
     for (const r of refs) {
       if (r.kind === 'cost') { if (slow) setOff(r.btn, (r.have ? r.have() : S.money) < r.cost || (r.need && !r.need())); continue; }
@@ -4390,6 +4406,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       row('music', 'Музика', 'Тиха мелодія на фоні'),
       row('vib', 'Вібрація', vibNote),
       row('calm', 'Менше руху', 'Без конфеті, тряски й анімацій'),
+      row('saver', 'Економія батареї', 'Менше кадрів, без декоративних анімацій. Вмикається сама, коли заряд нижче 20%'),
       syncBox),
       actions: [{ label: 'Готово', primary: true }] });
   }
@@ -4397,14 +4414,36 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   // ================= LOOP & EVENTS =================
   let last = performance.now(), lastEv = 0;
   // One bad frame must never stop the game: errors are logged and the loop goes on.
+  // Battery: full 60 fps only while something moves (input in the last 4 s, confetti, frenzy, a chase or race).
+  // Otherwise the loop runs on a timer at 10 fps, 5 fps after 8 s idle (saver: 20 fps active, 4 fps idle) and stops while the page is hidden.
+  // Income is time-based, so the frame rate never changes the economy.
+  const IDLE_MS = 4000;
+  let loopRaf = 0, loopT = 0, idleCls = false;
   function frame(t) {
-    try { frameBody(t); } catch (e) { console.error(e); }
-    requestAnimationFrame(frame);
+    loopRaf = 0; loopT = 0;
+    try { frameBody(typeof t === 'number' ? t : performance.now()); } catch (e) { console.error(e); }
+    schedule();
   }
+  function schedule() {
+    if (loopRaf || loopT || document.hidden) return;
+    const tp = performance.now(), act = tp - lastInput < IDLE_MS || parts.length > 0 || now() < frenzyUntil || !!escape || (race && race.state === 'run') || (brk && brk.state === 'run');
+    const idle = tp - lastInput > 8000;
+    if (idle !== idleCls) { idleCls = idle; document.body.classList.toggle('idle', idle); }
+    if (act && !saverOn()) loopRaf = requestAnimationFrame(frame);
+    else loopT = setTimeout(frame, act ? 50 : saverOn() ? 250 : idle ? 200 : 100);
+  }
+  function wake() { lastInput = performance.now(); if (loopT) { clearTimeout(loopT); loopT = 0; schedule(); } }
+  for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll']) addEventListener(ev, wake, { passive: true, capture: true });
+  try {
+    if (navigator.getBattery) navigator.getBattery().then(b => {
+      const upd = () => { const v = !b.charging && b.level <= 0.2; if (v !== batLow) { batLow = v; saveSettings(); if (v) toast('🔋 Заряд нижче 20% — вмикаю економію батареї'); } };
+      upd(); b.addEventListener('levelchange', upd); b.addEventListener('chargingchange', upd);
+    }).catch(() => {});
+  } catch (e) {}
   // The combo meter: DOM writes only when a value changes (it sits at 0 most of the time).
   let heatPct = -1, heatHid = null;
   function heatUi(pct, label, hid) {
-    if (pct !== heatPct) { heatPct = pct; $('heatFill').style.width = pct + '%'; }
+    if (pct !== heatPct) { heatPct = pct; setW($('heatFill'), pct + '%'); }
     setText($('heatL'), label);
     if (hid !== heatHid) { heatHid = hid; $('heatW').hidden = hid; }
   }
@@ -4440,7 +4479,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     } else if (beatOn) { beatEl.style.opacity = '0'; beatOn = false; }
     if (escape) {
       const left = (escape.until - tn) / 6000;
-      escape.bar.firstChild.style.width = Math.max(0, left * 100) + '%';
+      setW(escape.bar.firstChild, Math.max(0, left * 100) + '%');
       if (left <= 0) endEscape();
     }
     if (tn > mkNextTick) mkTick(tn);
@@ -4605,7 +4644,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { save(); cloudSave(); if (AC && AC.state === 'running') AC.suspend().catch(() => {}); }
-    else { if (AC && (SET.sound || SET.music)) AC.resume().catch(() => {}); catchUp((now() - S.saved) / 1000); save(); last = performance.now(); refresh(true); showBasket(); }
+    else { if (AC && (SET.sound || SET.music)) AC.resume().catch(() => {}); catchUp((now() - S.saved) / 1000); save(); last = performance.now(); refresh(true); showBasket(); lastInput = performance.now(); schedule(); }
   });
   window.addEventListener('pagehide', () => { save(); cloudSave(); });
   setInterval(save, 5000);
@@ -4635,7 +4674,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   $('impBtn').addEventListener('pointerdown', e => e.stopPropagation());
   $('impBtn').onclick = fireImp;
   save();
-  requestAnimationFrame(frame);
+  schedule();
   cloudInit();
   // Debug: the farm's income split into its sources, as logs (orders of magnitude), for balance work.
   // Balance metrics. Each world's log T_i = c_i + Σ_j K_ij·T_j: K holds every "share of a log" term
