@@ -474,6 +474,9 @@ body.calm .burst { animation: burstCalm 2.4s linear forwards; }
 .scene-btn img { width: 26px; height: 26px; flex: none; }
 .scene-btn:active { transform: translateY(2px); box-shadow: none; }
 #pantryBtn { right: 10px; padding-right: 11px; }
+#impBtn { left: 10px; padding: 4px 11px 4px 8px; background: rgba(20, 24, 40, 0.78); color: #fff; }
+#impBtn.full { background: #ffd23f; color: #2a1d00; animation: bob 1.2s ease-in-out infinite; box-shadow: 0 0 0 2px #fff, 0 0 14px rgba(255, 210, 63, 0.8); }
+#impBtn .imp-e { font-size: 15px; }
 .scene-btn.glow { box-shadow: 0 0 0 2px var(--accent), 0 2px 0 rgba(0, 0, 0, 0.15); animation: bob 1.2s ease-in-out infinite; }
 .goal-line { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: center; width: 100%; border: none; text-align: left; padding: 9px 12px; border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); font: inherit; }
 .goal-line .ge { font-size: 20px; line-height: 1; }
@@ -648,6 +651,7 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
     <div class="heat-l" id="heatW" hidden>🔥 <span id="heatL"></span></div>
     <div class="heat"><i id="heatFill"></i></div>
     <button class="scene-btn" id="pantryBtn" hidden aria-label="Ласощі"></button>
+    <button class="scene-btn imp-btn" id="impBtn" hidden aria-label="Імпульс"><span class="imp-e">⚡</span><span id="impL"></span></button>
   </section>
   <!-- Boosts and race/break cards sit under the scene, so the tap area never moves under the finger. -->
   <div class="events" id="events"></div>
@@ -1023,6 +1027,7 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
       // Weekly «Кубок Світової ради»: daily closes give Cup points, Sunday's rollover runs the final.
       // votes = lifetime Cup points, champ = Cups won, laurels = 🌿 (+10% all worlds each, max 10), fin = last final.
       rada: { wk: -1, pts: { me: 0, cat: 0, husky: 0, poodle: 0, dachs: 0, shep: 0 }, days: {}, votes: 0, champ: 0, laurels: 0, fin: null },
+      imp: { q: 0, n: 0, sig: 0 }, // ⚡ Імпульс: q = charge 0..1, n = fired, sig = mean stall while charging
       star: { tw: 0, got: 0 }, // ⭐ Зірки: tw = levels of the 🗼 Зоряна вежа, got = stars from the steady income (stats)
       eco: { on: 0, v: 2, cap: ZERO, c: [0, 0, 0, 0, 0, 0], off: 0, audits: 0, smug: 0, smugAt: 0, ag: { up: { lv: 0, on: true }, deal: { lv: 0, on: true } } },
       auto: { main: { on: true, lv: 0 }, town: { on: true, lv: 0 }, fab: { on: true, lv: 0 }, port: { on: true, lv: 0 }, lab: { on: true, lv: 0 } }
@@ -1064,6 +1069,9 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
     if (o.ev) o.ev.upg = (o.ev.upg || []).filter(u => u >= 0 && u < EV_UPG.length);
     if (o.lab && (!o.lab.res || typeof o.lab.res !== 'object')) o.lab.res = {};
     if (!o.seen || typeof o.seen !== 'object') o.seen = {};
+    if (!o.imp || typeof o.imp !== 'object') o.imp = { q: 0, n: 0, sig: 0 };
+    for (const k of ['q', 'n', 'sig']) if (typeof o.imp[k] !== 'number' || !isFinite(o.imp[k]) || o.imp[k] < 0) o.imp[k] = 0;
+    o.imp.q = Math.min(1, o.imp.q); o.imp.sig = Math.min(1, o.imp.sig);
     if (o.townSeen) o.seen.town = 1;
     if (o.fabSeen) o.seen.fab = 1;
     if (!Array.isArray(o.orders) || o.orders.length !== 3) { o.orders = f.orders; o.orderAt = f.orderAt; }
@@ -1961,6 +1969,45 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
     if (!ev && Math.random() < 1 / 200) bone(x, y);
     { const th = $('tapHint'), hid = S.stats.taps > 30; if (th.hidden !== hid) th.hidden = hid; }
   }
+  // ===== ⚡ Імпульс: the impulsive part of the growth model =====
+  // Between impulses the farm's log T grows smoothly (dT/dt = g, slowing near a wall). At moments t_k the state jumps:
+  // ΔT(t_k) = I(T). The charge q fills in IMP_T seconds while growth flows, and up to 3× faster when it stalls
+  // (σ = 1 − g_short / g_long): an impulsive control that answers a wall with a kick, without moving the wall.
+  // The kick is state, not a multiplier: every open world gets 2–6 minutes of its income (2 + 4·σ̄), plus 1⭐.
+  const IMP_T = 300, IMP_MIN = 2, IMP_SIG = 4, IMP_SAMPLE = 10;
+  let impS = [], impAt = 0, impSig = 0;
+  function impStall() {
+    const n = impS.length; if (n < 7) return 0;
+    const a = impS[n - 1], b = impS[n - 7], c = impS[0];
+    const gS = (a.v - b.v) / (a.t - b.t), gL = (a.v - c.v) / Math.max(1, a.t - c.t);
+    if (!(gL > 1e-9)) return gS > 1e-9 ? 0 : 1;
+    return Math.max(0, Math.min(1, 1 - gS / gL));
+  }
+  function impTick(dt, off) {
+    const I = S.imp; if (!I || S.resets < 1 && S.stats.taps < 200) return;
+    const t = now();
+    if (!off && t - impAt >= IMP_SAMPLE * 1000) { impAt = t; impS.push({ t: t / 1000, v: incL('main') }); if (impS.length > 61) impS.shift(); impSig = impStall(); }
+    if (I.q >= 1) return;
+    const sg = off ? 0 : impSig, dq = dt / IMP_T * (1 + 2 * sg);
+    I.sig = I.q > 0 ? (I.sig * I.q + sg * dq) / (I.q + dq) : sg;
+    I.q = Math.min(1, I.q + dq);
+  }
+  const impMin = () => IMP_MIN + IMP_SIG * Math.min(1, (S.imp && S.imp.sig) || 0);
+  function fireImp() {
+    const I = S.imp; if (!I || I.q < 1) return;
+    const m = impMin(), l = Math.log10(60 * m), before = incL('main');
+    earn(perSec() + l);
+    LAYERS.forEach(k => { if (LD[k].st()) lEarn(k, lPerSec(k) + l); });
+    I.q = 0; I.n++; const sig = I.sig; I.sig = 0;
+    burst('main', before, `⚡ Імпульс! Усі світи: +${m.toFixed(1)} хв доходу${sig > 0.3 ? ' · стіна пробиває сильніше' : ''}${starBonus(1)}`, 'fanfare');
+    renderList(); save();
+  }
+  function impUi() {
+    const I = S.imp, b = $('impBtn'), on = !!I && (S.resets >= 1 || S.stats.taps >= 200);
+    if (b.hidden !== !on) b.hidden = !on; if (!on) return;
+    const full = I.q >= 1; b.classList.toggle('full', full);
+    setText($('impL'), full ? `ІМПУЛЬС · +${impMin().toFixed(1)} хв` : `${Math.floor(I.q * 100)}%${impSig > 0.3 ? ' · стіна ×' + (1 + 2 * impSig).toFixed(1) : ''}`);
+  }
   function startFrenzy() {
     frenzyUntil = now() + frenzyMs(); heat = 0; track('frenzy');
     scene.classList.add('frenzy');
@@ -2176,6 +2223,7 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
   function catchUp(seconds) {
     ecoTick(Math.min(Math.max(0, seconds), offlineCapH() * 3600), true);
     wiOffline(Math.max(0, seconds));
+    impTick(Math.min(Math.max(0, seconds), offlineCapH() * 3600), true);
     if (seconds >= 30) { const st = starTick(Math.min(seconds, offlineCapH() * 3600), true); if (st >= 1) setTimeout(() => toast(`⭐ Поки тебе не було, Рада нарахувала +${Math.floor(st)}⭐ Зірок`), 4000); }
     if (seconds < 30) { offlineCalc = true; tick(Math.max(0, seconds)); evTick(Math.max(0, seconds)); LAYERS.forEach(k => lTick(k, Math.max(0, seconds))); offlineCalc = false; return; }
     const capped = Math.min(seconds, offlineCapH() * 3600);
@@ -4335,7 +4383,8 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   }
   function frameStep(t) {
     const dt = Math.min((t - last) / 1000, 1); last = t;
-    tick(dt); evTick(dt); LAYERS.forEach(k => lTick(k, dt)); autoRun(dt); ecoTick(dt); wiTick(dt); starTick(dt);
+    tick(dt); evTick(dt); LAYERS.forEach(k => lTick(k, dt)); autoRun(dt); ecoTick(dt); wiTick(dt); starTick(dt); impTick(dt);
+    if (frameN % 15 === 0) impUi();
     const tn = now();
     // Combo meter cools down when the player stops tapping.
     if (tn >= frenzyUntil) {
@@ -4552,6 +4601,8 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   updateSceneBtns();
   $('pantryBtn').addEventListener('pointerdown', e => e.stopPropagation());
   $('pantryBtn').onclick = openPantry;
+  $('impBtn').addEventListener('pointerdown', e => e.stopPropagation());
+  $('impBtn').onclick = fireImp;
   save();
   requestAnimationFrame(frame);
   cloudInit();
@@ -4581,7 +4632,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     };
     return { biz: BIZ[bi].name, total: perSec(), parts, ...balanceA() };
   }
-  if (location.hash === '#debug') window.__collie = { get S() { return S; }, farmBreakdown, balanceA, tapBase, offShL, lRadaSh, incL, lAuto, autoCost, lMk, starParts, starRate, starTick, buyTower, towerL, cupTable, cupDays, cupFinal, cupScore, wiRankChange, wiPassiveParts, wiPassive, wiOffline, wiOpGain, wiAdvance, claimDaily, dealerRun, catchUpW: s => catchUp(s), get lastTap() { return lastTap; }, freshLayer, LAB_BIZ, switchWorld, autoRun, autoRateOf, wiTick, wiRank, wiSeason, rivalMoves, lWorld, wiGain, openAuto, nightShift, lStake, startOlig, ecoTick, upgraderBuy, lEco, ecoWL, capRateL, capPlan, agPlan, capCands, hire, buyOff, buySmug, autoPick, get agLast() { return agLast; }, mkNews, mkTick, burst, spawnGold, spawnLayerGold, mysteryCrate, autoReport, spawnEscape, offerRace, startRace, startFrenzy, renderList, setTab, cloudSave, get cloud() { return cloud; }, grant, switchWorld, offerBreak, startBreak, useTreat, catchUp, openPantry, get world() { return world; }, get brk() { return brk; }, nearestGoal, brkWall, ensureEv, ensureLayers, autoRun, LD, lTick, openMap, setLTab, LAYERS, resLv, upgAt, openUpg, lOpenUpg, tapLc, get ltab() { return ltab; }, openChronicle, storyCheck, toEmp, setETab, STORY, get rankSeen() { return rankSeen; }, rankDrama };
+  if (location.hash === '#debug') window.__collie = { get S() { return S; }, farmBreakdown, fireImp, impTick, impStall, impMin, balanceA, tapBase, offShL, lRadaSh, incL, lAuto, autoCost, lMk, starParts, starRate, starTick, buyTower, towerL, cupTable, cupDays, cupFinal, cupScore, wiRankChange, wiPassiveParts, wiPassive, wiOffline, wiOpGain, wiAdvance, claimDaily, dealerRun, catchUpW: s => catchUp(s), get lastTap() { return lastTap; }, freshLayer, LAB_BIZ, switchWorld, autoRun, autoRateOf, wiTick, wiRank, wiSeason, rivalMoves, lWorld, wiGain, openAuto, nightShift, lStake, startOlig, ecoTick, upgraderBuy, lEco, ecoWL, capRateL, capPlan, agPlan, capCands, hire, buyOff, buySmug, autoPick, get agLast() { return agLast; }, mkNews, mkTick, burst, spawnGold, spawnLayerGold, mysteryCrate, autoReport, spawnEscape, offerRace, startRace, startFrenzy, renderList, setTab, cloudSave, get cloud() { return cloud; }, grant, switchWorld, offerBreak, startBreak, useTreat, catchUp, openPantry, get world() { return world; }, get brk() { return brk; }, nearestGoal, brkWall, ensureEv, ensureLayers, autoRun, LD, lTick, openMap, setLTab, LAYERS, resLv, upgAt, openUpg, lOpenUpg, tapLc, get ltab() { return ltab; }, openChronicle, storyCheck, toEmp, setETab, STORY, get rankSeen() { return rankSeen; }, rankDrama };
 
   // Installable app when served from its own site (not inside the Claude viewer).
   if ('serviceWorker' in navigator && !window.claude && /^https:$|^http:$/.test(location.protocol) && !/claude/.test(location.hostname) && document.querySelector('link[rel=manifest]')) {
