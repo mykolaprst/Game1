@@ -60,12 +60,12 @@ module.exports = [
     async run(t) {
       const g = await openEmp(t), p = g.page;
       await clickTab(p, EMP.auto);
-      const bs = p.locator('#list button.act.sm', { hasText: / млн$/ }); // a world manager upgrade (the ⬆ is an icon)
+      await g.E(() => { window.__collie.S.mk.inf = 5000; }); // v4.9.8: manager levels cost ⭐
+      const bs = p.locator('#list .ol-row', { hasText: 'Лаборант' }).locator('button.act.sm', { hasText: '⭐' }); // the last world manager
       const n = await bs.count(); assert(n > 0, 'no affordable autopilot upgrade on the late save');
-      const b = bs.nth(n - 1); await b.scrollIntoViewIfNeeded();
+      const b = bs.first(); await b.scrollIntoViewIfNeeded();
       await g.E(() => window.scrollBy(0, 60)); const y1 = await g.E(() => scrollY);
       assert(y1 > 200, `test needs a scrolled page, scrollY=${y1}`);
-      await g.E(() => { window.__collie.S.lab.money = 300; }); // the last row (lab) is paid with lab money: make it affordable
       const lv0 = JSON.stringify((await S(g)).auto);
       await b.click(); await p.waitForTimeout(400);
       assert(JSON.stringify((await S(g)).auto) !== lv0, 'the upgrade did not buy anything');

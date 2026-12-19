@@ -1569,6 +1569,11 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
   const AUTO_WHERE = { main: ['ферму', 'фермі'], town: ['Містечко', 'Містечку'], fab: ['Фабрику', 'Фабриці'], port: ['Порт', 'Порту'], lab: ['Лабораторію', 'Лабораторії'] };
   const autoLv = k => (S.auto && S.auto[k] && S.auto[k].lv) || 0;
   const autoCost = k => autoLv(k) >= AUTO[k].max ? null : Math.log10(AUTO[k].base) + autoLv(k) * Math.log10(AUTO[k].k);
+  // Hiring is paid with the next world's money; every level after that costs ⭐ Зірки (+4% per level),
+  // so a level is a choice against hype and lobbying. World money can't be saved: autopilots spend it.
+  const autoStar = k => { const l = autoLv(k); return l && l < AUTO[k].max ? Math.ceil(3 * Math.pow(1.04, l)) : null; };
+  const autoPrice = k => autoLv(k) ? (autoStar(k) == null ? '' : `${autoStar(k)}⭐`) : lMoney(AUTO[k].pay, autoCost(k));
+  const autoCan = k => autoLv(k) ? autoStar(k) != null && S.mk.inf >= autoStar(k) : !!LD[AUTO[k].pay].st() && LD[AUTO[k].pay].st().money >= autoCost(k);
   const autoRateOf = k => autoLv(k) ? (1 + autoLv(k)) * apTurbo() : 0; // purchases per second
   // Head managers also run the business, and their bonus grows with the world itself:
   // each level ×1,2, every 10 levels ×10, and each level adds 0,2% of the world's earned magnitude (its log).
@@ -1581,9 +1586,10 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
   function buyAuto(k, btn) {
     const c = autoCost(k), L = LD[AUTO[k].pay].st();
     if (c == null || !L) return;
-    if (L.money < c) return deny(btn);
     const before = incL(k);
-    L.money = lsub(L.money, c); S.auto[k].lv++; S.auto[k].on = true;
+    if (autoLv(k)) { if (!mkSpend(autoStar(k), btn)) return; }
+    else { if (L.money < c) return deny(btn); L.money = lsub(L.money, c); }
+    S.auto[k].lv++; S.auto[k].on = true;
     const lv = S.auto[k].lv;
     if (S.auto[k].lv === 1) celebrate(` ${AUTO[k].n} ${AUTO[k].done} до роботи!`, 'fanfare');
     else if (lv % AUTO_MS === 0) burst(k, before, `${AUTO[k].n} ${roman(lv)}: дохід ${MK_GEN[k] || MK_W[k].n} ×10!`, 'fanfare');
@@ -2767,9 +2773,9 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     st.textContent = lv ? `${S.auto[k].on ? 'Працює' : 'На паузі'} · ${num(autoRateOf(k))} покупки/с · купує найдешевше: рівні до ×2, бізнеси, менеджерів і покращення` : `Сам${A.done === 'стала' ? 'а' : ''} купує все: ${where[0]}, поки ти займаєшся іншим.`;
     let btn = null;
     if (c != null) {
-      btn = h('button', { class: 'act' }, (lv ? 'Підвищити · ' : 'Найняти · ') + lMoney(A.pay, c));
+      btn = h('button', { class: 'act' }, (lv ? 'Підвищити · ' : 'Найняти · ') + autoPrice(k));
       btn.addEventListener('click', () => buyAuto(k, btn));
-      refs.push({ kind: 'cost', btn, cost: c, have: () => pay.st() ? pay.st().money : ZERO });
+      if (lv) refsCost(btn, () => autoCan(k)); else refs.push({ kind: 'cost', btn, cost: c, have: () => pay.st() ? pay.st().money : ZERO });
     }
     return h('div', { class: 'item auto-card' }, h('div', { class: 'pic' }, img(AUTO_ART[k](), 'icon')),
       h('div', null, h('h3', null, `${A.n}${lv ? ' ' + roman(lv) : ''}`), h('p', null, `Керує за тебе: ${where[0]}`), st),
@@ -3185,13 +3191,13 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       const A = AUTO[k], lv = autoLv(k), c = autoCost(k), L = LD[A.pay].st(), W = MK_W[k];
       if (!A.unlocked()) return h('div', { class: 'ol-row locked' }, img(AUTO_ART[k]()), h('div', null, h('b', null, `🔒 ${A.n}`)), h('small', null, `Керуватиме: ${W.e} ${W.n}. ${k === 'lab' || k === 'port' ? 'Відкриється з Лабораторією' : 'Відкриється з наступним світом'}`), h('span'));
       const st = S.auto[k];
-      const main = c == null ? h('span', { class: 'done-tag' }, 'Макс ✓') : btn(`${lv ? '⬆' : 'Найняти'} ${lMoney(A.pay, c)}`, null, b => { buyAuto(k, b); }, () => !!LD[A.pay].st() && LD[A.pay].st().money >= c);
+      const main = c == null ? h('span', { class: 'done-tag' }, 'Макс ✓') : btn(`${lv ? '⬆' : 'Найняти'} ${autoPrice(k)}`, null, b => { buyAuto(k, b); }, () => autoCan(k));
       const tog = lv ? btn(st.on ? 'Пауза' : 'Увімкнути', 'btn-ghost', () => { st.on = !st.on; sfx.tick(); save(); openAuto(true); }) : null;
       const sub = h('small');
       upd.push(() => setText(sub, lv ? `${W.e} ${W.n} · ${st.on ? 'працює' : 'на паузі'} · дохід ×${xN(lAuto(k))}${lv < A.max ? ` · наступний рівень ще ×${xN(lAutoAt(k, lv + 1) - lAuto(k))}` : ''} · ${num(autoRateOf(k))} покупок/с` : `Керуватиме: ${W.e} ${W.n}. Платиш валютою ${k === 'lab' ? 'самої Лабораторії' : 'наступного світу'}`));
       return h('div', { class: 'ol-row' }, img(AUTO_ART[k]()), h('div', null, h('b', null, `${A.n}${lv ? ' ' + roman(lv) : ''}`)), sub, h('div', { class: 'ol-btns' }, main, tog));
     });
-    node.append(olSec('🧭 Управителі світів', ...rows));
+    node.append(olSec('🧭 Управителі світів', h('div', { class: 'ol-note' }, 'Найм — за гроші сусіднього світу, кожен наступний рівень — за ⭐ Зірки. Що більший світ, то більше дає рівень.'), ...rows));
     // Agents (need the oligarchy for capital).
     const E = S.eco;
     const agRows = Object.keys(AGENTS).map(id => {
