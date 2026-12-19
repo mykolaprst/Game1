@@ -65,6 +65,7 @@ module.exports = [
       const b = bs.nth(n - 1); await b.scrollIntoViewIfNeeded();
       await g.E(() => window.scrollBy(0, 60)); const y1 = await g.E(() => scrollY);
       assert(y1 > 200, `test needs a scrolled page, scrollY=${y1}`);
+      await g.E(() => { window.__collie.S.lab.money = 300; }); // the last row (lab) is paid with lab money: make it affordable
       const lv0 = JSON.stringify((await S(g)).auto);
       await b.click(); await p.waitForTimeout(400);
       assert(JSON.stringify((await S(g)).auto) !== lv0, 'the upgrade did not buy anything');
