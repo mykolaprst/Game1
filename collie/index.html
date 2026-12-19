@@ -2941,8 +2941,8 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     { n: 'Аристократи', one: 'аристократа', e: '🎩', inc: 300, base: 1.5e5, b: 0.05, off: 3 },
     { n: 'Олігархи', one: 'олігарха', e: '👑', inc: 2000, base: 4e6, b: 0.1, off: 4 }
   ];
-  const CASTE_G = Math.log10(1.15), OFF_B = 3, OFF_G = Math.log10(6), OFF_CAP = Math.log10(1.2), SMUG_OFF = 2;
-  const SMUG = { x: 20, sec: 120, cd: 600, min: 300 }; // ×20 for 2 min, once per 10 min, costs 5 min of capital
+  const CASTE_G = Math.log10(1.15), OFF_B = 3, OFF_G = Math.log10(6), OFF_CAP = Math.log10(2), SMUG_OFF = 2, CASTE_MS = 25;
+  const SMUG = { x: 20, sec: 120, cd: 600 }; // ×20 for 2 min, free, once per 10 min
   const OFFSHORES = ['Кіпр', 'Беліз', 'Панама', 'Кайманові острови', 'Швейцарія', 'Монако', 'Ліхтенштейн', 'Сейшели', 'Мальта', 'Багами'];
   const offName = l => l < OFFSHORES.length ? OFFSHORES[l] : `Офшор №${l + 1}`;
   const ecoOn = () => !!(S.eco && S.eco.on);
@@ -2952,7 +2952,10 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   const casteOpen = k => k > 0 && (S.eco.off >= CASTES[k].off || casteN(k) >= 1);
   const casteL = k => Math.log10(CASTES[k].base) + casteN(k) * CASTE_G;
   const offL = () => OFF_B + S.eco.off * OFF_G;
-  const capSum = () => 1 + CASTES.reduce((a, C, k) => a + C.inc * casteN(k), 0);
+  // Every CASTE_MS members double that caste's capital income (25, 50, 75 …).
+  const casteMul = n => Math.pow(2, Math.floor(n / CASTE_MS));
+  const casteInc = (k, n) => CASTES[k].inc * n * casteMul(n);
+  const capSum = (plusK) => 1 + CASTES.reduce((a, C, k) => a + casteInc(k, casteN(k) + (k === plusK ? 1 : 0)), 0);
   // Capital per second, as a log.
   const capRateL = () => Math.log10(capSum()) + S.eco.off * OFF_CAP;
   const capNetL = capRateL; // world-council operations price themselves in minutes of capital
@@ -3015,7 +3018,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     const E = S.eco, nw = ecoWorlds(), sum = capSum(), out = [];
     for (let k = 1; k < 6; k++) {
       if (!casteOpen(k)) continue;
-      const C = CASTES[k], n = casteN(k), dr = Math.log10(1 + C.inc / sum);
+      const C = CASTES[k], n = casteN(k), dr = Math.log10(capSum(k) / sum);
       out.push({ n: `${C.e} ${C.one}`, k, cost: casteL(k), dr, g: nw * Math.log10((1 + C.b * (n + 1)) / (1 + C.b * n)) + dr,
         go: () => { E.cap = lsub(E.cap, casteL(k)); E.c[k]++; } });
     }
@@ -3060,11 +3063,12 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   // Every purchase shows what it did to the farm's income.
   function ecoDone(title, beforeFarm) { ecoDirty(); burst('main', beforeFarm, title); save(); openMap(true); }
   function hire(k, btn, max) {
-    const E = S.eco, C = CASTES[k]; let n = 0; const before = incL('main');
+    const E = S.eco, C = CASTES[k]; let n = 0; const before = incL('main'), m0 = casteMul(casteN(k));
     if (!casteOpen(k)) { deny(btn); return toast(`🔒 ${C.n} відкриваються з ${C.off}-м офшором`); }
     while (E.cap >= casteL(k) && n < (max ? 1000 : 1)) { E.cap = lsub(E.cap, casteL(k)); E.c[k]++; n++; }
     if (!n) { deny(btn); toast(`Треба ${capMoney(casteL(k))}`); return; }
-    ecoDone(`${C.e} +${n} ${n === 1 ? C.one : C.n.toLowerCase()}: усі світи +${num(Math.round(C.b * 100 * n))}%`, before);
+    const mu = casteMul(casteN(k)) / m0;
+    ecoDone(`${C.e} +${n} ${n === 1 ? C.one : C.n.toLowerCase()}: усі світи +${num(Math.round(C.b * 100 * n))}%${mu > 1 ? ` · капітал касти ×${num(mu)}!` : ''}`, before);
   }
   function buyOff(btn) {
     const E = S.eco, before = incL('main');
@@ -3073,17 +3077,15 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     ecoDone(`🏝 ${offName(E.off - 1)}! Усі світи ×2${u ? ' · ' + u : ''}`, before);
   }
   const smugOpen = () => S.eco.off >= SMUG_OFF;
-  const smugCost = () => Math.max(Math.log10(SMUG.min), capRateL() + Math.log10(SMUG.sec * 2.5));
   const smugWait = () => Math.max(0, (S.eco.smugAt || 0) - now());
   function buySmug(btn) {
     const E = S.eco;
     if (!smugOpen()) { deny(btn); return toast(`🔒 Контрабанда відкривається з ${SMUG_OFF}-м офшором`); }
     if (smugWait() > 0) { deny(btn); return toast(`📦 Наступна партія через ${mmss(smugWait())}`); }
-    if (!ecoSpend(smugCost(), btn)) return;
     const t = now(), before = incL('main');
     MK_KEYS.filter(mkOpen).forEach(k => S.mk.ev.push({ k, l: Math.log10(SMUG.x), until: t + SMUG.sec * 1000 }));
     E.smugAt = t + SMUG.cd * 1000; E.smug = (E.smug || 0) + 1;
-    ecoDone(`📦 Контрабанда: усі світи ×${SMUG.x} на 2 хв!`, before);
+    ecoDone(`📦 Контрабанда: усі світи ×${SMUG.x} на 2 хв! Наступна через 10 хв`, before);
   }
   function buyAgent(id, btn) {
     const A = AGENTS[id], E = S.eco, l = E.ag[id].lv; if (l >= A.max) return;
@@ -3095,7 +3097,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   function startOlig() {
     const E = S.eco; E.on = 1; E.cap = ladd(E.cap, Math.log10(100)); ecoDirty();
     sfx.era(); confetti(innerWidth / 2, innerHeight / 3, 120);
-    modal({ emoji: '🏦', title: 'Нова ера: Олігархат', text: 'Тут одна валюта: <b>💼 Капітал</b>.<br><br>👷 Наймай бордер-колі в касти: кожен приносить 💼 щосекунди й додає відсоток до <b>усіх світів</b>.<br>🏝 Збирай на <b>офшори</b>: кожен множить усі світи ×2 і відкриває нову касту.<br>🛠️ Агент Апгрейд сам рахує, що вигідніше, і копить на офшор.<br><br>На старт: 💼 100. Перша ціль — офшор на Кіпрі.',
+    modal({ emoji: '🏦', title: 'Нова ера: Олігархат', text: 'Тут одна валюта: <b>💼 Капітал</b>.<br><br>👷 Наймай бордер-колі в касти: кожен приносить 💼 щосекунди й додає відсоток до <b>усіх світів</b>.<br>🏝 Збирай на <b>офшори</b>: кожен множить усі світи ×2 і капітал ×2 та відкриває нову касту.<br>🎯 Кожні 25 у касті подвоюють її капітал.<br>🛠️ Агент Апгрейд сам рахує, що вигідніше, і копить на офшор.<br><br>На старт: 💼 100. Перша ціль — офшор на Кіпрі.',
       actions: [{ label: 'Погнали!', primary: true, on: () => openMap(true) }] });
   }
   // ---- Empire map: the five stages in one circle ----
@@ -3622,7 +3624,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     node.append(h('div', { class: 'ol-goal' },
       h('small', { class: 'ol-k' }, '🎯 Наступна ціль'),
       h('div', { class: 'ol-goal-t' }, img(ART.offshore), h('div', null, h('b', null, `Офшор ${roman(n + 1)}: ${offName(n)}`),
-        h('div', { class: 'ol-gives' }, `Усі світи ×2${opens ? ' · ' + opens : ''}`), fromTo)),
+        h('div', { class: 'ol-gives' }, `Усі світи ×2 · капітал ×2${opens ? ' · ' + opens : ''}`), fromTo)),
       h('div', { class: 'ol-risk ol-prog' }, barI),
       h('div', { class: 'ol-goal-b' }, etaT, btn(`Купити ${capMoney(offL())}`, null, b => buyOff(b), () => E.cap >= offL())),
       track));
@@ -3641,7 +3643,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       if (!A.lv) return setText(agT, 'Сам рахує, що дасть найбільше, і копить на офшор. Наймається у вкладці 🤖 Авто');
       if (!A.on) return setText(agT, 'На паузі');
       const p = capPlan();
-      setText(agT, !p ? '—' : p.buy ? `Купує: ${p.buy.n}` : p.eta <= AG_HORIZON ? `Копить на: ${p.target.n} · ще ${etaTxt(p.eta)}` : `Наступне: ${p.target.n} · ще ${etaTxt(p.eta)}`);
+      setText(agT, (!p ? '—' : p.buy ? `Купує: ${p.buy.n}` : p.eta <= AG_HORIZON ? `Копить на: ${p.target.n} · ще ${etaTxt(p.eta)}` : `Наступне: ${p.target.n} · ще ${etaTxt(p.eta)}`));
     });
     // The caste ladder.
     const cc = capCands().filter(x => x.k); let bestK = 0, bestS = -Infinity;
@@ -3658,7 +3660,8 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       upd.push(() => {
         const cN = casteN(k), f = incL('main'), d = Math.log10((1 + C.b * (cN + 1)) / (1 + C.b * cN));
         setText(cnt, cN ? `${num(cN)} · +${pct(C.b * cN)}%` : '0');
-        sub.textContent = `Кожен: +${pct(C.b)}% усім світам, +${num(C.inc)}💼/с`;
+        const nx = (Math.floor(cN / CASTE_MS) + 1) * CASTE_MS;
+        sub.textContent = `Кожен: +${pct(C.b)}% усім світам, +${num(C.inc * casteMul(cN))}💼/с · на ${num(nx)} капітал касти ×2 (ще ${num(nx - cN)})`;
         sub.append(h('br'), `🏡 ${farm(f)} → ${farm(f + d)}`);
       });
       rows.push(h('div', { class: 'ol-row' + (k === bestK ? ' best' : '') }, img(ART.caste[k]),
@@ -3667,12 +3670,12 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     }
     node.append(olSec('🐕 Касти: кожен колі множить усі світи', ...rows));
     // Contraband: the one optional lever.
-    const sB = btn('📦', null, b => buySmug(b), () => smugOpen() && !smugWait() && E.cap >= smugCost());
-    upd.push(() => setText(sB, !smugOpen() ? '🔒' : smugWait() ? `⏳ ${mmss(smugWait())}` : capMoney(smugCost())));
+    const sB = btn('📦', null, b => buySmug(b), () => smugOpen() && !smugWait());
+    upd.push(() => setText(sB, !smugOpen() ? '🔒' : smugWait() ? `⏳ ${mmss(smugWait())}` : '📦 Запустити'));
     node.append(olSec('📦 Контрабанда',
       h('div', { class: 'ol-row' + (smugOpen() ? '' : ' locked') }, img(ART.black), h('div', null, h('b', null, `Усі світи ×${SMUG.x} на 2 хв`)),
-        h('small', null, smugOpen() ? 'Раз на 10 хв, ціна ≈5 хв капіталу' : `🔒 Відкривається з офшором ${roman(SMUG_OFF)} (${offName(SMUG_OFF - 1)})`), sB)));
-    node.append(h('div', { class: 'ol-note' }, '💼 Капітал приносять касти й офшори, навіть коли тебе немає. Кожен колі додає відсоток до всіх світів, кожен офшор множить їх ×2 і відкриває нову касту.'));
+        h('small', null, smugOpen() ? 'Безкоштовно, раз на 10 хв' : `🔒 Відкривається з офшором ${roman(SMUG_OFF)} (${offName(SMUG_OFF - 1)})`), sB)));
+    node.append(h('div', { class: 'ol-note' }, '💼 Капітал приносять касти й офшори, навіть коли тебе немає. Кожен колі додає відсоток до всіх світів, кожен офшор множить їх ×2, капітал ×2 і відкриває нову касту. Кожні 25 у касті подвоюють її капітал.'));
   }
   let mapTimer = 0, mapNeedsDraw = false;
   const mapIsOpen = () => world === 'emp' && mapView !== 'auto';
