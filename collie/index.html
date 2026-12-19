@@ -369,6 +369,9 @@ body.calm .scene .cloud { display: none; }
 .cup-days i.today { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .wi-bar { grid-column: 2 / 4; height: 5px; border-radius: 4px; background: color-mix(in srgb, var(--line) 80%, transparent); overflow: hidden; }
 .wi-bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.wi-pie { display: flex; height: 16px; border-radius: 8px; overflow: hidden; margin: 8px 0 2px; box-shadow: inset 0 0 0 1px var(--line); }
+.wi-pie i { display: block; height: 100%; min-width: 2px; transition: width .4s; }
+.wi-pie i + i { box-shadow: -1px 0 0 var(--card); }
 .wi-row.me .wi-bar i { background: #ffb400; }
 /* ---- Oligarchy ---- */
 .map-seg { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: color-mix(in srgb, var(--line) 60%, transparent); margin-bottom: 10px; }
@@ -1567,9 +1570,9 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
   const autoLv = k => (S.auto && S.auto[k] && S.auto[k].lv) || 0;
   const autoCost = k => autoLv(k) >= AUTO[k].max ? null : Math.log10(AUTO[k].base) + autoLv(k) * Math.log10(AUTO[k].k);
   const autoRateOf = k => autoLv(k) ? (1 + autoLv(k)) * apTurbo() : 0; // purchases per second
-  // Head managers also run the business: each level +10% to their world's income, every 10 levels ×2 more.
-  const AUTO_MS = 10;
-  const lAuto = k => { const l = autoLv(k); return l ? Math.log10(1 + 0.1 * l) + Math.floor(l / AUTO_MS) * L2 : 0; };
+  // Head managers also run the business: each level ×1,2 to their world's income, every 10 levels ×10 more.
+  const AUTO_MS = 10, AUTO_LV = Math.log10(1.2);
+  const lAuto = k => { const l = autoLv(k); return l * AUTO_LV + Math.floor(l / AUTO_MS); };
   function buyAuto(k, btn) {
     const c = autoCost(k), L = LD[AUTO[k].pay].st();
     if (c == null || !L) return;
@@ -1578,7 +1581,7 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
     L.money = lsub(L.money, c); S.auto[k].lv++; S.auto[k].on = true;
     const lv = S.auto[k].lv;
     if (S.auto[k].lv === 1) celebrate(` ${AUTO[k].n} ${AUTO[k].done} до роботи!`, 'fanfare');
-    else if (lv % AUTO_MS === 0) burst(k, before, `${AUTO[k].n} ${roman(lv)}: дохід ${MK_GEN[k] || MK_W[k].n} ×2!`, 'fanfare');
+    else if (lv % AUTO_MS === 0) burst(k, before, `${AUTO[k].n} ${roman(lv)}: дохід ${MK_GEN[k] || MK_W[k].n} ×10!`, 'fanfare');
     else { sfx.buy(); toast(`${AUTO[k].n} ${roman(lv)}: дохід ×${xN(lAuto(k))} · ${num(autoRateOf(k))} покупок/с`); }
     renderList(); save(); apLive();
   }
@@ -3180,7 +3183,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       const main = c == null ? h('span', { class: 'done-tag' }, 'Макс ✓') : btn(`${lv ? '⬆' : 'Найняти'} ${lMoney(A.pay, c)}`, null, b => { buyAuto(k, b); }, () => !!LD[A.pay].st() && LD[A.pay].st().money >= c);
       const tog = lv ? btn(st.on ? 'Пауза' : 'Увімкнути', 'btn-ghost', () => { st.on = !st.on; sfx.tick(); save(); openAuto(true); }) : null;
       const sub = h('small');
-      upd.push(() => setText(sub, lv ? `${W.e} ${W.n} · ${st.on ? 'працює' : 'на паузі'} · дохід ×${xN(lAuto(k))} · ${num(autoRateOf(k))} покупок/с${lv < A.max ? ` · на ${(Math.floor(lv / AUTO_MS) + 1) * AUTO_MS} рівні ще ×2` : ''}` : `Керуватиме: ${W.e} ${W.n}. Платиш валютою ${k === 'lab' ? 'самої Лабораторії' : 'наступного світу'}`));
+      upd.push(() => setText(sub, lv ? `${W.e} ${W.n} · ${st.on ? 'працює' : 'на паузі'} · дохід ×${xN(lAuto(k))} · ${num(autoRateOf(k))} покупок/с${lv < A.max ? ` · на ${(Math.floor(lv / AUTO_MS) + 1) * AUTO_MS} рівні ×10` : ''}` : `Керуватиме: ${W.e} ${W.n}. Платиш валютою ${k === 'lab' ? 'самої Лабораторії' : 'наступного світу'}`));
       return h('div', { class: 'ol-row' }, img(AUTO_ART[k]()), h('div', null, h('b', null, `${A.n}${lv ? ' ' + roman(lv) : ''}`)), sub, h('div', { class: 'ol-btns' }, main, tog));
     });
     node.append(olSec('🧭 Управителі світів', ...rows));
@@ -3261,6 +3264,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   }
   const wiPassive = () => wiPassiveParts().sum;
   const ME_ROW = { id: 'me', e: '🐾', n: 'Імперія К’юті Патуті', me: 1 };
+  const WI_COL = { me: '#ffb400', cat: '#7a5236', husky: '#6f9fc4', poodle: '#e38db4', dachs: '#c8643a', shep: '#9b7fd1' };
   const wiBoard = () => [Object.assign({ v: S.wi.me }, ME_ROW), ...S.wi.riv.map(r => Object.assign({}, RIVALS.find(x => x.id === r.id), { v: r.v }))].sort((a, b) => b.v - a.v);
   const wiRank = () => wiBoard().findIndex(x => x.me) + 1;
   // All worlds: ×1,5 for each rival below you, ×3 more for first place, ×2 per crown, +10% per 🌿 laurel.
@@ -3448,16 +3452,17 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     if (live.length) node.append(h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, '⚔️ Ходи суперників'),
       h('div', { class: 'riv-live' }, live.map(n => { const when = h('small'), row = h('div', { class: n.bad ? 'bad' : '' }, h('div', null, h('span', null, n.t), when)); row.append(newsAct(n, row, when, upd)); return row; }))));
     // Leaderboard.
-    const board = h('div', { class: 'wi-board' });
+    const board = h('div', { class: 'wi-board' }), pie = h('div', { class: 'wi-pie' });
     const draw = () => {
       const B = wiBoard(), T = Math.max(1, wiTot()), max = Math.max(1, B[0].v), key = B.map(x => x.id + Math.round(x.v / T * 1000)).join();
       if (board.dataset.k === key) return; board.dataset.k = key; board.innerHTML = '';
+      pie.innerHTML = ''; B.forEach(x => pie.append(h('i', { style: `width:${(x.v / T * 100).toFixed(2)}%;background:${WI_COL[x.id]}`, title: `${x.n}: ${pctTxt(x.v / T)}` })));
       B.forEach((x, i) => board.append(h('div', { class: 'wi-row' + (x.me ? ' me' : '') },
         h('span', { class: 'wi-pl' }, i === 0 ? '👑' : '#' + (i + 1)), h('span', { class: 'wi-n' }, `${x.e} ${x.n}`), h('b', null, pctTxt(x.v / T)),
-        h('div', { class: 'wi-bar' }, h('i', { style: `width:${Math.max(2, x.v / max * 100)}%` })))));
+        h('div', { class: 'wi-bar' }, h('i', { style: `width:${Math.max(2, x.v / max * 100)}%;background:${WI_COL[x.id]}` })))));
     };
     draw(); upd.push(draw);
-    node.append(h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, '🌍 Рейтинг дня'), board));
+    node.append(h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, '🌍 Рейтинг дня'), h('small', null, 'Шість імперій ділять 100% впливу Ради: що забереш ти, втратять суперники'), pie, board));
     // The weekly Cup: matchday dots and the points table.
     const DN = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'], dots = h('div', { class: 'cup-days' }), cup = h('div', { class: 'cup-t' });
     const drawCup = () => {
