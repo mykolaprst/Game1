@@ -830,7 +830,22 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
     { id: 'larder', n: 'Платинова комора', d: l => `Ласощі й бусти діють ×${1 + l} довше`, cost: 4, k: 2, max: 5 },
     { id: 'star', n: 'Платинова зірка', d: l => `Прибуток ферми ×${num(Math.pow(10, l))}`, cost: 6, k: 1.8, max: 30 }
   ];
-  const itemCost = (X, l) => l >= X.max ? null : Math.ceil(X.cost * Math.pow(X.k, l));
+  // ---- Endless levels ----
+  // Past an item's old max the levels go on; the price exponent grows quadratically (max + e + e(e+1)/12 for e
+  // levels over), so each next level is a bit further away but never closed. Items marked cap keep their effect
+  // at max (a duration, a rate, a limit), and every level over max is 🎖 Майстерність: all worlds ×1,25.
+  const xExp = (max, l) => l <= max ? l : max + (l - max) + (l - max) * (l - max + 1) / 12;
+  const MAST_L = Math.log10(1.25);
+  const capIds = (arr, ids) => ids.forEach(id => { const X = arr.find(x => x.id === id); if (X) X.cap = 1; });
+  capIds(TOYS, ['frisbee', 'rope', 'cannon', 'lamp']);
+  capIds(PLATS, ['larder']);
+  const capMap = arr => Object.fromEntries(arr.filter(x => x.cap).map(x => [x.id, x.max]));
+  const TOY_CAP = capMap(TOYS), PLAT_CAP = capMap(PLATS);
+  const itemCost = (X, l) => { const c = Math.ceil(X.cost * Math.pow(X.k, xExp(X.max, l))); return isFinite(c) ? c : null; };
+  // Text for a capped item past its max.
+  const mastX = n => { const v = Math.pow(1.25, n); return v < 100 ? (Math.round(v * 100) / 100).toString().replace('.', ',') : num(v); };
+  const mastTxt = (X, l, dfn) => !X.cap || l < X.max ? null : l === X.max ? `${dfn(X.max)} (макс). Далі: 🎖 Майстерність — усі світи ×1,25 за кожен рівень` : `${dfn(X.max)} (макс) · 🎖 Майстерність ${l - X.max}: усі світи ×${mastX(l - X.max)}. Далі: ще ×1,25`;
+  const lvTitle = (X, l, dfn) => X.cap && l > X.max ? `🎖 Майстерність ${l - X.max}: усі світи ×${mastX(l - X.max)}` : dfn(l);
   // Medal shop: spending medals gives up their +2% each, in exchange for a perk that stays forever.
   // Medal skills: every level costs more (base × k^level). Later skills unlock with leagues.
   const PERKS = [
@@ -844,7 +859,12 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
     { id: 'herd', e: '🐑', n: 'Пастуша інтуїція', d: l => `Прибуток усіх бізнесів ×${num(Math.pow(1.5, l))}`, base: 150, k: 2.4, max: 30, league: 3 },
     { id: 'spirit', e: '🏆', n: 'Чемпіонський дух', d: l => `Кожна медаль сильніша на +${num(0.5 * l)}%`, base: 2500, k: 4, max: 8, league: 5 }
   ];
-  const perkCost = (P, l) => l >= P.max ? null : Math.round(P.base * Math.pow(P.k, l));
+  capIds(PERKS, ['start', 'pack', 'pantry', 'nose', 'gold', 'night']);
+  const PERK_CAP = capMap(PERKS);
+  // Perk prices are logs: medals run to 10^500+, far past what a plain number holds.
+  // Past max each level adds 2,5·e(e+1) more orders of magnitude: with 10^540 medals that is ~14 levels per perk,
+  // and a few more after every reset (affordable levels grow like the square root of the medal log).
+  const perkCostL = (P, l) => { const e = Math.max(0, l - P.max); return Math.log10(P.base) + Math.min(l, P.max) * Math.log10(P.k) + e * Math.log10(P.k) + 2.5 * e * (e + 1); };
   // Leagues: the long-term ladder. Climb by lifetime medals; each league doubles all income for good and opens new skills.
   const LEAGUE_NAMES = [['Аматорська ліга', '🐾'], ['Районна ліга', '🥉'], ['Обласна ліга', '🥈'], ['Національна ліга', '🥇'], ['Європейська ліга', '🏆'],
     ['Світова ліга', '🌍'], ['Ліга легенд', '👑'], ['Зал слави', '🌟'], ['Безсмертні', '🚀']];
@@ -1167,7 +1187,7 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
   const evNotes = [];
 
   // ================= ECONOMY =================
-  const tl = id => S.toyLv[id] || 0, pl = id => S.platLv[id] || 0, perk = id => S.perks[id] || 0;
+  const tl = id => Math.min(S.toyLv[id] || 0, TOY_CAP[id] ?? Infinity), pl = id => Math.min(S.platLv[id] || 0, PLAT_CAP[id] ?? Infinity), perk = id => Math.min(S.perks[id] || 0, PERK_CAP[id] ?? Infinity);
   const medalPer = () => 0.02 + 0.01 * pl('collar') + 0.005 * perk('spirit');
   const lMedalBonus = () => ladd(0, Math.log10(medalPer()) + S.medals); // log of (1 + per × medals)
   // Per-frame memo: inside frameBody these are read for every business, so each is computed once per frame.
@@ -1579,12 +1599,12 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
   // ================= AUTOPILOT: head managers that buy for you =================
   // Zorya runs the farm (paid in town coins); Gvyntyk runs the town (paid in factory goods).
   const AUTO = {
-    main: { n: 'Управителька Зоря', done: 'стала', pay: 'town', base: 2e4, k: 14, max: 150, unlocked: () => !!S.town },
-    town: { n: 'Бригадир Гвинтик', done: 'став', pay: 'fab', base: 5e4, k: 14, max: 150, unlocked: () => !!S.fab },
-    fab: { n: 'Боцман Якорик', done: 'став', pay: 'port', base: 8e4, k: 14, max: 150, unlocked: () => !!S.port },
-    port: { n: 'Професорка Колба', done: 'стала', pay: 'lab', base: 1e5, k: 14, max: 150, unlocked: () => !!S.lab },
+    main: { n: 'Управителька Зоря', done: 'стала', pay: 'town', base: 2e4, k: 14, max: Infinity, unlocked: () => !!S.town },
+    town: { n: 'Бригадир Гвинтик', done: 'став', pay: 'fab', base: 5e4, k: 14, max: Infinity, unlocked: () => !!S.fab },
+    fab: { n: 'Боцман Якорик', done: 'став', pay: 'port', base: 8e4, k: 14, max: Infinity, unlocked: () => !!S.port },
+    port: { n: 'Професорка Колба', done: 'стала', pay: 'lab', base: 1e5, k: 14, max: Infinity, unlocked: () => !!S.lab },
     // The lab is the last world, so its assistant is paid with the lab's own grants.
-    lab: { n: 'Лаборант Пробірка', done: 'став', pay: 'lab', base: 3e5, k: 14, max: 150, unlocked: () => !!S.lab }
+    lab: { n: 'Лаборант Пробірка', done: 'став', pay: 'lab', base: 3e5, k: 14, max: Infinity, unlocked: () => !!S.lab }
   };
   // Which head manager is hired with each world's money (shown on that world's upgrades tab).
   const AUTO_IN = { town: 'main', fab: 'town', port: 'fab', lab: 'port' };
@@ -2816,7 +2836,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     if (c == null || (X.need && !X.need())) return;
     if (S[wal] < c) return deny(btn);
     S[wal] -= c; lvMap[X.id] = l + 1;
-    celebrate(`${kind === 'toy' ? '🎾' : ''} ${X.n}${l ? ' ' + roman(l + 1) : ''}: ${X.d(l + 1)}`, 'fanfare');
+    celebrate(`${kind === 'toy' ? '🎾' : ''} ${X.n}${l ? ' ' + roman(l + 1) : ''}: ${lvTitle(X, l + 1, X.d)}`, 'fanfare');
     renderList(); updateSceneBtns(); save();
   }
   function itemRow(kind, X) {
@@ -2830,7 +2850,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       btn.addEventListener('click', () => buyItem(kind, X, btn));
       refs.push({ kind: 'cost', btn, cost: c, have: () => kind === 'toy' ? S.balls : S.plat });
     }
-    const desc = locked ? `${X.d(1)}. ${X.lock || 'Ще закрито'}.` : l ? `Зараз: ${X.d(l)}.${c != null ? ` Далі: ${X.d(l + 1)}.` : ''}` : X.d(1);
+    const desc = locked ? `${X.d(1)}. ${X.lock || 'Ще закрито'}.` : mastTxt(X, l, X.d) || (l ? `Зараз: ${X.d(l)}.${c != null ? ` Далі: ${X.d(l + 1)}.` : ''}` : X.d(1));
     return h('div', { class: 'item' + (locked ? ' locked-item' : '') }, h('div', { class: 'pic' }, img(pic, 'icon')),
       h('div', null, h('h3', null, X.n + (l ? ' ' + roman(l) : '')), h('p', null, desc)), btn);
   }
@@ -2892,7 +2912,9 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     { id: 'brk', e: '📈', n: 'Брокер', d: 'ціни на всіх ринках у середньому вищі', max: 5, c: l => 10 * Math.pow(2, l) },
     { id: 'pr', e: '📣', n: 'Піар', d: 'Ажіотаж дає ×20 замість ×10', max: 1, c: () => 40 }
   ];
-  const mkSk = id => (S.mk.sk && S.mk.sk[id]) || 0;
+  const mkSkRaw = id => (S.mk.sk && S.mk.sk[id]) || 0;
+  const mkSk = id => { const K = MK_SK.find(x => x.id === id); return Math.min(mkSkRaw(id), K ? K.max : Infinity); };
+  MK_SK.forEach(K => { K.cap = 1; });
   const mkMean = () => 0.06 + 0.03 * mkSk('brk');
   function mkStep(x) { return Math.min(0.4, Math.max(-0.15, x + (mkMean() - x) * 0.2 + (Math.random() + Math.random() + Math.random() - 1.5) * 0.09)); }
   const mkPrice = {}, mkHist = {};
@@ -2902,7 +2924,15 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   const routeCost = l => Math.ceil(2 * Math.pow(1.35, l));
   const mkEvL = k => { let l = 0; const t = now(); for (const e of S.mk.ev) if (e.k === k && e.until > t) l += e.l; return l; };
   // Log multiplier a world gets from its market. Roads count offline too; prices and news only while playing.
-  const lMk = k => lAuto(k) + (S.mk ? routeLv(k) * ROUTE_L + (offlineCalc ? 0 : mkPrice[k] + mkEvL(k)) + lEco(k) + lStake() + lWorld() + lRadaSh(k) : 0);
+  // 🎖 Майстерність: every level past the max of a capped skill, toy or agent: all worlds ×1,25.
+  function mastery() {
+    let n = 0; const add = (arr, lv) => arr.forEach(X => { if (X.cap) n += Math.max(0, lv(X.id) - X.max); });
+    add(TOYS, id => S.toyLv[id] || 0); add(PLATS, id => S.platLv[id] || 0); add(PERKS, id => S.perks[id] || 0);
+    add(MK_SK, mkSkRaw); add(AP_UP, apRaw);
+    if (S.eco && S.eco.ag) for (const id in AGENTS) n += Math.max(0, (S.eco.ag[id].lv || 0) - AGENTS[id].max);
+    return n;
+  }
+  const lMk = k => lAuto(k) + mastery() * MAST_L + (S.mk ? routeLv(k) * ROUTE_L + (offlineCalc ? 0 : mkPrice[k] + mkEvL(k)) + lEco(k) + lStake() + lWorld() + lRadaSh(k) : 0);
   const mkHot = k => { const t = now(); return mkOpen(k) && S.mk.ev.some(e => e.k === k && e.until > t && e.l > 0); };
   const mkAction = () => { const t = now(); return S.mk.news.some(n => (n.deal || n.fix) && !n.done && n.until > t); };
   const incL = k => k === 'main' ? perSec() : lPerSec(k);
@@ -2983,8 +3013,8 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   // capital never piled up, the oligarchy agent spends it). Level l costs 25·(l+1)⭐, so it pays back in 25·(l+1) minutes.
   // Online it is ×(1…2) when you are behind the Rada leader and ×1,5 while you tap. Offline it runs at half the base.
   // Extra stars: new powers of ten, gold sheep, orders, the daily chest and Rada rewards. Agents never spend stars.
-  const TOWER_MAX = 20, STAR_TAP = 1.5, STAR_OFF = 0.5;
-  const towerCost = l => 25 * (l + 1);
+  const TOWER_MAX = Infinity, TOWER_SOFT = 20, STAR_TAP = 1.5, STAR_OFF = 0.5;
+  const towerCost = l => l < TOWER_SOFT ? 25 * (l + 1) : Math.ceil(25 * (l + 1) * (1 + (l - TOWER_SOFT + 1) / 4)); // past 20 it climbs faster
   function starParts() {
     const on = townUnlocked(), E = S.eco, worlds = MK_KEYS.filter(mkOpen).length;
     const p = { base: on ? 1 : 0, worlds: on ? 0.5 * Math.max(0, worlds - 1) : 0, off: on && E && E.on ? 0.25 * Math.min(E.off, 20) : 0, tower: on ? S.star.tw : 0, behind: 1, tap: 1 };
@@ -3037,9 +3067,9 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     burst(n.k, before, n.riv ? 'Атаку відбито!' : 'Проблему залагоджено'); save(); openMap(true);
   }
   function buyMkSk(K, btn) {
-    const l = mkSk(K.id); if (l >= K.max) return;
+    const l = mkSkRaw(K.id);
     if (!mkSpend(K.c(l), btn)) return;
-    S.mk.sk[K.id] = l + 1; celebrate(`${K.e} ${K.n} ${roman(l + 1)}: ${K.d}`, 'fanfare'); save(); openMap(true);
+    S.mk.sk[K.id] = l + 1; celebrate(`${K.e} ${K.n} ${roman(l + 1)}: ${lvTitle(K, l + 1, () => K.d)}`, 'fanfare'); save(); openMap(true);
   }
   function spark(arr) {
     const w = 84, hh = 22, mn = -0.15, mx = 0.4, y = v => (hh - (v - mn) / (mx - mn) * hh).toFixed(1);
@@ -3068,7 +3098,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   const OFFSHORES = ['Кіпр', 'Беліз', 'Панама', 'Кайманові острови', 'Швейцарія', 'Монако', 'Ліхтенштейн', 'Сейшели', 'Мальта', 'Багами'];
   const offName = l => l < OFFSHORES.length ? OFFSHORES[l] : `Офшор №${l + 1}`;
   const ecoOn = () => !!(S.eco && S.eco.on);
-  const agLv = id => (S.eco && S.eco.ag[id].lv) || 0;
+  const agLv = id => Math.min((S.eco && S.eco.ag[id].lv) || 0, AGENTS[id].max);
   function lDisc() { return S.eco && S.eco.on ? Math.log10(1 - Math.min(0.3, 0.03 * agLv('deal'))) : 0; }
   const casteN = k => Math.floor(S.eco.c[k]);
   const casteOpen = k => k > 0 && (S.eco.off >= CASTES[k].off || casteN(k) >= 1);
@@ -3108,7 +3138,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     E.cap = ladd(E.cap, capRateL() + Math.log10(dt));
     if (off) return;
     const A = E.ag.up;
-    if (A.lv && A.on) { A.t = (A.t || 0) + dt; const every = 10 / (A.lv * apTurbo()); let n = 0; while (A.t >= every && n < 5) { A.t -= every; n++; if (!upgraderBuy()) { A.t = 0; break; } } }
+    if (A.lv && A.on) { A.t = (A.t || 0) + dt; const every = 10 / (Math.min(A.lv, AGENTS.up.max) * apTurbo()); let n = 0; while (A.t >= every && n < 5) { A.t -= every; n++; if (!upgraderBuy()) { A.t = 0; break; } } }
   }
   // ---- Value-based buying ----
   // A candidate is { n: label, cost: log price, g: log gain summed over open worlds (+ capital), dr: log gain of
@@ -3172,7 +3202,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   let dealerAt = 0;
   function dealerRun() {
     const A = S.eco && S.eco.ag.deal; if (!A || !A.lv || !A.on || !ecoOn()) return;
-    const tn = now(); if (tn < dealerAt) return; dealerAt = tn + Math.max(2000, 12000 - 1000 * A.lv);
+    const tn = now(); if (tn < dealerAt) return; dealerAt = tn + Math.max(2000, 12000 - 1000 * Math.min(A.lv, AGENTS.deal.max));
     const n = S.mk.news.find(x => (x.deal || x.fix) && !x.done && x.until > tn); if (!n) return;
     // Pays in capital (45 s of capital per ⭐ of the price), never in ⭐.
     const c = capRateL() + Math.log10(45 * (n.deal ? n.deal.c : FIX_C)); if (S.eco.cap < c) return;
@@ -3215,10 +3245,10 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     ecoDone(`📦 Контрабанда: усі світи ×${SMUG.x} на ${SMUG.sec} с! Наступна через ${SMUG.cd / 60} хв`, before);
   }
   function buyAgent(id, btn) {
-    const A = AGENTS[id], E = S.eco, l = E.ag[id].lv; if (l >= A.max) return;
+    const A = AGENTS[id], E = S.eco, l = E.ag[id].lv;
     const c = A.cost(l); if (!ecoSpend(c, btn, A.cur)) return;
     E.ag[id].lv = l + 1; ecoDirty();
-    celebrate(`${id === 'up' ? '🛠️' : '🤝'} ${A.n} ${roman(l + 1)}${id === 'deal' ? ` · знижка ${Math.min(30, 3 * (l + 1))}%` : ` · ${(6 * (l + 1))} покупок/хв`}`, 'fanfare');
+    celebrate(`${id === 'up' ? '🛠️' : '🤝'} ${A.n} ${roman(l + 1)}${l + 1 > A.max ? ' · 🎖 Майстерність: усі світи ×1,25' : id === 'deal' ? ` · знижка ${Math.min(30, 3 * (l + 1))}%` : ` · ${(6 * (l + 1))} покупок/хв`}`, 'fanfare');
     save(); openMap(true);
   }
   function startOlig() {
@@ -3249,7 +3279,9 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     { id: 'night', e: '🌙', n: 'Нічна зміна', d: l => l ? `поки тебе немає, кожен автопілот робить до ${num(120 * l)} покупок` : 'автопілоти працюють і поки тебе немає', max: 10, c: l => Math.ceil(12 * Math.pow(1.8, l)) },
     { id: 'stake', e: '📈', n: 'Вартість для стейкхолдерів', d: l => `кожен рівень будь-якого автопілота чи агента дає всім світам +${5 * l}%`, max: 50, c: l => Math.ceil(10 * Math.pow(1.5, l)) }
   ];
-  const apLv = id => (S.ap && S.ap[id]) || 0;
+  const apRaw = id => (S.ap && S.ap[id]) || 0;
+  capIds(AP_UP, ['turbo', 'bulk', 'night']);
+  const apLv = id => { const U = AP_UP.find(x => x.id === id); return Math.min(apRaw(id), U && U.cap ? U.max : Infinity); };
   function apTurbo() { return 1 + 0.25 * apLv('turbo'); }
   function apDisc() { return Math.log10(1 - Math.min(0.6, 0.08 * apLv('bulk'))); }
   const apLevels = () => ['main', 'town', 'fab', 'port', 'lab'].reduce((a, k) => a + autoLv(k), 0) + (S.eco ? S.eco.ag.up.lv + S.eco.ag.deal.lv : 0);
@@ -3275,11 +3307,11 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   const apIsOpen = () => world === 'emp' && mapView === 'auto';
   function apLive() { if (apIsOpen()) openAuto(true); }
   function buyApUp(U, btn) {
-    const l = apLv(U.id); if (l >= U.max) return;
+    const l = apRaw(U.id);
     const c = U.c(l); if (!mkSpend(c, btn)) return;
     const before = incL('main'); S.ap[U.id] = l + 1; ecoDirty();
     if (U.id === 'stake') burst('main', before, `${U.e} ${U.n} ${roman(l + 1)}`);
-    else celebrate(`${U.e} ${U.n} ${roman(l + 1)}: ${U.d(l + 1)}`, 'fanfare');
+    else celebrate(`${U.e} ${U.n} ${roman(l + 1)}: ${lvTitle(U, l + 1, U.d)}`, 'fanfare');
     save(); openAuto(true);
   }
   function buildAuto(node, upd) {
@@ -3308,9 +3340,9 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     // Agents (need the oligarchy for capital).
     const E = S.eco;
     const agRows = Object.keys(AGENTS).map(id => {
-      const A = AGENTS[id], st = E.ag[id], l = st.lv, c = l < A.max ? A.cost(l) : null;
+      const A = AGENTS[id], st = E.ag[id], l = st.lv, c = A.cost(l), lc = Math.min(l, A.max);
       if (id === 'up' && !E.on) return h('div', { class: 'ol-row locked' }, img(A.art()), h('div', null, h('b', null, `🔒 ${A.n}`)), h('small', null, 'Платиш 💼 Капіталом. Спершу відкрий 🏦 Олігархат'), h('span'));
-      const eff = id === 'up' ? (l ? `${num(6 * l * apTurbo())} покупок за хвилину` : 'ще не найнятий') : (l ? `знижка ${Math.min(30, 3 * l)}% на рівні бізнесів · контракти ×${25 + 5 * l}` : 'ще не найнятий');
+      const eff = (id === 'up' ? (lc ? `${num(6 * lc * apTurbo())} покупок за хвилину` : 'ще не найнятий') : (lc ? `знижка ${Math.min(30, 3 * lc)}% на рівні бізнесів · контракти ×${25 + 5 * lc}` : 'ще не найнятий')) + (l > A.max ? ` · 🎖 Майстерність ${l - A.max}: усі світи ×${mastX(l - A.max)}` : '');
       const label = c == null ? null : (l ? '⬆ ' : 'Найняти ') + (A.cur === 'inf' ? `${c}⭐` : capMoney(c));
       const main = c == null ? h('span', { class: 'done-tag' }, 'Макс ✓') : btn(label, null, b => { buyAgent(id, b); apLive(); }, () => A.cur === 'inf' ? S.mk.inf >= c : E.cap >= c);
       const tog = l ? btn(st.on ? 'Пауза' : 'Увімкнути', 'btn-ghost', () => { st.on = !st.on; sfx.tick(); save(); openAuto(true); }) : null;
@@ -3319,9 +3351,9 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     node.append(olSec('🤖 Агенти', ...agRows));
     // Upgrades for all of them.
     const ups = AP_UP.map(U => {
-      const l = apLv(U.id), maxed = l >= U.max, c = maxed ? 0 : U.c(l);
-      const b = maxed ? h('span', { class: 'done-tag' }, 'Макс ✓') : btn(`${c}⭐`, null, bb => buyApUp(U, bb), () => S.mk.inf >= c);
-      return h('div', { class: 'mk-sk' }, h('b', null, `${U.e} ${U.n}${l ? ' ' + roman(l) : ''}`), h('small', null, U.d(Math.max(1, l + (maxed ? 0 : 1))) + (maxed ? '' : l ? ' (наступний рівень)' : '')), b);
+      const l = apRaw(U.id), c = U.c(l), mt = mastTxt(U, l, U.d);
+      const b = btn(`${num(c)}⭐`, null, bb => buyApUp(U, bb), () => S.mk.inf >= c);
+      return h('div', { class: 'mk-sk' }, h('b', null, `${U.e} ${U.n}${l ? ' ' + roman(l) : ''}`), h('small', null, mt || (U.d(Math.max(1, l + 1)) + (l ? ' (наступний рівень)' : ''))), b);
     });
     node.append(olSec('🚀 Масштабування автопілотів', h('div', { class: 'ol-note' }, 'Платиш ⭐ зірками. Діє на всіх управителів і агентів одразу.'), ...ups));
   }
@@ -3906,9 +3938,9 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     { // 🗼 Зоряна вежа: +1⭐/хв per level, bought with stars.
       const l = S.star.tw, c = towerCost(l), maxed = l >= TOWER_MAX, P = starParts();
       const why = [`база ${P.base}`, P.worlds ? `світи +${P.worlds}` : '', P.off ? `офшори +${P.off}` : '', P.tower ? `вежа +${P.tower}` : '', P.behind > 1 ? `наздоганяєш лідера Ради ×${(Math.round(P.behind * 10) / 10).toString().replace('.', ',')}` : '', P.tap > 1 ? `тапи ×${String(STAR_TAP).replace('.', ',')}` : ''].filter(Boolean).join(' · ');
-      const tb = maxed ? h('span', { class: 'done-tag' }, 'Макс ✓') : h('button', { class: 'act sm' }, `${c}⭐`);
+      const tb = maxed ? h('span', { class: 'done-tag' }, 'Макс ✓') : h('button', { class: 'act sm' }, `${num(c)}⭐`);
       if (!maxed) { tb.addEventListener('click', () => buyTower(tb)); refsCost(tb, () => S.mk.inf >= c); }
-      node.append(h('div', { class: 'mk-sk' }, h('b', null, `🗼 Зоряна вежа${l ? ' ' + roman(l) : ''}`), h('small', null, `+1⭐/хв за рівень (${l}/${TOWER_MAX}) · окупиться за ${c} хв. Зараз: ${why}.`), tb));
+      node.append(h('div', { class: 'mk-sk' }, h('b', null, `🗼 Зоряна вежа${l ? ' ' + roman(l) : ''}`), h('small', null, `+1⭐/хв за рівень (зараз ${l}) · окупиться за ${num(c)} хв. Зараз: ${why}.`), tb));
     }
     MAP_ORDER.forEach((M2, j) => {
       const k = M2.k, L = k === 'main' ? null : LD[k].st(), open = k === 'main' || !!L;
@@ -3967,10 +3999,10 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     // Market skills.
     const sk = h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, '🎓 Біржові навички'));
     MK_SK.forEach(K => {
-      const l = mkSk(K.id), maxed = l >= K.max, c = maxed ? 0 : K.c(l);
-      const b = maxed ? h('span', { class: 'done-tag' }, 'Макс ✓') : h('button', { class: 'act sm' }, `${c}⭐`);
-      if (!maxed) { b.addEventListener('click', () => buyMkSk(K, b)); refsCost(b, () => S.mk.inf >= c); }
-      sk.append(h('div', { class: 'mk-sk' }, h('b', null, `${K.e} ${K.n}${l ? ' ' + roman(l) : ''}`), h('small', null, K.d), b));
+      const l = mkSkRaw(K.id), c = K.c(l);
+      const b = h('button', { class: 'act sm' }, `${num(c)}⭐`);
+      b.addEventListener('click', () => buyMkSk(K, b)); refsCost(b, () => S.mk.inf >= c);
+      sk.append(h('div', { class: 'mk-sk' }, h('b', null, `${K.e} ${K.n}${l ? ' ' + roman(l) : ''}`), h('small', null, mastTxt(K, l, () => K.d) || K.d), b));
     });
     node.append(sk);
     const back = LINKS.filter(r => r[6]() && !['Вовна', 'Замовлення', 'Вантажі', 'Гранти', 'Наука'].includes(r[3]));
@@ -4187,26 +4219,26 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     renderPerks();
   }
   function buyPerk(P, btn) {
-    const l = perk(P.id), c = perkCost(P, l);
-    if (c == null || (P.league || 0) > (S.league || 0)) return;
-    if (S.medals < LG(c)) return deny(btn);
-    S.medals = lsub(S.medals, LG(c)); S.perks[P.id] = l + 1;
-    celebrate(`${P.e} ${P.n} ${roman(l + 1)}: ${P.d(l + 1)}`, 'fanfare'); renderList(); save();
+    const l = S.perks[P.id] || 0, c = perkCostL(P, l);
+    if ((P.league || 0) > (S.league || 0)) return;
+    if (S.medals < c) return deny(btn);
+    S.medals = lsub(S.medals, c); S.perks[P.id] = l + 1;
+    celebrate(`${P.e} ${P.n} ${roman(l + 1)}: ${lvTitle(P, l + 1, P.d)}`, 'fanfare'); renderList(); save();
   }
   function renderPerks() {
     list.append(h('div', { class: 'sec-h' }, '🐾 Навички зграї'));
     list.append(h('p', { style: 'margin:0 4px;font-size:12.5px;color:var(--dim)' }, `Купуються за медалі й лишаються назавжди. Витрачена медаль більше не дає свої +${num(medalPer() * 100)}%, тож обирай з розумом.`));
     PERKS.forEach(P => {
-      const l = perk(P.id), c = perkCost(P, l), locked = (P.league || 0) > (S.league || 0);
+      const l = S.perks[P.id] || 0, c = perkCostL(P, l), locked = (P.league || 0) > (S.league || 0);
       if (locked) {
         list.append(h('div', { class: 'item owned' }, h('div', { class: 'pic' }, '🔒'),
           h('div', null, h('h3', null, P.n), h('p', null, `${P.d(1)}. Відкривається в лізі «${leagueName(P.league)}».`)), h('span', { class: 'done-tag' }, leagueIcon(P.league))));
         return;
       }
-      const btn = c == null ? h('span', { class: 'done-tag' }, 'Макс ✓') : h('button', { class: 'act medal' }, '🏅 ' + num(c));
-      if (c != null) { btn.addEventListener('click', () => buyPerk(P, btn)); refs.push({ kind: 'cost', btn, cost: LG(c), have: () => S.medals }); }
+      const btn = h('button', { class: 'act medal' }, '🏅 ' + numL(c));
+      btn.addEventListener('click', () => buyPerk(P, btn)); refs.push({ kind: 'cost', btn, cost: c, have: () => S.medals });
       list.append(h('div', { class: 'item' }, h('div', { class: 'pic' }, P.e),
-        h('div', null, h('h3', null, `${P.n}${l ? ' ' + roman(l) : ''}`), h('p', null, l ? `Зараз: ${P.d(l)}.${c != null ? ` Далі: ${P.d(l + 1)}.` : ''}` : P.d(1))), btn));
+        h('div', null, h('h3', null, `${P.n}${l ? ' ' + roman(l) : ''}`), h('p', null, mastTxt(P, l, P.d) || (l ? `Зараз: ${P.d(l)}. Далі: ${P.d(l + 1)}.` : P.d(1)))), btn));
     });
   }
   function hardReset() {
@@ -4758,7 +4790,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     };
     return { biz: BIZ[bi].name, total: perSec(), parts, ...balanceA() };
   }
-  if (location.hash === '#debug') window.__collie = { get S() { return S; }, farmBreakdown, fireImp, impTick, impStall, impMin, balanceK, specRad, paybackBest, fitGrowth, impKappa, gamma3, balanceA, tapBase, offShL, lRadaSh, incL, lAuto, autoCost, lMk, starParts, starRate, starTick, buyTower, towerCost, cupTable, cupDays, cupFinal, cupScore, wiRankChange, wiPassiveParts, wiPassive, wiOffline, wiOpGain, wiAdvance, claimDaily, dealerRun, catchUpW: s => catchUp(s), get lastTap() { return lastTap; }, freshLayer, LAB_BIZ, switchWorld, autoRun, autoRateOf, wiTick, wiRank, wiSeason, rivalMoves, lWorld, wiGain, openAuto, nightShift, lStake, startOlig, ecoTick, upgraderBuy, lEco, ecoWL, capRateL, capPlan, agPlan, capCands, hire, buyOff, buySmug, autoPick, get agLast() { return agLast; }, mkNews, mkTick, burst, spawnGold, spawnLayerGold, mysteryCrate, autoReport, spawnEscape, offerRace, startRace, startFrenzy, renderList, setTab, cloudSave, get cloud() { return cloud; }, grant, switchWorld, offerBreak, startBreak, useTreat, catchUp, openPantry, get world() { return world; }, get brk() { return brk; }, nearestGoal, brkWall, ensureEv, ensureLayers, autoRun, LD, lTick, openMap, setLTab, LAYERS, resLv, upgAt, openUpg, lOpenUpg, tapLc, get ltab() { return ltab; }, openChronicle, storyCheck, toEmp, setETab, STORY, get rankSeen() { return rankSeen; }, rankDrama };
+  if (location.hash === '#debug') window.__collie = { get S() { return S; }, mastery, perkCostL, itemCost, farmBreakdown, fireImp, impTick, impStall, impMin, balanceK, specRad, paybackBest, fitGrowth, impKappa, gamma3, balanceA, tapBase, offShL, lRadaSh, incL, lAuto, autoCost, lMk, starParts, starRate, starTick, buyTower, towerCost, cupTable, cupDays, cupFinal, cupScore, wiRankChange, wiPassiveParts, wiPassive, wiOffline, wiOpGain, wiAdvance, claimDaily, dealerRun, catchUpW: s => catchUp(s), get lastTap() { return lastTap; }, freshLayer, LAB_BIZ, switchWorld, autoRun, autoRateOf, wiTick, wiRank, wiSeason, rivalMoves, lWorld, wiGain, openAuto, nightShift, lStake, startOlig, ecoTick, upgraderBuy, lEco, ecoWL, capRateL, capPlan, agPlan, capCands, hire, buyOff, buySmug, autoPick, get agLast() { return agLast; }, mkNews, mkTick, burst, spawnGold, spawnLayerGold, mysteryCrate, autoReport, spawnEscape, offerRace, startRace, startFrenzy, renderList, setTab, cloudSave, get cloud() { return cloud; }, grant, switchWorld, offerBreak, startBreak, useTreat, catchUp, openPantry, get world() { return world; }, get brk() { return brk; }, nearestGoal, brkWall, ensureEv, ensureLayers, autoRun, LD, lTick, openMap, setLTab, LAYERS, resLv, upgAt, openUpg, lOpenUpg, tapLc, get ltab() { return ltab; }, openChronicle, storyCheck, toEmp, setETab, STORY, get rankSeen() { return rankSeen; }, rankDrama };
 
   // Installable app when served from its own site (not inside the Claude viewer).
   if ('serviceWorker' in navigator && !window.claude && /^https:$|^http:$/.test(location.protocol) && !/claude/.test(location.hostname) && document.querySelector('link[rel=manifest]')) {
