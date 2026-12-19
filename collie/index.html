@@ -2979,11 +2979,12 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   }
   function mkSpend(c, btn) { if (S.mk.inf < c) { deny(btn); toast(`Треба ${c}⭐ Зірок, є ${Math.floor(S.mk.inf)}. Зірки капають щохвилини (+${starRate().toFixed(1)}/хв) і за нові розряди ×10`); return false; } S.mk.inf -= c; return true; }
   // ---- ⭐ Зірки: a steady income per minute that grows with the empire ----
-  // Base 1/хв, +0,5 per extra open world, +0,25 per offshore, +1 per level of the 🗼 Зоряна вежа (bought with 💼).
+  // Base 1/хв, +0,5 per extra open world, +0,25 per offshore, +1 per level of the 🗼 Зоряна вежа (bought with ⭐:
+  // capital never piled up, the oligarchy agent spends it). Level l costs 25·(l+1)⭐, so it pays back in 25·(l+1) minutes.
   // Online it is ×(1…2) when you are behind the Rada leader and ×1,5 while you tap. Offline it runs at half the base.
   // Extra stars: new powers of ten, gold sheep, orders, the daily chest and Rada rewards. Agents never spend stars.
   const TOWER_MAX = 20, STAR_TAP = 1.5, STAR_OFF = 0.5;
-  const towerL = l => Math.log10(5000) + l * Math.log10(8);
+  const towerCost = l => 25 * (l + 1);
   function starParts() {
     const on = townUnlocked(), E = S.eco, worlds = MK_KEYS.filter(mkOpen).length;
     const p = { base: on ? 1 : 0, worlds: on ? 0.5 * Math.max(0, worlds - 1) : 0, off: on && E && E.on ? 0.25 * Math.min(E.off, 20) : 0, tower: on ? S.star.tw : 0, behind: 1, tap: 1 };
@@ -3005,8 +3006,8 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   function starBonus(n) { if (!townUnlocked() || !(n > 0)) return ''; S.mk.inf += n; S.mk.earned += n; return ` · +${n}⭐`; }
   function buyTower(btn) {
     const l = S.star.tw; if (l >= TOWER_MAX) return;
-    if (!ecoOn()) { deny(btn); return toast('🗼 Зоряна вежа відкривається з Олігархатом'); }
-    if (!ecoSpend(towerL(l), btn, 'cap')) return;
+    if (!townUnlocked()) { deny(btn); return toast('🗼 Зоряна вежа відкривається разом із Зірками'); }
+    if (!mkSpend(towerCost(l), btn)) return;
     S.star.tw = l + 1; celebrate(`🗼 Зоряна вежа ${roman(l + 1)}: +1⭐ щохвилини (тепер +${starRate().toFixed(1)}/хв)`, 'fanfare'); save(); openMap(true);
   }
   const MK_ACC = { town: 'Містечко', fab: 'Фабрику', port: 'Порт', lab: 'Лабораторію' };
@@ -3897,12 +3898,12 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     const rateB = h('b');
     upd.push(() => { setText(infB, `⭐ ${num(Math.floor(M.inf))}`); setText(rateB, `Зірки · +${starRateTxt()}/хв`); });
     node.append(h('div', { class: 'mk-top inf' }, infB, h('div', null, rateB, h('small', null, 'Зірки капають щохвилини, а ще за нові розряди ×10, золотих овець, замовлення і скриню дня. Витрачай на дороги, ажіотаж і контракти.'))));
-    { // 🗼 Зоряна вежа: +1⭐/хв per level, bought with capital.
-      const l = S.star.tw, c = towerL(l), maxed = l >= TOWER_MAX, P = starParts();
+    { // 🗼 Зоряна вежа: +1⭐/хв per level, bought with stars.
+      const l = S.star.tw, c = towerCost(l), maxed = l >= TOWER_MAX, P = starParts();
       const why = [`база ${P.base}`, P.worlds ? `світи +${P.worlds}` : '', P.off ? `офшори +${P.off}` : '', P.tower ? `вежа +${P.tower}` : '', P.behind > 1 ? `наздоганяєш лідера Ради ×${(Math.round(P.behind * 10) / 10).toString().replace('.', ',')}` : '', P.tap > 1 ? `тапи ×${String(STAR_TAP).replace('.', ',')}` : ''].filter(Boolean).join(' · ');
-      const tb = maxed ? h('span', { class: 'done-tag' }, 'Макс ✓') : h('button', { class: 'act sm' }, ecoOn() ? capMoney(c) : '🔒');
-      if (!maxed) { tb.addEventListener('click', () => buyTower(tb)); refsCost(tb, () => ecoOn() && S.eco.cap >= c); }
-      node.append(h('div', { class: 'mk-sk' }, h('b', null, `🗼 Зоряна вежа${l ? ' ' + roman(l) : ''}`), h('small', null, `+1⭐/хв за рівень (${l}/${TOWER_MAX})${ecoOn() ? '' : ' · відкривається з Олігархатом'}. Зараз: ${why}.`), tb));
+      const tb = maxed ? h('span', { class: 'done-tag' }, 'Макс ✓') : h('button', { class: 'act sm' }, `${c}⭐`);
+      if (!maxed) { tb.addEventListener('click', () => buyTower(tb)); refsCost(tb, () => S.mk.inf >= c); }
+      node.append(h('div', { class: 'mk-sk' }, h('b', null, `🗼 Зоряна вежа${l ? ' ' + roman(l) : ''}`), h('small', null, `+1⭐/хв за рівень (${l}/${TOWER_MAX}) · окупиться за ${c} хв. Зараз: ${why}.`), tb));
     }
     MAP_ORDER.forEach((M2, j) => {
       const k = M2.k, L = k === 'main' ? null : LD[k].st(), open = k === 'main' || !!L;
@@ -4752,7 +4753,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     };
     return { biz: BIZ[bi].name, total: perSec(), parts, ...balanceA() };
   }
-  if (location.hash === '#debug') window.__collie = { get S() { return S; }, farmBreakdown, fireImp, impTick, impStall, impMin, balanceK, specRad, paybackBest, fitGrowth, impKappa, gamma3, balanceA, tapBase, offShL, lRadaSh, incL, lAuto, autoCost, lMk, starParts, starRate, starTick, buyTower, towerL, cupTable, cupDays, cupFinal, cupScore, wiRankChange, wiPassiveParts, wiPassive, wiOffline, wiOpGain, wiAdvance, claimDaily, dealerRun, catchUpW: s => catchUp(s), get lastTap() { return lastTap; }, freshLayer, LAB_BIZ, switchWorld, autoRun, autoRateOf, wiTick, wiRank, wiSeason, rivalMoves, lWorld, wiGain, openAuto, nightShift, lStake, startOlig, ecoTick, upgraderBuy, lEco, ecoWL, capRateL, capPlan, agPlan, capCands, hire, buyOff, buySmug, autoPick, get agLast() { return agLast; }, mkNews, mkTick, burst, spawnGold, spawnLayerGold, mysteryCrate, autoReport, spawnEscape, offerRace, startRace, startFrenzy, renderList, setTab, cloudSave, get cloud() { return cloud; }, grant, switchWorld, offerBreak, startBreak, useTreat, catchUp, openPantry, get world() { return world; }, get brk() { return brk; }, nearestGoal, brkWall, ensureEv, ensureLayers, autoRun, LD, lTick, openMap, setLTab, LAYERS, resLv, upgAt, openUpg, lOpenUpg, tapLc, get ltab() { return ltab; }, openChronicle, storyCheck, toEmp, setETab, STORY, get rankSeen() { return rankSeen; }, rankDrama };
+  if (location.hash === '#debug') window.__collie = { get S() { return S; }, farmBreakdown, fireImp, impTick, impStall, impMin, balanceK, specRad, paybackBest, fitGrowth, impKappa, gamma3, balanceA, tapBase, offShL, lRadaSh, incL, lAuto, autoCost, lMk, starParts, starRate, starTick, buyTower, towerCost, cupTable, cupDays, cupFinal, cupScore, wiRankChange, wiPassiveParts, wiPassive, wiOffline, wiOpGain, wiAdvance, claimDaily, dealerRun, catchUpW: s => catchUp(s), get lastTap() { return lastTap; }, freshLayer, LAB_BIZ, switchWorld, autoRun, autoRateOf, wiTick, wiRank, wiSeason, rivalMoves, lWorld, wiGain, openAuto, nightShift, lStake, startOlig, ecoTick, upgraderBuy, lEco, ecoWL, capRateL, capPlan, agPlan, capCands, hire, buyOff, buySmug, autoPick, get agLast() { return agLast; }, mkNews, mkTick, burst, spawnGold, spawnLayerGold, mysteryCrate, autoReport, spawnEscape, offerRace, startRace, startFrenzy, renderList, setTab, cloudSave, get cloud() { return cloud; }, grant, switchWorld, offerBreak, startBreak, useTreat, catchUp, openPantry, get world() { return world; }, get brk() { return brk; }, nearestGoal, brkWall, ensureEv, ensureLayers, autoRun, LD, lTick, openMap, setLTab, LAYERS, resLv, upgAt, openUpg, lOpenUpg, tapLc, get ltab() { return ltab; }, openChronicle, storyCheck, toEmp, setETab, STORY, get rankSeen() { return rankSeen; }, rankDrama };
 
   // Installable app when served from its own site (not inside the Claude viewer).
   if ('serviceWorker' in navigator && !window.claude && /^https:$|^http:$/.test(location.protocol) && !/claude/.test(location.hostname) && document.querySelector('link[rel=manifest]')) {
