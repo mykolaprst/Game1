@@ -1027,7 +1027,7 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
       // Weekly «Кубок Світової ради»: daily closes give Cup points, Sunday's rollover runs the final.
       // votes = lifetime Cup points, champ = Cups won, laurels = 🌿 (+10% all worlds each, max 10), fin = last final.
       rada: { wk: -1, pts: { me: 0, cat: 0, husky: 0, poodle: 0, dachs: 0, shep: 0 }, days: {}, votes: 0, champ: 0, laurels: 0, fin: null },
-      imp: { q: 0, n: 0, sig: 0 }, // ⚡ Імпульс: q = charge 0..1, n = fired, sig = mean stall while charging
+      imp: { q: 0, n: 0, sig: 0, r: 1, log: [] }, tel: [], // ⚡ Імпульс: q = charge 0..1, n = fired, sig = mean stall while charging
       star: { tw: 0, got: 0 }, // ⭐ Зірки: tw = levels of the 🗼 Зоряна вежа, got = stars from the steady income (stats)
       eco: { on: 0, v: 2, cap: ZERO, c: [0, 0, 0, 0, 0, 0], off: 0, audits: 0, smug: 0, smugAt: 0, ag: { up: { lv: 0, on: true }, deal: { lv: 0, on: true } } },
       auto: { main: { on: true, lv: 0 }, town: { on: true, lv: 0 }, fab: { on: true, lv: 0 }, port: { on: true, lv: 0 }, lab: { on: true, lv: 0 } }
@@ -1072,6 +1072,11 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
     if (!o.imp || typeof o.imp !== 'object') o.imp = { q: 0, n: 0, sig: 0 };
     for (const k of ['q', 'n', 'sig']) if (typeof o.imp[k] !== 'number' || !isFinite(o.imp[k]) || o.imp[k] < 0) o.imp[k] = 0;
     o.imp.q = Math.min(1, o.imp.q); o.imp.sig = Math.min(1, o.imp.sig);
+    if (!(o.imp.r > 0.1 && o.imp.r < 10)) o.imp.r = 1;
+    if (!Array.isArray(o.imp.log)) o.imp.log = [];
+    o.imp.log = o.imp.log.filter(x => x && isFinite(x.k)).slice(-20);
+    if (!Array.isArray(o.tel)) o.tel = [];
+    o.tel = o.tel.filter(x => Array.isArray(x) && x.length === 6 && x.every(v => typeof v === 'number' && isFinite(v))).slice(-180);
     if (o.townSeen) o.seen.town = 1;
     if (o.fabSeen) o.seen.fab = 1;
     if (!Array.isArray(o.orders) || o.orders.length !== 3) { o.orders = f.orders; o.orderAt = f.orderAt; }
@@ -1582,7 +1587,7 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
   const autoCost = k => autoLv(k) >= AUTO[k].max ? null : Math.log10(AUTO[k].base) + autoLv(k) * Math.log10(AUTO[k].k);
   // Hiring is paid with the next world's money; every level after that costs ⭐ Зірки (+4% per level),
   // so a level is a choice against hype and lobbying. World money can't be saved: autopilots spend it.
-  const autoStar = k => { const l = autoLv(k); return l && l < AUTO[k].max ? Math.ceil(3 * Math.pow(1.04, l)) : null; };
+  const autoStar = k => { const l = autoLv(k); return l && l < AUTO[k].max ? Math.ceil(4 * Math.pow(1.025, l)) : null; };
   const autoPrice = k => autoLv(k) ? (autoStar(k) == null ? '' : `${autoStar(k)}⭐`) : lMoney(AUTO[k].pay, autoCost(k));
   const autoCan = k => autoLv(k) ? autoStar(k) != null && S.mk.inf >= autoStar(k) : !!LD[AUTO[k].pay].st() && LD[AUTO[k].pay].st().money >= autoCost(k);
   const autoRateOf = k => autoLv(k) ? (1 + autoLv(k)) * apTurbo() : 0; // purchases per second
@@ -1974,32 +1979,58 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
   // ΔT(t_k) = I(T). The charge q fills in IMP_T seconds while growth flows, and up to 3× faster when it stalls
   // (σ = 1 − g_short / g_long): an impulsive control that answers a wall with a kick, without moving the wall.
   // The kick is state, not a multiplier: every open world gets 2–6 minutes of its income (2 + 4·σ̄), plus 1⭐.
-  const IMP_T = 300, IMP_MIN = 2, IMP_SIG = 4, IMP_SAMPLE = 10;
-  let impS = [], impAt = 0, impSig = 0;
+  // v4.13: σ is smoothed (EMA of the log-growth rate over ~1 and ~10 minutes) and held at 0 for 2 minutes after a
+  // reset. Charge times are random (Gamma(3), mean 1) — a variable-interval schedule with the same mean rhythm.
+  // 3% of impulses are a jackpot ×5. The kick is measured in income: κ = ΔT / (g·m); its running mean scales m down,
+  // so one impulse never moves the farm's log by more than ~m minutes of its own growth (bounded in T, not just money).
+  const IMP_T = 300, IMP_MIN = 2, IMP_SIG = 4, IMP_SAMPLE = 10, IMP_JP = 0.03, IMP_JPX = 5, IMP_HOLD = 120;
+  let impPrev = null, eS = 0, eL = 0, impAt = 0, impSig = 0, impHoldTo = 0, impRes = -1, telAt = 0;
+  const gamma3 = () => -Math.log((1 - Math.random()) * (1 - Math.random()) * (1 - Math.random())) / 3;
+  function impSample(t) {
+    if (S.resets !== impRes) { impRes = S.resets; impPrev = null; eS = eL = 0; impHoldTo = t + IMP_HOLD * 1000; }
+    const v = incL('main');
+    if (impPrev) {
+      const d = (v - impPrev.v) / Math.max(1, (t - impPrev.t) / 1000);
+      if (d > -1) { eS += (d - eS) * Math.min(1, IMP_SAMPLE / 60); eL += (d - eL) * Math.min(1, IMP_SAMPLE / 600); }
+    } else eS = eL = 0;
+    impPrev = { t, v };
+    impSig = t < impHoldTo ? 0 : impStall();
+  }
   function impStall() {
-    const n = impS.length; if (n < 7) return 0;
-    const a = impS[n - 1], b = impS[n - 7], c = impS[0];
-    const gS = (a.v - b.v) / (a.t - b.t), gL = (a.v - c.v) / Math.max(1, a.t - c.t);
-    if (!(gL > 1e-9)) return gS > 1e-9 ? 0 : 1;
-    return Math.max(0, Math.min(1, 1 - gS / gL));
+    if (!(eL > 1e-9)) return eS > 1e-9 ? 0 : (impPrev ? 1 : 0);
+    return Math.max(0, Math.min(1, 1 - eS / eL));
+  }
+  function telTick(t) {
+    if (t - telAt < 60000) return; telAt = t;
+    const r2 = x => Math.round(x * 100) / 100, li = k => LD[k] && LD[k].st() ? r2(lPerSec(k)) : 0;
+    S.tel.push([Math.round(t / 60000), r2(incL('main')), li('town'), li('fab'), li('port'), li('lab')]);
+    if (S.tel.length > 180) S.tel.splice(0, S.tel.length - 180);
   }
   function impTick(dt, off) {
-    const I = S.imp; if (!I || S.resets < 1 && S.stats.taps < 200) return;
+    const I = S.imp; if (!I) return;
     const t = now();
-    if (!off && t - impAt >= IMP_SAMPLE * 1000) { impAt = t; impS.push({ t: t / 1000, v: incL('main') }); if (impS.length > 61) impS.shift(); impSig = impStall(); }
+    if (!off) { telTick(t); if (t - impAt >= IMP_SAMPLE * 1000) { impAt = t; impSample(t); } }
+    if (S.resets < 1 && S.stats.taps < 200) return;
     if (I.q >= 1) return;
-    const sg = off ? 0 : impSig, dq = dt / IMP_T * (1 + 2 * sg);
+    const sg = off ? 0 : impSig, dq = dt / (IMP_T * (I.r || 1)) * (1 + 2 * sg);
     I.sig = I.q > 0 ? (I.sig * I.q + sg * dq) / (I.q + dq) : sg;
     I.q = Math.min(1, I.q + dq);
   }
-  const impMin = () => IMP_MIN + IMP_SIG * Math.min(1, (S.imp && S.imp.sig) || 0);
+  // Running mean of κ (how many minutes of growth one minute of income turns into). Only damps, never boosts.
+  const impKappa = () => { const L = (S.imp && S.imp.log) || []; if (L.length < 3) return 1; return L.reduce((a, x) => a + x.k, 0) / L.length; };
+  const impMin = () => (IMP_MIN + IMP_SIG * Math.min(1, (S.imp && S.imp.sig) || 0)) / Math.max(1, impKappa());
   function fireImp() {
     const I = S.imp; if (!I || I.q < 1) return;
-    const m = impMin(), l = Math.log10(60 * m), before = incL('main');
+    const jp = Math.random() < IMP_JP, m = impMin() * (jp ? IMP_JPX : 1), l = Math.log10(60 * m), before = incL('main');
+    const gMin = Math.max(eL, 1e-6) * 60; // the farm's own log-growth per minute
     earn(perSec() + l);
     LAYERS.forEach(k => { if (LD[k].st()) lEarn(k, lPerSec(k) + l); });
-    I.q = 0; I.n++; const sig = I.sig; I.sig = 0;
-    burst('main', before, `⚡ Імпульс! Усі світи: +${m.toFixed(1)} хв доходу${sig > 0.3 ? ' · стіна пробиває сильніше' : ''}${starBonus(1)}`, 'fanfare');
+    I.q = 0; I.n++; const sig = I.sig; I.sig = 0; I.r = Math.max(0.25, gamma3());
+    if (!offlineCalc) setTimeout(() => {
+      const dT = incL('main') - before;
+      if (eL > 1e-6 && isFinite(dT) && dT >= 0) { I.log.push({ k: Math.min(20, dT / (gMin * m)), dT: Math.round(dT * 100) / 100, m: Math.round(m * 10) / 10 }); if (I.log.length > 20) I.log.shift(); }
+    }, 5000);
+    burst('main', before, `${jp ? '💥 ДЖЕКПОТ-імпульс ×5' : '⚡ Імпульс'}! Усі світи: +${m.toFixed(1)} хв доходу${sig > 0.3 ? ' · стіна пробиває сильніше' : ''}${starBonus(jp ? 5 : 1)}`, 'fanfare');
     renderList(); save();
   }
   function impUi() {
@@ -4607,10 +4638,60 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   requestAnimationFrame(frame);
   cloudInit();
   // Debug: the farm's income split into its sources, as logs (orders of magnitude), for balance work.
-  // Reset coefficient: after a reset the farm's log is a·T + b. a must stay below ~0,85 or resets run away.
+  // Balance metrics. Each world's log T_i = c_i + Σ_j K_ij·T_j: K holds every "share of a log" term
+  // (diagonal: manager, offshores, Council; off-diagonal: links between worlds). The coupled system has a finite
+  // steady state only if ρ(K) < 1. A reset maps the farm T → 0,65·T (medals + league), so the reset map is
+  // A = (I − K)⁻¹·M with M = diag(0,65, 0, …); its spectral radius aEff must stay below ~0,85.
+  const W5 = ['main', 'town', 'fab', 'port', 'lab'];
+  function balanceK() {
+    const on = S.eco && S.eco.on; lWorld();
+    const d = k => AUTO_SC * Math.min(autoLv(k), AUTO_SCAP) + (on && S.eco.off ? OFF_SH * Math.min(S.eco.off, OFF_SHN) : 0) + wiCacheSh * WI_SH;
+    const K = W5.map(k => W5.map(j => j === k ? d(k) : 0)), ix = k => W5.indexOf(k), has = k => !!(LD[k] && LD[k].st());
+    const link = (to, from, c) => { if (has(from)) K[ix(to)][ix(from)] += c; };
+    link('main', 'town', 0.2); link('main', 'port', 0.15); link('main', 'lab', 0.25);
+    link('town', 'fab', 0.2); link('town', 'port', 0.15); link('fab', 'port', 0.15);
+    return K;
+  }
+  function specRad(A) {
+    let v = A.map(() => 1), r = 0;
+    for (let it = 0; it < 200; it++) {
+      const w = A.map(row => row.reduce((a, x, j) => a + Math.abs(x) * v[j], 0)), n = Math.max(...w);
+      if (!(n > 1e-12)) return 0;
+      r = n / Math.max(...v); v = w.map(x => x / n);
+    }
+    return r;
+  }
+  function solve(A, b) { // Gaussian elimination, A small
+    const n = A.length, M = A.map((r, i) => [...r, b[i]]);
+    for (let c = 0; c < n; c++) {
+      let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+      [M[c], M[p]] = [M[p], M[c]]; if (Math.abs(M[c][c]) < 1e-12) return null;
+      for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; }
+    }
+    return M.map((r, i) => r[n] / r[i]);
+  }
+  // Seconds to pay back the best purchase on the farm: cost / Δincome. A wall is > 30 min.
+  function paybackBest(k = 'main') {
+    const T = k === 'main' ? perSec() : lPerSec(k); if (!has(T)) return null;
+    let best = Infinity;
+    for (const x of (k === 'main' ? farmCands() : layerCands(k))) { const g = x.g(T); if (!(g > 0) || g === Infinity) continue; best = Math.min(best, Math.pow(10, Math.min(300, x.cost - T)) / g); }
+    return isFinite(best) ? best : null;
+  }
+  // Fit the in-run growth law g = g0·(1 − T/T*) to the telemetry (pairs a minute apart, resets skipped).
+  function fitGrowth(col = 1) {
+    const L = S.tel, xs = [], ys = [];
+    for (let i = 1; i < L.length; i++) { const dt = L[i][0] - L[i - 1][0], dT = L[i][col] - L[i - 1][col]; if (dt > 0 && dt <= 3 && dT > -0.5) { xs.push(L[i - 1][col]); ys.push(dT / dt); } }
+    const n = xs.length; if (n < 10) return { n };
+    const mx = xs.reduce((a, b) => a + b) / n, my = ys.reduce((a, b) => a + b) / n;
+    let sxy = 0, sxx = 0, syy = 0; for (let i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; syy += (ys[i] - my) ** 2; }
+    const b = sxx ? sxy / sxx : 0, a = my - b * mx;
+    return { n, g0: a, Tstar: b < 0 ? -a / b : Infinity, r2: sxx && syy ? sxy * sxy / (sxx * syy) : 0, gMean: my };
+  }
   function balanceA() {
-    const on = S.eco && S.eco.on, sh = AUTO_SC * Math.min(autoLv('main'), AUTO_SCAP) + (on ? OFF_SH * Math.min(S.eco.off, OFF_SHN) : 0) + (lWorld(), wiCacheSh * WI_SH);
-    return { s: sh, a: 0.65 / (1 - sh) };
+    const K = balanceK(), s = K[0][0], a = 0.65 / (1 - s), rhoK = specRad(K);
+    const IK = K.map((r, i) => r.map((x, j) => (i === j ? 1 : 0) - x)), col = solve(IK, [1, 0, 0, 0, 0]);
+    const aEff = col ? 0.65 * col[0] : Infinity;
+    return { s, a, rhoK, aEff, kappa: impKappa(), payback: paybackBest('main'), sigma: impSig };
   }
   function farmBreakdown() {
     let bi = 0, bv = -Infinity; S.biz.forEach((b, i) => { if (b.lvl && b.mgr) { const v = revenue(i) - Math.log10(cycleTime(i)); if (v > bv) { bv = v; bi = i; } } });
@@ -4632,7 +4713,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     };
     return { biz: BIZ[bi].name, total: perSec(), parts, ...balanceA() };
   }
-  if (location.hash === '#debug') window.__collie = { get S() { return S; }, farmBreakdown, fireImp, impTick, impStall, impMin, balanceA, tapBase, offShL, lRadaSh, incL, lAuto, autoCost, lMk, starParts, starRate, starTick, buyTower, towerL, cupTable, cupDays, cupFinal, cupScore, wiRankChange, wiPassiveParts, wiPassive, wiOffline, wiOpGain, wiAdvance, claimDaily, dealerRun, catchUpW: s => catchUp(s), get lastTap() { return lastTap; }, freshLayer, LAB_BIZ, switchWorld, autoRun, autoRateOf, wiTick, wiRank, wiSeason, rivalMoves, lWorld, wiGain, openAuto, nightShift, lStake, startOlig, ecoTick, upgraderBuy, lEco, ecoWL, capRateL, capPlan, agPlan, capCands, hire, buyOff, buySmug, autoPick, get agLast() { return agLast; }, mkNews, mkTick, burst, spawnGold, spawnLayerGold, mysteryCrate, autoReport, spawnEscape, offerRace, startRace, startFrenzy, renderList, setTab, cloudSave, get cloud() { return cloud; }, grant, switchWorld, offerBreak, startBreak, useTreat, catchUp, openPantry, get world() { return world; }, get brk() { return brk; }, nearestGoal, brkWall, ensureEv, ensureLayers, autoRun, LD, lTick, openMap, setLTab, LAYERS, resLv, upgAt, openUpg, lOpenUpg, tapLc, get ltab() { return ltab; }, openChronicle, storyCheck, toEmp, setETab, STORY, get rankSeen() { return rankSeen; }, rankDrama };
+  if (location.hash === '#debug') window.__collie = { get S() { return S; }, farmBreakdown, fireImp, impTick, impStall, impMin, balanceK, specRad, paybackBest, fitGrowth, impKappa, gamma3, balanceA, tapBase, offShL, lRadaSh, incL, lAuto, autoCost, lMk, starParts, starRate, starTick, buyTower, towerL, cupTable, cupDays, cupFinal, cupScore, wiRankChange, wiPassiveParts, wiPassive, wiOffline, wiOpGain, wiAdvance, claimDaily, dealerRun, catchUpW: s => catchUp(s), get lastTap() { return lastTap; }, freshLayer, LAB_BIZ, switchWorld, autoRun, autoRateOf, wiTick, wiRank, wiSeason, rivalMoves, lWorld, wiGain, openAuto, nightShift, lStake, startOlig, ecoTick, upgraderBuy, lEco, ecoWL, capRateL, capPlan, agPlan, capCands, hire, buyOff, buySmug, autoPick, get agLast() { return agLast; }, mkNews, mkTick, burst, spawnGold, spawnLayerGold, mysteryCrate, autoReport, spawnEscape, offerRace, startRace, startFrenzy, renderList, setTab, cloudSave, get cloud() { return cloud; }, grant, switchWorld, offerBreak, startBreak, useTreat, catchUp, openPantry, get world() { return world; }, get brk() { return brk; }, nearestGoal, brkWall, ensureEv, ensureLayers, autoRun, LD, lTick, openMap, setLTab, LAYERS, resLv, upgAt, openUpg, lOpenUpg, tapLc, get ltab() { return ltab; }, openChronicle, storyCheck, toEmp, setETab, STORY, get rankSeen() { return rankSeen; }, rankDrama };
 
   // Installable app when served from its own site (not inside the Claude viewer).
   if ('serviceWorker' in navigator && !window.claude && /^https:$|^http:$/.test(location.protocol) && !/claude/.test(location.hostname) && document.querySelector('link[rel=manifest]')) {
