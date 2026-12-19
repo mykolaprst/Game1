@@ -1553,12 +1553,12 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
   // ================= AUTOPILOT: head managers that buy for you =================
   // Zorya runs the farm (paid in town coins); Gvyntyk runs the town (paid in factory goods).
   const AUTO = {
-    main: { n: 'Управителька Зоря', done: 'стала', pay: 'town', base: 2e4, k: 14, max: 60, unlocked: () => !!S.town },
-    town: { n: 'Бригадир Гвинтик', done: 'став', pay: 'fab', base: 5e4, k: 14, max: 60, unlocked: () => !!S.fab },
-    fab: { n: 'Боцман Якорик', done: 'став', pay: 'port', base: 8e4, k: 14, max: 60, unlocked: () => !!S.port },
-    port: { n: 'Професорка Колба', done: 'стала', pay: 'lab', base: 1e5, k: 14, max: 60, unlocked: () => !!S.lab },
+    main: { n: 'Управителька Зоря', done: 'стала', pay: 'town', base: 2e4, k: 14, max: 100, unlocked: () => !!S.town },
+    town: { n: 'Бригадир Гвинтик', done: 'став', pay: 'fab', base: 5e4, k: 14, max: 100, unlocked: () => !!S.fab },
+    fab: { n: 'Боцман Якорик', done: 'став', pay: 'port', base: 8e4, k: 14, max: 100, unlocked: () => !!S.port },
+    port: { n: 'Професорка Колба', done: 'стала', pay: 'lab', base: 1e5, k: 14, max: 100, unlocked: () => !!S.lab },
     // The lab is the last world, so its assistant is paid with the lab's own grants.
-    lab: { n: 'Лаборант Пробірка', done: 'став', pay: 'lab', base: 3e5, k: 14, max: 60, unlocked: () => !!S.lab }
+    lab: { n: 'Лаборант Пробірка', done: 'став', pay: 'lab', base: 3e5, k: 14, max: 100, unlocked: () => !!S.lab }
   };
   // Which head manager is hired with each world's money (shown on that world's upgrades tab).
   const AUTO_IN = { town: 'main', fab: 'town', port: 'fab', lab: 'port' };
@@ -1567,13 +1567,19 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
   const autoLv = k => (S.auto && S.auto[k] && S.auto[k].lv) || 0;
   const autoCost = k => autoLv(k) >= AUTO[k].max ? null : Math.log10(AUTO[k].base) + autoLv(k) * Math.log10(AUTO[k].k);
   const autoRateOf = k => autoLv(k) ? (1 + autoLv(k)) * apTurbo() : 0; // purchases per second
+  // Head managers also run the business: each level +10% to their world's income, every 10 levels ×2 more.
+  const AUTO_MS = 10;
+  const lAuto = k => { const l = autoLv(k); return l ? Math.log10(1 + 0.1 * l) + Math.floor(l / AUTO_MS) * L2 : 0; };
   function buyAuto(k, btn) {
     const c = autoCost(k), L = LD[AUTO[k].pay].st();
     if (c == null || !L) return;
     if (L.money < c) return deny(btn);
+    const before = incL(k);
     L.money = lsub(L.money, c); S.auto[k].lv++; S.auto[k].on = true;
+    const lv = S.auto[k].lv;
     if (S.auto[k].lv === 1) celebrate(` ${AUTO[k].n} ${AUTO[k].done} до роботи!`, 'fanfare');
-    else { sfx.buy(); toast(`${AUTO[k].n}: ${num(autoRateOf(k))} покупки за секунду`); }
+    else if (lv % AUTO_MS === 0) burst(k, before, `${AUTO[k].n} ${roman(lv)}: дохід ${MK_GEN[k] || MK_W[k].n} ×2!`, 'fanfare');
+    else { sfx.buy(); toast(`${AUTO[k].n} ${roman(lv)}: дохід ×${xN(lAuto(k))} · ${num(autoRateOf(k))} покупок/с`); }
     renderList(); save(); apLive();
   }
   // Candidate purchases. Each is {cost, go(), g(T)}: g is the gain as a share of the world's income T
@@ -2784,7 +2790,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   const routeCost = l => Math.ceil(2 * Math.pow(1.35, l));
   const mkEvL = k => { let l = 0; const t = now(); for (const e of S.mk.ev) if (e.k === k && e.until > t) l += e.l; return l; };
   // Log multiplier a world gets from its market. Roads count offline too; prices and news only while playing.
-  const lMk = k => S.mk ? routeLv(k) * ROUTE_L + (offlineCalc ? 0 : mkPrice[k] + mkEvL(k)) + lEco(k) + lStake() + lWorld() : 0;
+  const lMk = k => lAuto(k) + (S.mk ? routeLv(k) * ROUTE_L + (offlineCalc ? 0 : mkPrice[k] + mkEvL(k)) + lEco(k) + lStake() + lWorld() : 0);
   const mkHot = k => { const t = now(); return mkOpen(k) && S.mk.ev.some(e => e.k === k && e.until > t && e.l > 0); };
   const mkAction = () => { const t = now(); return S.mk.news.some(n => (n.deal || n.fix) && !n.done && n.until > t); };
   const incL = k => k === 'main' ? perSec() : lPerSec(k);
@@ -3174,7 +3180,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       const main = c == null ? h('span', { class: 'done-tag' }, 'Макс ✓') : btn(`${lv ? '⬆' : 'Найняти'} ${lMoney(A.pay, c)}`, null, b => { buyAuto(k, b); }, () => !!LD[A.pay].st() && LD[A.pay].st().money >= c);
       const tog = lv ? btn(st.on ? 'Пауза' : 'Увімкнути', 'btn-ghost', () => { st.on = !st.on; sfx.tick(); save(); openAuto(true); }) : null;
       const sub = h('small');
-      upd.push(() => setText(sub, lv ? `${W.e} ${W.n} · ${st.on ? 'працює' : 'на паузі'} · ${num(autoRateOf(k))} покупок/с` : `Керуватиме: ${W.e} ${W.n}. Платиш валютою ${k === 'lab' ? 'самої Лабораторії' : 'наступного світу'}`));
+      upd.push(() => setText(sub, lv ? `${W.e} ${W.n} · ${st.on ? 'працює' : 'на паузі'} · дохід ×${xN(lAuto(k))} · ${num(autoRateOf(k))} покупок/с${lv < A.max ? ` · на ${(Math.floor(lv / AUTO_MS) + 1) * AUTO_MS} рівні ще ×2` : ''}` : `Керуватиме: ${W.e} ${W.n}. Платиш валютою ${k === 'lab' ? 'самої Лабораторії' : 'наступного світу'}`));
       return h('div', { class: 'ol-row' }, img(AUTO_ART[k]()), h('div', null, h('b', null, `${A.n}${lv ? ' ' + roman(lv) : ''}`)), sub, h('div', { class: 'ol-btns' }, main, tog));
     });
     node.append(olSec('🧭 Управителі світів', ...rows));
