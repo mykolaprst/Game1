@@ -1,0 +1,93 @@
+// A brand-new player: welcome, first taps, first purchases, every farm tab.
+'use strict';
+const { assert, closeModals, badText, clickTab, tabNames } = require('./lib');
+
+module.exports = [
+  {
+    name: 'welcome modal, taps earn money',
+    async run(t) {
+      const g = await t.open({ state: null });
+      const p = g.page;
+      assert(await p.locator('#modal:not([hidden]) h2').count(), 'welcome modal not shown on first start');
+      const title = await p.locator('#modal h2').textContent();
+      assert(/Колі Тайкун/.test(title), 'welcome title: ' + title);
+      await p.locator('#modal .m-actions .act').click();
+      assert(await p.locator('#modal[hidden]').count(), 'welcome modal did not close');
+      assert(await g.E(() => document.getElementById('worlds').hidden), 'world row should be hidden for a new player');
+      assert(await g.E(() => window.__collie.S.resetAt) === 0, 'fresh resetAt must be 0 (else a new device outranks the cloud save)');
+      const box = await p.locator('#scene').boundingBox();
+      for (let k = 0; k < 40; k++) { await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await p.waitForTimeout(15); }
+      const st = await g.E(() => ({ taps: window.__collie.S.stats.taps, money: window.__collie.S.money }));
+      assert(st.taps >= 40, 'taps counted: ' + st.taps);
+      assert(st.money > 0, 'money (log10) after 40 taps should be > 0, got ' + st.money);
+      t.note(`taps ${st.taps}, money 10^${st.money.toFixed(2)}`);
+      assert(!(await badText(p)), 'broken number on screen: ' + await badText(p));
+    }
+  },
+  {
+    name: 'buy levels, "ДО ×2" buys to the next milestone',
+    async run(t) {
+      const g = await t.open({ state: null });
+      const p = g.page; await closeModals(p);
+      await g.E(() => { const S = window.__collie.S; S.money = 9; S.biz[0].lvl = 60; S.biz[1].lvl = 7; window.__collie.renderList(); });
+      const lv0 = await g.E(() => window.__collie.S.biz[0].lvl);
+      await p.locator('#buySeg button', { hasText: '×1' }).first().click();
+      await p.locator('.biz .buy').first().click();
+      assert(await g.E(() => window.__collie.S.biz[0].lvl) === lv0 + 1, '×1 buy did not add one level');
+      await p.locator('#buySeg button', { hasText: 'ДО ×2' }).click(); await p.waitForTimeout(150);
+      await p.locator('.biz .buy').nth(1).click(); await p.waitForTimeout(150);
+      const lv = await g.E(() => window.__collie.S.biz.slice(0, 3).map(b => b.lvl));
+      assert(lv[1] > 7 && lv[1] % 25 === 0, 'ДО ×2 should land on a milestone (multiple of 25), got ' + lv[1]);
+      t.note('levels ' + lv.join(','));
+    }
+  },
+  {
+    name: 'every farm tab renders',
+    async run(t) {
+      const g = await t.open({ state: null });
+      const p = g.page; await closeModals(p);
+      const names = await tabNames(p);
+      assert(names.length === 5, 'expected 5 farm tabs, got ' + names.join('|'));
+      for (let i = 0; i < names.length; i++) {
+        await clickTab(p, i);
+        const r = await g.E(() => ({ title: document.getElementById('tabTitle').textContent, n: document.getElementById('list').children.length }));
+        assert(r.title && r.n > 0, `tab ${names[i]}: title "${r.title}", ${r.n} items`);
+        const bad = await badText(p); assert(!bad, `tab ${names[i]} shows broken number: ${bad}`);
+      }
+      await p.click('#setBtn'); await p.waitForTimeout(200);
+      assert(/Налаштування/.test(await p.locator('#modal h2').textContent()), 'settings modal did not open');
+      await closeModals(p);
+    }
+  },
+  {
+    name: 'cookie boosts stack into one chip, capped',
+    async run(t) {
+      const g = await t.open({ state: null });
+      await closeModals(g.page);
+      const r = await g.E(() => {
+        const C = window.__collie; C.S.inv.x2 = 14; const m = [];
+        for (let i = 0; i < 14; i++) { C.useTreat('x2', document.body); const b = C.S.boosts.find(x => x.label === 'Печиво'); m.push(b ? b.mult : 0); }
+        return { m, n: C.S.boosts.filter(x => x.label === 'Печиво').length, chips: document.querySelectorAll('#events .boost').length };
+      });
+      assert(r.n === 1, 'cookie boosts should merge into one, got ' + r.n);
+      assert(Math.max(...r.m) <= 11, 'cookie multiplier above cap 11: ' + r.m.join(','));
+      assert(r.chips >= 1, 'no boost chip in the event strip');
+      t.note('mults ' + r.m.join(','));
+    }
+  },
+  {
+    name: 'golden sheep can be caught',
+    async run(t) {
+      const g = await t.open({ state: null });
+      const p = g.page; await closeModals(p);
+      await g.E(() => { window.__collie.S.money = 1; window.__collie.spawnGold(); });
+      await p.waitForSelector('.gold-sheep', { timeout: 3000 });
+      await p.waitForTimeout(600);
+      await p.locator('.gold-sheep').dispatchEvent('pointerdown');
+      await p.waitForTimeout(400);
+      const n = await g.E(() => window.__collie.S.stats.gold);
+      assert(n === 1, 'stats.gold after catching: ' + n);
+    }
+  }
+];
+require('./run-all').runFile(__filename);
