@@ -119,6 +119,9 @@ module.exports = [
     async run(t) {
       const g = await openEmp(t), p = g.page;
       await clickTab(p, EMP.world);
+      // v4.9.9: actions give less the bigger your share; start from a small share so the full +3% applies.
+      const me0 = await g.E(() => window.__collie.S.wi.me);
+      await g.E(() => { const W = window.__collie.S.wi; W.me = W.riv.reduce((a, r) => a + r.v, 0) / 5; });
       const s0 = await S(g);
       await p.locator('.mk-sk', { hasText: 'Лобі у Світовій раді' }).locator('.act').click(); await p.waitForTimeout(300);
       const s1 = await S(g);
@@ -126,6 +129,7 @@ module.exports = [
       // v4.9.5: operations move share points of the Rada (lobby = +3%), taken from the rivals.
       const sh = w => w.me / (w.me + w.riv.reduce((a, r) => a + r.v, 0));
       assert(sh(s1.wi) - sh(s0.wi) > 0.025, `lobby gave no share: ${(sh(s0.wi) * 100).toFixed(1)}% -> ${(sh(s1.wi) * 100).toFixed(1)}%`);
+      await g.E(m => { window.__collie.S.wi.me = m; }, me0); // back to the save's real standing for the rollover checks
       assert(s1.mk.inf < s0.mk.inf, 'lobby did not cost ⭐');
       assert(await g.E(() => document.querySelectorAll('.wi-board .wi-row').length) === 6, 'leaderboard should have 6 rows');
       // Rival move (forced: far-future time passes the cooldown).

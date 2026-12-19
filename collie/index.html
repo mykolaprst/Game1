@@ -3252,8 +3252,18 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   const wiTot = () => S.wi.me + S.wi.riv.reduce((a, r) => a + r.v, 0);
   const wiSh = v => { const T = wiTot(); return T > 0 ? v / T : 0; };
   const pctTxt = d => { const x = d * 100; return (x >= 10 ? String(Math.round(x)) : String(Math.round(x * 10) / 10)).replace('.', ',') + '%'; };
+  // Diminishing returns: the bigger the gainer's share, the less an action moves it (full up to ~20%, ×0,25 at 50%, ×0,05 at 70%).
+  const wiEff = (d, id) => { const W = S.wi, v = id === 'me' ? W.me : (W.riv.find(r => r.id === id) || { v: 0 }).v; return d * Math.min(1, 2 * Math.pow(1 - wiSh(v), 3)); };
+  // ⚖️ Anti-monopoly committee: above 35% your share drifts back to the rivals (0,05 × excess per minute).
+  const WI_CAP = 0.35, WI_DRIFT = 0.05;
+  function wiDrift(dt) {
+    const W = S.wi, T = wiTot(), s = wiSh(W.me); if (!(T > 0) || s <= WI_CAP) return;
+    const a = Math.min(WI_DRIFT * (s - WI_CAP) * dt / 60, s - WI_CAP) * T, rs = T - W.me; if (!(rs > 0)) return;
+    W.riv.forEach(r => { r.v += a * r.v / rs; }); W.me -= a;
+  }
   function wiTake(d, id) {
     const W = S.wi; if (!W || !(d > 0)) return 0;
+    d = wiEff(d, id);
     const T = wiTot(), oSum = T - (id === 'me' ? W.me : (W.riv.find(r => r.id === id) || { v: 0 }).v);
     if (!(oSum > 0)) { if (id === 'me') wiGain(d * wiK() * 600); return 0; }
     const a = Math.min(d * T, 0.9 * oSum), k = 1 - a / oSum;
@@ -3394,6 +3404,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       if (off) v = Math.min(v, (r.v > me0 ? 1 : 0.95) * pas); else v *= rand(0.7, 1.3);
       r.v += dt * v;
     });
+    wiDrift(dt);
     if (off) wiCacheT = -1e9; // online, lWorld's 500 ms cache picks up rank changes on its own
   }
   // Offline: the part of the absence before midnight belongs to the old season, which then closes.
@@ -3433,8 +3444,8 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   const wiZ = () => Math.max(S.wi.me, ...S.wi.riv.map(r => r.v), wiK() * 1800);
   const wiOpGain = (pct, min) => Math.round(Math.max(min, pct * wiZ()));
   const WI_OPS = [
-    { id: 'media', e: '📺', n: 'Медіа-кампанія', d: '+5% частки Ради: відбираєш у всіх суперників', cur: 'cap', need: () => ecoOn(), go: () => `+${pctTxt(wiTake(0.05, 'me'))} частки Ради`, cost: u => Math.max(Math.log10(100), capNetL() + Math.log10(120)) + u * Math.log10(1.25) },
-    { id: 'council', e: '🏛️', n: 'Лобі у Світовій раді', d: '+3% частки Ради', cur: 'inf', need: () => true, go: () => `+${pctTxt(wiTake(0.03, 'me'))} частки Ради`, cost: u => Math.ceil(2 * Math.pow(1.3, u)) },
+    { id: 'media', e: '📺', n: 'Медіа-кампанія', d: () => `+${pctTxt(wiEff(0.05, 'me'))} частки Ради: відбираєш у всіх суперників`, cur: 'cap', need: () => ecoOn(), go: () => `+${pctTxt(wiTake(0.05, 'me'))} частки Ради`, cost: u => Math.max(Math.log10(100), capNetL() + Math.log10(120)) + u * L2 },
+    { id: 'council', e: '🏛️', n: 'Лобі у Світовій раді', d: () => `+${pctTxt(wiEff(0.03, 'me'))} частки Ради`, cur: 'inf', need: () => true, go: () => `+${pctTxt(wiTake(0.03, 'me'))} частки Ради`, cost: u => Math.ceil(2 * Math.pow(1.5, u)) },
     { id: 'spy', e: '🕵️', n: 'Шпигунство', d: 'лідер (вище за тебе) втрачає 15% свого впливу', cur: 'cap', need: () => ecoOn(), go: () => { const top = wiBoard().find(x => !x.me && x.v > S.wi.me); if (!top) return 'Ти вже лідер — шпигувати нема за ким'; const r = S.wi.riv.find(x => x.id === top.id); const s0 = wiSh(r.v); r.v *= 0.85; wiCacheT = -1e9; frameN++; return `${top.e} ${top.n}: частка ${pctTxt(s0)} → ${pctTxt(wiSh(r.v))}`; }, cost: u => Math.max(Math.log10(100), capRateL() + Math.log10(90)) + u * Math.log10(1.3) }
   ];
   function wiOp(O, btn) {
@@ -3463,7 +3474,8 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     if (live.length) node.append(h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, '⚔️ Ходи суперників'),
       h('div', { class: 'riv-live' }, live.map(n => { const when = h('small'), row = h('div', { class: n.bad ? 'bad' : '' }, h('div', null, h('span', null, n.t), when)); row.append(newsAct(n, row, when, upd)); return row; }))));
     // Leaderboard.
-    const board = h('div', { class: 'wi-board' }), pie = h('div', { class: 'wi-pie' });
+    const board = h('div', { class: 'wi-board' }), pie = h('div', { class: 'wi-pie' }), monoNote = h('div', { class: 'ol-note' });
+    upd.push(() => { const sh = wiSh(W.me); monoNote.hidden = sh <= WI_CAP; if (sh > WI_CAP) setText(monoNote, `⚖️ Антимонопольний комітет: поки твоя частка понад ${pctTxt(WI_CAP)}, суперникам щохвилини переходить ${pctTxt(WI_DRIFT * (sh - WI_CAP))}`); });
     const draw = () => {
       const B = wiBoard(), T = Math.max(1, wiTot()), max = Math.max(1, B[0].v), key = B.map(x => x.id + Math.round(x.v / T * 1000)).join();
       if (board.dataset.k === key) return; board.dataset.k = key; board.innerHTML = '';
@@ -3473,7 +3485,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
         h('div', { class: 'wi-bar' }, h('i', { style: `width:${Math.max(2, x.v / max * 100)}%;background:${WI_COL[x.id]}` })))));
     };
     draw(); upd.push(draw);
-    node.append(h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, '🌍 Рейтинг дня'), h('small', null, 'Шість імперій ділять 100% впливу Ради: що забереш ти, втратять суперники'), pie, board));
+    node.append(h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, '🌍 Рейтинг дня'), h('small', null, 'Шість імперій ділять 100% впливу Ради: що забереш ти, втратять суперники. Що більша твоя частка, то менше дають дії'), pie, monoNote, board));
     // The weekly Cup: matchday dots and the points table.
     const DN = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'], dots = h('div', { class: 'cup-days' }), cup = h('div', { class: 'cup-t' });
     const drawCup = () => {
