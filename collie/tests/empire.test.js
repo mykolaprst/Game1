@@ -122,7 +122,9 @@ module.exports = [
       await p.locator('.mk-sk', { hasText: 'Лобі у Світовій раді' }).locator('.act').click(); await p.waitForTimeout(300);
       const s1 = await S(g);
       assert((s1.wi.uses.council || 0) === (s0.wi.uses.council || 0) + 1, 'lobby op not counted');
-      assert(s1.wi.me >= s0.wi.me + 200 - 1e-6, `lobby gave no influence: ${s0.wi.me} -> ${s1.wi.me}`);
+      // v4.9.5: operations move share points of the Rada (lobby = +3%), taken from the rivals.
+      const sh = w => w.me / (w.me + w.riv.reduce((a, r) => a + r.v, 0));
+      assert(sh(s1.wi) - sh(s0.wi) > 0.025, `lobby gave no share: ${(sh(s0.wi) * 100).toFixed(1)}% -> ${(sh(s1.wi) * 100).toFixed(1)}%`);
       assert(s1.mk.inf < s0.mk.inf, 'lobby did not cost ⭐');
       assert(await g.E(() => document.querySelectorAll('.wi-board .wi-row').length) === 6, 'leaderboard should have 6 rows');
       // Rival move (forced: far-future time passes the cooldown).
