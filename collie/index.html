@@ -1189,7 +1189,10 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
   const revenue = i => baseRev(i) + Math.log10(boostMult());
   const perSec = () => lsum(S.biz.map((b, i) => b.lvl && b.mgr ? revenue(i) - Math.log10(cycleTime(i)) : ZERO));
   const lTapMult = () => (S.tap + perk('bark') + resLv('tap')) * L2 + tl('squeak') * L3 + lTech();
-  const tapBase = () => ladd(lTapMult() + lGlobal() + Math.log10(boostMult()), perSec() + Math.log10(0.04));
+  // A tap is worth a share τ of a second's income: 4% cold, up to 50% with a full combo (Азарт) and in the frenzy.
+  const TAP_T0 = 0.04, TAP_T1 = 0.5, CRIT_P = 0.04, CRIT_X = 25;
+  const tapHeat = () => now() < frenzyUntil ? 1 : heat;
+  const tapBase = (hh = tapHeat()) => ladd(lTapMult() + lGlobal() + Math.log10(boostMult()), perSec() + Math.log10(TAP_T0 + (TAP_T1 - TAP_T0) * hh));
   // Rewards scale with what the farm could make per second (all businesses, plus steady tapping), without boosts.
   function potentialRate() {
     return lsum([lTapMult() + lGlobal() + L3].concat(S.biz.map((b, i) => b.lvl ? baseRev(i) - Math.log10(cycleTime(i)) : ZERO)));
@@ -1577,11 +1580,11 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
   const autoRateOf = k => autoLv(k) ? (1 + autoLv(k)) * apTurbo() : 0; // purchases per second
   // Head managers also run the business, and their bonus grows with the world itself:
   // each level ×1,2, every 10 levels ×10, and each level adds 0,2% of the world's earned magnitude (its log).
-  // The last part keeps a level worth buying at any size (×10+ per level on a 10^500 farm). It is bounded:
-  // at the max level it lengthens the world's number by at most 30%.
-  const AUTO_MS = 10, AUTO_LV = Math.log10(1.2), AUTO_SC = 0.002;
+  // The share part stops at level 60 (at most +12% of the world's log), so resets can't run away
+  // (see the balance note: a = 0,65 / (1 − s) must stay under ~0,85). From level 61 on every level is ×10 instead.
+  const AUTO_MS = 10, AUTO_LV = Math.log10(1.2), AUTO_SC = 0.002, AUTO_SCAP = 60;
   const autoT = k => Math.max(0, k === 'main' ? S.total : (LD[k] && LD[k].st() ? LD[k].st().total : 0)) || 0;
-  const lAutoAt = (k, l) => l ? l * AUTO_LV + Math.floor(l / AUTO_MS) + AUTO_SC * l * autoT(k) : 0;
+  const lAutoAt = (k, l) => l ? l * AUTO_LV + Math.floor(l / AUTO_MS) + Math.max(0, l - AUTO_SCAP) * (1 - AUTO_LV) + AUTO_SC * Math.min(l, AUTO_SCAP) * autoT(k) : 0;
   const lAuto = k => lAutoAt(k, autoLv(k));
   function buyAuto(k, btn) {
     const c = autoCost(k), L = LD[AUTO[k].pay].st();
@@ -1928,6 +1931,8 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
     if (t < frenzyUntil) v += Math.log10(5);
     let rhythm = false;
     if (!auto && S.stats.taps >= 40) { const p = beatPhase(); if (p > 0.86 || p < 0.08) { rhythm = true; v += L3; } }
+    const crit = !auto && Math.random() < CRIT_P;
+    if (crit) v += Math.log10(CRIT_X);
     if (ev) lEarn(ev, v); else earn(v);
     if (!auto) { track('taps'); if (rhythm) track('rhythm'); }
     if (auto) {
@@ -1940,7 +1945,8 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
       return;
     }
     const label = ev ? lMoney(ev, v) : money(v), r = sceneRect(), x = e.clientX - r.left, y = e.clientY - r.top - 20;
-    floatText(x, y, (rhythm ? 'Ритм! ' : '') + '+' + label, rhythm ? 'gold' : '');
+    if (crit) { const sec = ev ? 0 : pw(v - perSec()); floatText(x, y - 24, `КРИТ ×${CRIT_X}! +${label}${sec >= 1 ? ` · ${num(sec)} с доходу` : ''}`, 'gold'); buzz([12, 30, 12]); }
+    else floatText(x, y, (rhythm ? 'Ритм! ' : '') + '+' + label, rhythm ? 'gold' : '');
     sfx.tap(t < frenzyUntil ? 1 : heat, rhythm);
     buzz(rhythm ? [10, 25, 14] : 8);
     if (rhythm) { beatEl.classList.add('hit'); setTimeout(() => beatEl.classList.remove('hit'), 120); }
@@ -2064,7 +2070,7 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
 
   // ================= RACES =================
   function offerRace() {
-    const rate = ladd(perSec(), tapBase() + Math.log10(4));
+    const rate = ladd(perSec(), tapBase(0) + Math.log10(4));
     race = { state: 'offer', target: Math.max(Math.log10(200), rate + Math.log10(45)), until: now() + 30000 };
     renderEvents(); sfx.sparkle(); buzz(20);
   }
@@ -2087,7 +2093,7 @@ body.calm .chr-goal .gb i,body.calm .story-line .gb i{transition:none}
   function offerBreak(force) {
     const roll = Math.random(), type = force || (roll < 0.4 ? 'rain' : roll < 0.8 ? 'hunt' : 'gift');
     brk = { type, state: 'offer', until: now() + 45000, caught: 0 };
-    if (type === 'hunt') brk.target = Math.max(Math.log10(500), ladd(farmRate(), tapBase() + Math.log10(5)) + Math.log10(60));
+    if (type === 'hunt') brk.target = Math.max(Math.log10(500), ladd(farmRate(), tapBase(0) + Math.log10(5)) + Math.log10(60));
     renderEvents(); sfx.sparkle(); buzz([20, 40, 20]);
   }
   function startBreak() {
@@ -2804,7 +2810,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   const routeCost = l => Math.ceil(2 * Math.pow(1.35, l));
   const mkEvL = k => { let l = 0; const t = now(); for (const e of S.mk.ev) if (e.k === k && e.until > t) l += e.l; return l; };
   // Log multiplier a world gets from its market. Roads count offline too; prices and news only while playing.
-  const lMk = k => lAuto(k) + (S.mk ? routeLv(k) * ROUTE_L + (offlineCalc ? 0 : mkPrice[k] + mkEvL(k)) + lEco(k) + lStake() + lWorld() : 0);
+  const lMk = k => lAuto(k) + (S.mk ? routeLv(k) * ROUTE_L + (offlineCalc ? 0 : mkPrice[k] + mkEvL(k)) + lEco(k) + lStake() + lWorld() + lRadaSh(k) : 0);
   const mkHot = k => { const t = now(); return mkOpen(k) && S.mk.ev.some(e => e.k === k && e.until > t && e.l > 0); };
   const mkAction = () => { const t = now(); return S.mk.news.some(n => (n.deal || n.fix) && !n.done && n.until > t); };
   const incL = k => k === 'main' ? perSec() : lPerSec(k);
@@ -2962,7 +2968,10 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     { n: 'Олігархи', one: 'олігарха', e: '👑', inc: 2000, base: 4e6, b: 0.1, off: 4 }
   ];
   const CASTE_G = Math.log10(1.15), OFF_B = 3, OFF_G = Math.log10(6), OFF_CAP = Math.log10(2), OFF_W = Math.log10(3), SMUG_OFF = 2, CASTE_MS = 25;
-  const SMUG = { x: 20, sec: 120, cd: 600 }; // ×20 for 2 min, free, once per 10 min
+  // Each offshore (up to 12) also adds 0,25% of every world's own log, so it never fades on a huge farm.
+  const OFF_SH = 0.0025, OFF_SHN = 12;
+  const offShL = (k, n) => OFF_SH * Math.min(n, OFF_SHN) * autoT(k);
+  const SMUG = { x: 10, sec: 90, cd: 300 }; // ×10 for 90 s, free, once per 5 min: a small spike every few minutes
   const OFFSHORES = ['Кіпр', 'Беліз', 'Панама', 'Кайманові острови', 'Швейцарія', 'Монако', 'Ліхтенштейн', 'Сейшели', 'Мальта', 'Багами'];
   const offName = l => l < OFFSHORES.length ? OFFSHORES[l] : `Офшор №${l + 1}`;
   const ecoOn = () => !!(S.eco && S.eco.on);
@@ -2993,11 +3002,11 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   };
   // World multiplier from the oligarchy (cached: it is read for every business on every frame).
   let ecoT = -1e9, ecoCL = 0;
-  function lEco() {
+  function lEco(k) {
     if (!S.eco || !S.eco.on) return 0;
     const t = performance.now();
     if (t - ecoT > 200) { ecoT = t; ecoCL = ecoWL(); }
-    return ecoCL;
+    return ecoCL + (k && S.eco.off ? offShL(k, S.eco.off) : 0);
   }
   const ecoDirty = () => { ecoT = -1e9; frameN++; };
   function ecoTick(dt, off) {
@@ -3042,7 +3051,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       out.push({ n: `${C.e} ${C.one}`, k, cost: casteL(k), dr, g: nw * Math.log10((1 + C.b * (n + 1)) / (1 + C.b * n)) + dr,
         go: () => { E.cap = lsub(E.cap, casteL(k)); E.c[k]++; } });
     }
-    out.push({ n: `🏝 ${offName(E.off)}`, off: 1, cost: offL(), dr: OFF_CAP, g: nw * OFF_W + OFF_CAP, go: () => { E.cap = lsub(E.cap, offL()); E.off++; } });
+    out.push({ n: `🏝 ${offName(E.off)}`, off: 1, cost: offL(), dr: OFF_CAP, g: nw * OFF_W + OFF_CAP + (E.off < OFF_SHN ? ['main', ...MK_KEYS.filter(mkOpen)].reduce((a, k) => a + OFF_SH * autoT(k), 0) : 0), go: () => { E.cap = lsub(E.cap, offL()); E.off++; } });
     return out;
   }
   const capPlan = () => agPlan(capCands(), S.eco.cap, capRateL());
@@ -3105,7 +3114,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     const t = now(), before = incL('main');
     MK_KEYS.filter(mkOpen).forEach(k => S.mk.ev.push({ k, l: Math.log10(SMUG.x), until: t + SMUG.sec * 1000 }));
     E.smugAt = t + SMUG.cd * 1000; E.smug = (E.smug || 0) + 1;
-    ecoDone(`📦 Контрабанда: усі світи ×${SMUG.x} на 2 хв! Наступна через 10 хв`, before);
+    ecoDone(`📦 Контрабанда: усі світи ×${SMUG.x} на ${SMUG.sec} с! Наступна через ${SMUG.cd / 60} хв`, before);
   }
   function buyAgent(id, btn) {
     const A = AGENTS[id], E = S.eco, l = E.ag[id].lv; if (l >= A.max) return;
@@ -3244,7 +3253,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     const ahead = !st || st.v > S.wi.me, i = rivTurn[R.id] = ((rivTurn[R.id] || 0) + 1) % 2;
     return `${R.e} ${R.n}: «${ahead ? T.brag[i] : T.lose}»`;
   }
-  let wiAcc = 0, wiT = 0, wiCacheT = -1e9, wiCacheL = 0, rivalNext = now() + rand(150, 300) * 1000;
+  let wiAcc = 0, wiT = 0, wiCacheT = -1e9, wiCacheL = 0, wiCacheSh = 0, rivalNext = now() + rand(150, 300) * 1000;
   // Flat 🌍 rewards scale with the season's pace (par: your passive 🌍/s when the season began).
   const wiK = () => Math.max(1, (S.wi && S.wi.par) || 1);
   function wiGain(v) { if (!S.wi) return; S.wi.me = Math.max(0, S.wi.me + v); S.wi.total += Math.max(0, v); wiAcc += v; wiCacheT = -1e9; frameN++; }
@@ -3294,8 +3303,12 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     if (!S.wi || !townUnlocked()) return 0;
     const t = performance.now(); if (t - wiCacheT < 500) return wiCacheL;
     wiCacheT = t; const r = wiRank(), below = RIVALS.length + 1 - r;
+    wiCacheSh = r === 1 ? wiSh(S.wi.me) : 0;
     return (wiCacheL = below * Math.log10(1.5) + (r === 1 ? Math.log10(3) : 0) + S.wi.crowns * L2 + lLaurel());
   }
+  // The leader also gets a share of each world's own log: share × 3% (≈1–1,5% at 35–50%).
+  const WI_SH = 0.03;
+  const lRadaSh = k => (lWorld(), wiCacheSh ? wiCacheSh * WI_SH * autoT(k) : 0);
   const lLaurel = () => S.rada ? Math.log10(1 + 0.1 * S.rada.laurels) : 0;
   // ---- 🏆 Кубок Світової ради: a weekly cup over the daily seasons ----
   // Each daily close gives everyone Cup points by place (Sunday ×2). The week rollover runs the final.
@@ -3677,14 +3690,14 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     node.append(h('div', { class: 'ol-goal' },
       h('small', { class: 'ol-k' }, '🎯 Наступна ціль'),
       h('div', { class: 'ol-goal-t' }, img(ART.offshore), h('div', null, h('b', null, `Офшор ${roman(n + 1)}: ${offName(n)}`),
-        h('div', { class: 'ol-gives' }, `Усі ${ecoWorlds()} ${plural(ecoWorlds(), 'світ', 'світи', 'світів')} ×3 (разом ×${num(Math.pow(3, ecoWorlds()))}) · капітал ×2${opens ? ' · ' + opens : ''} `, offBest ? h('span', { class: 'ol-best' }, 'найвигідніше') : null), fromTo)),
+        h('div', { class: 'ol-gives' }, `Усі ${ecoWorlds()} ${plural(ecoWorlds(), 'світ', 'світи', 'світів')} ×3 (разом ×${num(Math.pow(3, ecoWorlds()))})${E.off < OFF_SHN ? ` · ферма ще ×${xN(OFF_SH * autoT('main'))}` : ''} · капітал ×2${opens ? ' · ' + opens : ''} `, offBest ? h('span', { class: 'ol-best' }, 'найвигідніше') : null), fromTo)),
       h('div', { class: 'ol-risk ol-prog' }, barI),
       h('div', { class: 'ol-goal-b' }, etaT, btn(`Купити ${capMoney(offL())}`, null, b => buyOff(b), () => E.cap >= offL())),
       track));
     upd.push(() => {
       const f = incL('main'), have = E.cap, c = offL(), p = Math.min(1, pw(have - c));
       barI.style.width = (p * 100).toFixed(1) + '%';
-      setText(fromTo, `🏡 Ферма: ${farm(f)} → ${farm(f + OFF_W)}`);
+      setText(fromTo, `🏡 Ферма: ${farm(f)} → ${farm(f + OFF_W + (E.off < OFF_SHN ? OFF_SH * autoT('main') : 0))}`);
       setText(etaT, have >= c ? 'Можна купувати!' : `${Math.floor(p * 100)}% · ще ${etaTxt(pw(lsub(c, have) - capRateL()))}`);
     });
     // The upgrade agent: what it is saving for.
@@ -3724,7 +3737,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     const sB = btn('📦', null, b => buySmug(b), () => smugOpen() && !smugWait());
     upd.push(() => setText(sB, !smugOpen() ? '🔒' : smugWait() ? `⏳ ${mmss(smugWait())}` : '📦 Запустити'));
     node.append(olSec('📦 Контрабанда',
-      h('div', { class: 'ol-row' + (smugOpen() ? '' : ' locked') }, img(ART.black), h('div', null, h('b', null, `Усі світи ×${SMUG.x} на 2 хв`)),
+      h('div', { class: 'ol-row' + (smugOpen() ? '' : ' locked') }, img(ART.black), h('div', null, h('b', null, `Усі світи ×${SMUG.x} на ${SMUG.sec} с`)),
         h('small', null, smugOpen() ? 'Безкоштовно, раз на 10 хв' : `🔒 Відкривається з офшором ${roman(SMUG_OFF)} (${offName(SMUG_OFF - 1)})`), sB)));
     node.append(h('div', { class: 'ol-note' }, '💼 Капітал приносять касти й офшори, навіть коли тебе немає. Кожен колі додає відсоток до всіх світів, кожен офшор множить їх ×3, капітал ×2 і відкриває нову касту. Кожні 25 у касті подвоюють її капітал.'));
   }
@@ -4048,7 +4061,7 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
     setOff(btn, !ok);
     const pm = potentialMedals(), next = 2 * ladd(has(pm) ? pm : ZERO, 0) + 10; // lifetime needed for one more medal
     const per = medalPer() * 100, lratio = ladd(0, Math.log10(medalPer()) + ladd(S.medals, add)) - lMedalBonus(), ratio = pw(Math.min(lratio, 300));
-    const rate = ladd(perSec(), tapBase() + L2), nextEta = etaL(next, S.total, rate);
+    const rate = ladd(perSec(), tapBase(0) + L2), nextEta = etaL(next, S.total, rate);
     const recCls = !ok ? 'rec' : lratio >= L2 ? 'rec great' : ratio >= 1.3 ? 'rec good' : 'rec';
     const needMore = numL(Math.log10(0.3) + lMedalBonus() - Math.log10(medalPer()));
     const recTxt = !ok ? (has(S.medalsEarned) ? `Нові медалі ще не набігли. Наступна — коли за всю гру зароблено ${money(next)}. Поки качай імперію, купуй навички й лізь у ліги.` : `Перша медаль — коли за всю гру зароблено ${money(10)}. Зараз ${money(S.total)}.`)
@@ -4543,6 +4556,11 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
   requestAnimationFrame(frame);
   cloudInit();
   // Debug: the farm's income split into its sources, as logs (orders of magnitude), for balance work.
+  // Reset coefficient: after a reset the farm's log is a·T + b. a must stay below ~0,85 or resets run away.
+  function balanceA() {
+    const on = S.eco && S.eco.on, sh = AUTO_SC * Math.min(autoLv('main'), AUTO_SCAP) + (on ? OFF_SH * Math.min(S.eco.off, OFF_SHN) : 0) + (lWorld(), wiCacheSh * WI_SH);
+    return { s: sh, a: 0.65 / (1 - sh) };
+  }
   function farmBreakdown() {
     let bi = 0, bv = -Infinity; S.biz.forEach((b, i) => { if (b.lvl && b.mgr) { const v = revenue(i) - Math.log10(cycleTime(i)); if (v > bv) { bv = v; bi = i; } } });
     const b = S.biz[bi], E = S.eco, on = E && E.on;
@@ -4557,13 +4575,13 @@ ${o.acc ? ACC[o.acc] : ''}</svg>`;
       'зв’язок Містечко→Ферма': lRep(), 'зв’язок Порт→Ферма': lExport(), 'зв’язок Лаб→Ферма': lSci(),
       'управителька (автопілот)': lAuto('main'),
       'дороги': S.mk ? routeLv('main') * ROUTE_L : 0, 'ринок: ціна + події': S.mk ? mkPrice.main + mkEvL('main') : 0,
-      'олігархат: офшори': on ? E.off * OFF_W : 0, 'олігархат: касти': caste,
+      'олігархат: офшори': on ? E.off * OFF_W + offShL('main', E.off) : 0, 'рада: частка лідера': lRadaSh('main'), 'олігархат: касти': caste,
       'автопілоти: частка (stake)': lStake(), 'рада: місце': lWorld() - (S.wi ? S.wi.crowns * L2 : 0) - lLaurel(),
       'рада: корони': S.wi ? S.wi.crowns * L2 : 0, 'рада: лаври': lLaurel(), 'тимчасові бусти': Math.log10(boostMult())
     };
-    return { biz: BIZ[bi].name, total: perSec(), parts };
+    return { biz: BIZ[bi].name, total: perSec(), parts, ...balanceA() };
   }
-  if (location.hash === '#debug') window.__collie = { get S() { return S; }, farmBreakdown, incL, lAuto, autoCost, lMk, starParts, starRate, starTick, buyTower, towerL, cupTable, cupDays, cupFinal, cupScore, wiRankChange, wiPassiveParts, wiPassive, wiOffline, wiOpGain, wiAdvance, claimDaily, dealerRun, catchUpW: s => catchUp(s), get lastTap() { return lastTap; }, freshLayer, LAB_BIZ, switchWorld, autoRun, autoRateOf, wiTick, wiRank, wiSeason, rivalMoves, lWorld, wiGain, openAuto, nightShift, lStake, startOlig, ecoTick, upgraderBuy, lEco, ecoWL, capRateL, capPlan, agPlan, capCands, hire, buyOff, buySmug, autoPick, get agLast() { return agLast; }, mkNews, mkTick, burst, spawnGold, spawnLayerGold, mysteryCrate, autoReport, spawnEscape, offerRace, startRace, startFrenzy, renderList, setTab, cloudSave, get cloud() { return cloud; }, grant, switchWorld, offerBreak, startBreak, useTreat, catchUp, openPantry, get world() { return world; }, get brk() { return brk; }, nearestGoal, brkWall, ensureEv, ensureLayers, autoRun, LD, lTick, openMap, setLTab, LAYERS, resLv, upgAt, openUpg, lOpenUpg, tapLc, get ltab() { return ltab; }, openChronicle, storyCheck, toEmp, setETab, STORY, get rankSeen() { return rankSeen; }, rankDrama };
+  if (location.hash === '#debug') window.__collie = { get S() { return S; }, farmBreakdown, balanceA, tapBase, offShL, lRadaSh, incL, lAuto, autoCost, lMk, starParts, starRate, starTick, buyTower, towerL, cupTable, cupDays, cupFinal, cupScore, wiRankChange, wiPassiveParts, wiPassive, wiOffline, wiOpGain, wiAdvance, claimDaily, dealerRun, catchUpW: s => catchUp(s), get lastTap() { return lastTap; }, freshLayer, LAB_BIZ, switchWorld, autoRun, autoRateOf, wiTick, wiRank, wiSeason, rivalMoves, lWorld, wiGain, openAuto, nightShift, lStake, startOlig, ecoTick, upgraderBuy, lEco, ecoWL, capRateL, capPlan, agPlan, capCands, hire, buyOff, buySmug, autoPick, get agLast() { return agLast; }, mkNews, mkTick, burst, spawnGold, spawnLayerGold, mysteryCrate, autoReport, spawnEscape, offerRace, startRace, startFrenzy, renderList, setTab, cloudSave, get cloud() { return cloud; }, grant, switchWorld, offerBreak, startBreak, useTreat, catchUp, openPantry, get world() { return world; }, get brk() { return brk; }, nearestGoal, brkWall, ensureEv, ensureLayers, autoRun, LD, lTick, openMap, setLTab, LAYERS, resLv, upgAt, openUpg, lOpenUpg, tapLc, get ltab() { return ltab; }, openChronicle, storyCheck, toEmp, setETab, STORY, get rankSeen() { return rankSeen; }, rankDrama };
 
   // Installable app when served from its own site (not inside the Claude viewer).
   if ('serviceWorker' in navigator && !window.claude && /^https:$|^http:$/.test(location.protocol) && !/claude/.test(location.hostname) && document.querySelector('link[rel=manifest]')) {
