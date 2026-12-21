@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Остання іскра</title>
+<meta name="claude:search" content="Остання іскра (Last Spark) — гра на виживання: керуєш вогником у темному лісі, світло водночас є життям. Іскри б’ють тіней самі, ти рухаєшся, збираєш жарини й обираєш здібності, щоб дожити до світанку. A top-down roguelite survival game in the dark.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#05060d;color:#f4efe2;font:500 14px/1.45 system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+h1,h2,.big{font-family:Georgia,"Times New Roman",serif}
+h1{font-size:clamp(34px,10vw,56px);line-height:1.05;color:#ffc766}
+button{font:700 14px system-ui,sans-serif;color:#f4efe2;background:#ffffff12;border:1px solid #ffffff2b;border-radius:14px;padding:12px 16px;cursor:pointer;text-align:center}
+button:hover{background:#ffffff22}button:disabled{opacity:.4;cursor:default}
+button.main{background:#ffb648;border-color:#ffb648;color:#2a1703}
+.screen{position:fixed;inset:0;display:none;overflow:auto;background:#05060dd9;padding:calc(24px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom))}
+.screen.on{display:flex}
+.wrap{width:100%;max-width:440px;margin:auto;display:flex;flex-direction:column;gap:11px}
+.card{background:#12152499;border:1px solid #ffffff1c;border-radius:14px;padding:12px 14px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.pick{text-align:left;display:flex;gap:12px;align-items:center}.pick b{font-size:28px}
+.muted{opacity:.68;font-size:13px;font-weight:500}
+#pause{position:fixed;right:12px;top:calc(26px + env(safe-area-inset-top));display:none;padding:7px 12px}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Ігрове поле"></canvas>
+<button id="pause" aria-label="Пауза">❚❚</button>
+<div class="screen on" id="menu"><div class="wrap"></div></div>
+<div class="screen" id="modal"><div class="wrap"></div></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),TAU=Math.PI*2;
+const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const NIGHT=180;
+
+/* ---------- abilities ---------- */
+const UP={
+ spark:['✨','Іскри','Стріляють у найближчу тінь у світлі',5],
+ orbit:['🪲','Світляки','Кружляють навколо й печуть усе, чого торкнуться',5],
+ nova:['💥','Спалах','Раз на кілька секунд вибух світла відкидає тіней',5],
+ trail:['🔥','Вогняний слід','Позаду лишається полум’я',5],
+ bolt:['⚡','Блискавка','Б’є випадкових тіней у світлі',5],
+ lens:['🔆','Ясність','Ширше коло світла',4],
+ wick:['🕯️','Довгий ґніт','Світло згасає повільніше',4],
+ magnet:['🧲','Тяжіння','Жарини летять до тебе здалеку',4],
+ boots:['👣','Легкий крок','Рухаєшся швидше',4],
+ heart:['❤️‍🔥','Тепле серце','Кожна жарина повертає більше світла',4]};
+const SHOP={
+ light:['Запас світла','+10 світла на старті й у максимумі',5,40],
+ power:['Гарячіша іскра','+10% шкоди',5,50],
+ speed:['Швидкі ноги','+5% швидкості',4,45],
+ reroll:['Друга думка','+1 заміна карток за ніч',3,70]};
+const FOE={
+ shade:{hp:9,sp:46,r:13,dmg:8,xp:1},
+ moth:{hp:6,sp:96,r:9,dmg:6,xp:1},
+ brute:{hp:55,sp:34,r:24,dmg:18,xp:4},
+ thief:{hp:16,sp:82,r:11,dmg:5,xp:2},
+ lord:{hp:900,sp:40,r:58,dmg:30,xp:40}};
+const NEWS={2:'Прийдуть нетлі: швидкі й крихкі',3:'Прийдуть здоровані: повільні й міцні',4:'Прийдуть крадії, що ковтають жарини',5:'Морок стає сильнішим'};
+
+/* ---------- save ---------- */
+const KEY='last-spark-v1';
+let S={embers:0,shop:{},night:1,best:{},runs:0,kills:0,gift:'',streak:0,quests:null,qn:0,mute:false};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const day=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const QUESTS=[
+ ['kills',n=>150+n*60,'Розвій тіней: '],
+ ['time',n=>Math.min(170,75+n*15),'Протримайся за одну ніч, с: '],
+ ['lvl',n=>Math.min(20,7+n),'Досягни за ніч рівня '],
+ ['embers',n=>100+n*40,'Збери жарин: ']];
+function newQuest(used){const free=QUESTS.map((q,i)=>i).filter(i=>!used.includes(QUESTS[i][0]));const i=free[Math.random()*free.length|0],tier=S.qn/3|0;return{k:QUESTS[i][0],goal:QUESTS[i][1](tier),have:0,pay:40+tier*15,label:QUESTS[i][2]}}
+if(!S.quests){S.quests=[];for(let i=0;i<3;i++)S.quests.push(newQuest(S.quests.map(q=>q.k)))}
+
+/* ---------- audio ---------- */
+let ac,lastPop=0;
+function tone(f,dur,vol=.08,type='sine',slide=0){if(S.mute)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur)}catch(e){}}
+const chord=fs=>fs.forEach((f,i)=>setTimeout(()=>tone(f,.45,.09,'triangle'),i*90));
+
+/* ---------- run ---------- */
+let G=null,running=false;
+const lv=k=>G.up[k]||0,sh=k=>S.shop[k]||0;
+const maxLight=()=>100+sh('light')*10;
+const radius=()=>(75+G.light*1.7)*(1+lv('lens')*.13);
+function startRun(night){
+  G={night,t:0,x:0,y:0,face:0,light:100+sh('light')*10,xp:0,lvl:1,need:4,pending:0,kills:0,got:0,up:{spark:1},rerolls:sh('reroll'),
+     foes:[],shots:[],drops:[],fires:[],fx:[],cd:{},spawn:0,boss:false,hurt:0,ang:0,cards:null,over:null};
+  show(null);running=true;
+}
+function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);$('#pause').style.display=id?'none':'block';if(id)$('#'+id).scrollTop=0}
+function spawn(type){
+  const a=rand(0,TAU),d=Math.max(innerWidth,innerHeight)/2/zoom()+40,f=FOE[type],k=(1+(G.night-1)*.45)*(1+G.t/NIGHT*1.8);
+  G.foes.push({type,x:G.x+Math.cos(a)*d,y:G.y+Math.sin(a)*d,hp:f.hp*(type==='lord'?1+(G.night-1)*.5:k),max:f.hp*(type==='lord'?1+(G.night-1)*.5:k),flash:0,kx:0,ky:0,orb:0,burn:0,w:rand(0,9)});
+}
+function hit(f,dmg,kx=0,ky=0){f.hp-=dmg*(1+sh('power')*.1);f.flash=.09;const m=f.type==='lord'?.05:f.type==='brute'?.35:1;f.kx+=kx*m;f.ky+=ky*m}
+const inLight=(f,r)=>Math.hypot(f.x-G.x,f.y-G.y)<r;
+
+function update(dt){
+  G.t+=dt;const r=radius(),speed=132*(1+lv('boots')*.09+sh('speed')*.05);
+  const[mx,my]=input();if(mx||my){G.x+=mx*speed*dt;G.y+=my*speed*dt;G.face=Math.atan2(my,mx)}
+  G.light-=dt*(.55+G.night*.08)*(1-lv('wick')*.17);
+  G.hurt=Math.max(0,G.hurt-dt);
+  G.spawn-=dt;
+  if(G.spawn<=0&&G.foes.length<190){
+    G.spawn=Math.max(.18,.85-G.t/NIGHT*.6-(G.night-1)*.07);
+    const roll=Math.random(),n=G.night;
+    spawn(n>=4&&roll<.07?'thief':n>=3&&roll<.15&&G.t>35?'brute':n>=2&&roll<.38&&G.t>20?'moth':G.t>75&&roll>.93?'brute':'shade');
+    if(G.t>45&&Math.random()<G.t/NIGHT)spawn('shade');
+  }
+  if(!G.boss&&G.t>=NIGHT-45){G.boss=true;spawn('lord');banner('МОРОК ІДЕ');tone(70,1.2,.25,'sawtooth',.6)}
+  // weapons
+  const cd=(k,time,fn)=>{G.cd[k]=(G.cd[k]??.4)-dt;if(G.cd[k]<=0){G.cd[k]=fn()===false?.1:time}};
+  if(lv('spark'))cd('spark',.78-lv('spark')*.06,()=>{
+    const near=G.foes.filter(f=>inLight(f,r)).sort((a,b)=>Math.hypot(a.x-G.x,a.y-G.y)-Math.hypot(b.x-G.x,b.y-G.y)).slice(0,1+(lv('spark')>=3)+(lv('spark')>=5));
+    if(!near.length)return false;
+    for(const f of near){const a=Math.atan2(f.y-G.y,f.x-G.x);G.shots.push({x:G.x,y:G.y,vx:Math.cos(a)*420,vy:Math.sin(a)*420,life:.9,dmg:7+lv('spark')*2,pierce:lv('spark')>=4?1:0,hit:[]})}
+    tone(620,.07,.025,'square',1.6)});
+  if(lv('nova'))cd('nova',5.2-lv('nova')*.5,()=>{const rr=85+lv('nova')*24;for(const f of G.foes){const dx=f.x-G.x,dy=f.y-G.y,d=Math.hypot(dx,dy)||1;if(d<rr+FOE[f.type].r)hit(f,9+lv('nova')*6,dx/d*260,dy/d*260)}G.fx.push({k:'ring',x:G.x,y:G.y,r:rr,t:.35,max:.35});tone(180,.3,.12,'sine',.4)});
+  if(lv('bolt'))cd('bolt',2.4-lv('bolt')*.22,()=>{const vis=G.foes.filter(f=>inLight(f,r));if(!vis.length)return false;for(let i=0;i<Math.ceil(lv('bolt')/2)&&vis.length;i++){const f=vis.splice(Math.random()*vis.length|0,1)[0];hit(f,22+lv('bolt')*8);G.fx.push({k:'bolt',x:f.x,y:f.y,t:.18,max:.18})}tone(1200,.12,.05,'sawtooth',.2)});
+  if(lv('trail')&&(mx||my))cd('trail',.16,()=>{G.fires.push({x:G.x,y:G.y,t:1.1+lv('trail')*.35,r:13+lv('trail')*2})});
+  G.ang+=dt*(2.2+lv('orbit')*.2);
+  const orbs=[];for(let i=0;i<(lv('orbit')?lv('orbit')+1:0);i++){const a=G.ang+i*TAU/(lv('orbit')+1);orbs.push([G.x+Math.cos(a)*(58+lv('orbit')*5),G.y+Math.sin(a)*(58+lv('orbit')*5)])}
+  G.orbs=orbs;
+  for(const s of G.shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;for(const f of G.foes){if(s.life<=0)break;if(f.hp>0&&!s.hit.includes(f.w)&&Math.hypot(f.x-s.x,f.y-s.y)<FOE[f.type].r+5){hit(f,s.dmg,s.vx*.2,s.vy*.2);s.hit.push(f.w);if(s.pierce--<=0)s.life=0}}}
+  for(const q of G.fires)q.t-=dt;
+  for(const f of G.foes){
+    const F=FOE[f.type];f.flash-=dt;f.orb-=dt;f.burn-=dt;
+    let tx=G.x,ty=G.y;
+    if(f.type==='thief'){let bd=260;for(const d of G.drops){const q=Math.hypot(d.x-f.x,d.y-f.y);if(q<bd){bd=q;tx=d.x;ty=d.y}}for(const d of G.drops)if(!d.dead&&Math.hypot(d.x-f.x,d.y-f.y)<F.r+4){d.dead=1;f.ate=(f.ate||0)+d.v}}
+    const dx=tx-f.x,dy=ty-f.y,d=Math.hypot(dx,dy)||1,wob=f.type==='moth'?Math.sin(G.t*7+f.w)*.9:0,sp=F.sp*(1+(G.night-1)*.04);
+    f.x+=((dx-dy*wob)/d*sp+f.kx)*dt;f.y+=((dy+dx*wob)/d*sp+f.ky)*dt;f.kx*=Math.pow(.01,dt);f.ky*=Math.pow(.01,dt);
+    if(f.orb<=0)for(const[ox,oy]of orbs)if(Math.hypot(f.x-ox,f.y-oy)<F.r+9){hit(f,6+lv('orbit')*3,(f.x-G.x)*2,(f.y-G.y)*2);f.orb=.45;break}
+    if(f.burn<=0)for(const q of G.fires)if(q.t>0&&Math.hypot(f.x-q.x,f.y-q.y)<F.r+q.r){hit(f,3+lv('trail')*2);f.burn=.3;break}
+    if(G.hurt<=0&&Math.hypot(f.x-G.x,f.y-G.y)<F.r+10){G.light-=F.dmg*(1+(G.night-1)*.08);G.hurt=.6;tone(110,.25,.2,'square',.5);navigator.vibrate?.(40)}
+  }
+  for(const f of G.foes)if(f.hp<=0){
+    G.kills++;const v=FOE[f.type].xp+(f.ate||0),n=Math.min(v,f.type==='lord'?20:3);
+    for(let i=0;i<n;i++)G.drops.push({x:f.x+rand(-14,14)*(i?1:0),y:f.y+rand(-14,14)*(i?1:0),v:v/n});
+    G.fx.push({k:'puff',x:f.x,y:f.y,r:FOE[f.type].r*2,t:.3,max:.3});
+    if(G.t-lastPop>.07||G.t<lastPop){lastPop=G.t;tone(rand(260,330),.08,.04,'triangle',.5)}
+  }
+  G.foes=G.foes.filter(f=>f.hp>0&&Math.hypot(f.x-G.x,f.y-G.y)<1400);
+  const mag=75+lv('magnet')*38;
+  for(const d of G.drops){const dx=G.x-d.x,dy=G.y-d.y,q=Math.hypot(dx,dy)||1;
+    if(q<mag||d.pull){d.pull=1;d.x+=dx/q*Math.min(q,420*dt);d.y+=dy/q*Math.min(q,420*dt)}
+    if(!d.dead&&Math.hypot(G.x-d.x,G.y-d.y)<14){d.dead=1;G.xp+=d.v;G.got+=d.v;G.light=Math.min(maxLight(),G.light+d.v*(1.7+lv('heart')*.5));tone(880+Math.min(600,G.xp*20),.06,.025)}}
+  G.drops=G.drops.filter(d=>!d.dead).slice(-260);
+  G.shots=G.shots.filter(s=>s.life>0);G.fires=G.fires.filter(q=>q.t>0);
+  for(const e of G.fx)e.t-=dt;G.fx=G.fx.filter(e=>e.t>0);
+  if(G.light<=0){G.light=0;return end(false)}
+  if(G.t>=NIGHT)return end(true);
+  while(G.xp>=G.need){G.xp-=G.need;G.lvl++;G.need=Math.round(3+G.lvl*1.7+G.lvl*G.lvl*.12);G.pending++}
+  if(G.pending>0)levelUp();
+}
+function banner(text){G.fx.push({k:'text',text,t:2.2,max:2.2})}
+
+/* ---------- screens ---------- */
+function levelUp(){
+  running=false;
+  if(!G.cards){const pool=Object.keys(UP).filter(k=>lv(k)<UP[k][3]).sort(()=>Math.random()-.5);G.cards=pool.slice(0,3);chord([523,659,880])}
+  if(!G.cards.length){G.pending=0;G.light=maxLight();running=true;return}
+  const el=$('#modal .wrap');
+  el.innerHTML=`<h2>Рівень ${G.lvl}: обери дар</h2>`+G.cards.map(k=>`<button class="pick" data-k="${k}"><b>${UP[k][0]}</b><span>${UP[k][1]} <span class="muted">${lv(k)?'рівень '+(lv(k)+1):'нове'}</span><br><span class="muted">${UP[k][2]}</span></span></button>`).join('')+(G.rerolls>0?`<button id="rr">Інші картки (${G.rerolls})</button>`:'');
+  show('modal');const ready=performance.now()+350;
+  el.querySelectorAll('.pick').forEach(b=>b.onclick=()=>{if(performance.now()<ready)return;G.up[b.dataset.k]=lv(b.dataset.k)+1;G.cards=null;G.pending--;if(G.pending>0)levelUp();else{show(null);release();running=true}});
+  const rr=$('#rr');if(rr)rr.onclick=()=>{G.rerolls--;G.cards=null;levelUp()};
+}
+function end(win){
+  running=false;const g=G;g.over=true;
+  const earned=Math.round(g.kills/5+g.t/6+(win?40+g.night*20:0));
+  S.embers+=earned;S.runs++;S.kills+=g.kills;
+  const rec=g.t>(S.best[g.night]||0);if(rec)S.best[g.night]=Math.floor(g.t);
+  const unlocked=win&&g.night===S.night;if(unlocked)S.night++;
+  let gift=0;if(S.gift!==day()){S.streak=S.gift===day(-1)?S.streak+1:1;S.gift=day();gift=30+Math.min(S.streak,7)*10;S.embers+=gift}
+  const done=[];
+  S.quests=S.quests.map(q=>{const v={kills:q.have+g.kills,time:Math.max(q.have,Math.floor(g.t)),lvl:Math.max(q.have,g.lvl),embers:q.have+Math.floor(g.got)}[q.k];q.have=v;return q});
+  S.quests.forEach((q,i)=>{if(q.have>=q.goal){done.push(q);S.embers+=q.pay;S.qn++;S.quests[i]=newQuest(S.quests.map(x=>x.k))}});
+  persist();chord(win?[523,659,784,1047]:[392,311,262]);
+  const el=$('#modal .wrap');
+  el.innerHTML=`<h1>${win?'Світанок':'Іскра згасла'}</h1>
+  <p>${win?`Ніч ${g.night} позаду.`:`Ніч ${g.night}: не вистачило ${Math.ceil(NIGHT-g.t)} с.`} ${rec?'<b>Новий рекорд.</b>':''}</p>
+  <div class="card">⏱ ${Math.floor(g.t)} с · 🌑 ${g.kills} тіней · рівень ${g.lvl}<br><b>+${earned} жарин</b></div>
+  ${gift?`<div class="card">🎁 Перша ніч за день: <b>+${gift}</b> · серія ${S.streak} дн.<br><span class="muted">Завтра буде +${30+Math.min(S.streak+1,7)*10}.</span></div>`:''}
+  ${done.map(q=>`<div class="card">✅ ${q.label}${q.goal} <b>+${q.pay}</b></div>`).join('')}
+  ${unlocked?`<div class="card">🌘 <b>Відкрито ніч ${S.night}.</b> ${NEWS[S.night]||'Темрява густішає.'}</div>`:''}
+  <button class="main" id="again">${win?'Наступна ніч':'Ще раз'}</button><button id="home">До вогнища</button>`;
+  G=null;show('modal');
+  const ready=performance.now()+600,guard=f=>()=>{if(performance.now()>ready)f()};
+  $('#again').onclick=guard(()=>startRun(win?g.night+1:g.night));$('#home').onclick=guard(()=>menu());
+}
+let night=null;
+function menu(){
+  running=false;G=null;night=clamp(night||S.night,1,S.night);
+  const el=$('#menu .wrap'),gift=S.gift!==day();
+  el.innerHTML=`<h1>Остання іскра</h1><p>Твоє світло і є твоє життя. Тіні гасять його, жарини з тіней повертають. Дотягни до світанку.</p>
+  <div class="row"><button id="prev" ${night<=1?'disabled':''} style="flex:0 0 52px">‹</button><button class="main" id="go">Ніч ${night}<br><span style="font-weight:500;font-size:12px">${S.best[night]>=NIGHT?'пройдено':S.best[night]?'рекорд '+S.best[night]+' с':'3 хвилини'}</span></button><button id="next" ${night>=S.night?'disabled':''} style="flex:0 0 52px">›</button></div>
+  ${gift?`<div class="card">🎁 Сьогодні тебе чекає подарунок за першу ніч${S.streak&&S.gift===day(-1)?` · серія ${S.streak} дн.`:''}</div>`:''}
+  <div class="card"><b>Обітниці</b>${S.quests.map(q=>`<div class="muted">○ ${q.label}${q.goal} ${q.k==='kills'||q.k==='embers'?`(${q.have}) `:''}· +${q.pay}</div>`).join('')}</div>
+  <div class="card"><b>Вогнище · 🔶 ${S.embers}</b></div>
+  ${Object.entries(SHOP).map(([k,[n,d,max,cost]])=>{const l=sh(k),p=cost*(l+1);return`<button class="pick" data-s="${k}" ${l>=max||S.embers<p?'disabled':''}><span style="flex:1">${n} <span class="muted">${l}/${max}</span><br><span class="muted">${d}</span></span><span>${l>=max?'✓':'🔶 '+p}</span></button>`}).join('')}
+  <button id="mute">${S.mute?'🔇 Звук вимкнено':'🔊 Звук увімкнено'}</button>
+  <p class="muted">Веди пальцем у будь-якому місці, щоб рухатися. На комп’ютері: WASD або стрілки. Атакує іскра сама.</p>`;
+  $('#go').onclick=()=>startRun(night);$('#prev').onclick=()=>{night--;menu()};$('#next').onclick=()=>{night++;menu()};
+  $('#mute').onclick=()=>{S.mute=!S.mute;persist();menu()};
+  el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s,p=SHOP[k][3]*(sh(k)+1);if(S.embers<p)return;S.embers-=p;S.shop[k]=sh(k)+1;persist();tone(700,.2,.08,'triangle',1.5);const y=$('#menu').scrollTop;menu();$('#menu').scrollTop=y});
+  show('menu');
+}
+function pause(){
+  if(!running)return;running=false;
+  const el=$('#modal .wrap');el.innerHTML=`<h2>Пауза</h2><div class="card">${Object.entries(G.up).map(([k,v])=>`${UP[k][0]} ${UP[k][1]} ${v}`).join('<br>')}</div><button class="main" id="res">Далі</button><button id="giveup">Здатися</button>`;
+  show('modal');$('#res').onclick=()=>{show(null);release();running=true};$('#giveup').onclick=()=>end(false);
+}
+
+/* ---------- input ---------- */
+const cv=$('#c'),ctx=cv.getContext('2d'),keys=new Set();let stick=null;
+const release=()=>{keys.clear();stick=null};
+cv.addEventListener('pointerdown',e=>{if(!running)return;cv.setPointerCapture(e.pointerId);stick={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY}});
+cv.addEventListener('pointermove',e=>{if(!stick||e.pointerId!==stick.id)return;stick.x=e.clientX;stick.y=e.clientY;const dx=stick.x-stick.ox,dy=stick.y-stick.oy,d=Math.hypot(dx,dy);if(d>52){stick.ox=stick.x-dx/d*52;stick.oy=stick.y-dy/d*52}});
+for(const ev of['pointerup','pointercancel'])cv.addEventListener(ev,e=>{if(stick&&e.pointerId===stick.id)stick=null});
+addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='KeyP')return pause();if(running&&/^(Arrow|Key[WASD])/.test(e.code)){e.preventDefault();keys.add(e.code)}});
+addEventListener('keyup',e=>keys.delete(e.code));
+addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+$('#pause').onclick=pause;
+function input(){
+  let x=(keys.has('KeyD')||keys.has('ArrowRight'))-(keys.has('KeyA')||keys.has('ArrowLeft')),y=(keys.has('KeyS')||keys.has('ArrowDown'))-(keys.has('KeyW')||keys.has('ArrowUp'));
+  if(stick){const dx=stick.x-stick.ox,dy=stick.y-stick.oy,d=Math.hypot(dx,dy);if(d>6){const k=Math.min(1,d/40);return[dx/d*k,dy/d*k]}}
+  const d=Math.hypot(x,y)||1;return[x/d,y/d];
+}
+
+/* ---------- render ---------- */
+const zoom=()=>clamp(Math.min(innerWidth,innerHeight)/520,.7,1.6);
+const cell=(x,y)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
+function circle(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,Math.max(0,r),0,TAU);ctx.fill()}
+function glow(x,y,r,c){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,'#0000');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)}
+function drawFoe(f,t){
+  const F=FOE[f.type],r=F.r;ctx.fillStyle=f.flash>0?'#fff':f.type==='thief'?'#2a0f33':'#0c0a18';ctx.strokeStyle=f.type==='thief'?'#a24fd0':'#5b5488';ctx.lineWidth=1.5;
+  ctx.beginPath();for(let i=0;i<=14;i++){const a=i/14*TAU,q=r*(1+Math.sin(a*5+t*6+f.w)*.14);ctx.lineTo(f.x+Math.cos(a)*q,f.y+Math.sin(a)*q)}ctx.fill();ctx.stroke();
+  if(f.type==='moth')for(const s of[-1,1]){ctx.beginPath();ctx.ellipse(f.x+s*r,f.y,r*.9,r*(.3+Math.abs(Math.sin(t*18+f.w))*.4),s*.5,0,TAU);ctx.fill();ctx.stroke()}
+}
+function eyes(f){const r=FOE[f.type].r,c=f.type==='thief'?'#d37bff':f.type==='lord'?'#ff2d55':'#ff8a7a';for(const s of[-1,1])circle(f.x+s*r*.35,f.y-r*.2,Math.max(1.8,r*.11),c)}
+let clock=0;
+function render(){
+  const dpr=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight,z=zoom();
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const px=G?G.x:Math.sin(clock*.2)*40,py=G?G.y:0,r=G?radius():150+Math.sin(clock*1.3)*10,dawn=G?clamp((G.t-NIGHT+18)/18,0,1):0;
+  ctx.fillStyle='#1d2b26';ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.translate(W/2,H/2);ctx.scale(z,z);ctx.translate(-px,-py);
+  const C=90,x0=Math.floor((px-W/2/z)/C)-1,x1=Math.ceil((px+W/2/z)/C)+1,y0=Math.floor((py-H/2/z)/C)-1,y1=Math.ceil((py+H/2/z)/C)+1;
+  for(let i=x0;i<x1;i++)for(let j=y0;j<y1;j++){const a=cell(i,j),x=i*C+cell(j,i)*C,y=j*C+cell(i+7,j+3)*C;
+    if(a<.16)circle(x,y,5+a*50,'#33463c');else if(a<.3){ctx.strokeStyle='#41634a';ctx.lineWidth=2;ctx.beginPath();for(const s of[-6,0,6]){ctx.moveTo(x,y);ctx.lineTo(x+s,y-11)}ctx.stroke()}else if(a>.985){circle(x,y,4,'#e9d8ff')}}
+  if(G){
+    for(const q of G.fires){glow(q.x,q.y,q.r*2.2,'#ff7a1a66');circle(q.x,q.y,q.r*.45*Math.min(1,q.t),'#ffb648')}
+    for(const d of G.drops)circle(d.x,d.y,3+Math.min(4,d.v*.5),'#ffc766');
+    for(const f of G.foes)drawFoe(f,G.t);
+    for(const s of G.shots){glow(s.x,s.y,14,'#ffd98acc');circle(s.x,s.y,4,'#fff6da')}
+    for(const[x,y]of G.orbs||[]){glow(x,y,20,'#c6ff7a99');circle(x,y,5,'#f1ffd0')}
+  }
+  // the hero
+  const flick=1+Math.sin(clock*13)*.06+Math.sin(clock*29)*.04,low=G&&G.light<25;
+  if(!G||G.hurt<=0||Math.sin(clock*50)>0){glow(px,py,34*flick,'#ffb648cc');ctx.fillStyle=low?'#ff7043':'#ffc766';ctx.beginPath();ctx.moveTo(px,py-19*flick);ctx.bezierCurveTo(px+14,py-5,px+12,py+10,px,py+10);ctx.bezierCurveTo(px-12,py+10,px-14,py-5,px,py-19*flick);ctx.fill();circle(px,py+2,5,'#fff6da')}
+  // darkness
+  const R=r*flick*(1+dawn*4),g=ctx.createRadialGradient(px,py,R*.45,px,py,R*1.12);g.addColorStop(0,'#04050c00');g.addColorStop(.7,'#04050c99');g.addColorStop(1,'#04050cfa');
+  ctx.fillStyle=g;ctx.fillRect(px-W/z,py-H/z,W*2/z,H*2/z);
+  if(G){
+    for(const f of G.foes)eyes(f);
+    for(const d of G.drops)if(Math.hypot(d.x-px,d.y-py)>R*.85)circle(d.x,d.y,2,'#ffc76688');
+    for(const e of G.fx){const k=e.t/e.max;
+      if(e.k==='ring'){ctx.strokeStyle=`rgba(255,220,140,${k})`;ctx.lineWidth=8*k+1;ctx.beginPath();ctx.arc(e.x,e.y,e.r*(1-k*k*.8),0,TAU);ctx.stroke()}
+      else if(e.k==='bolt'){ctx.strokeStyle=`rgba(190,225,255,${k})`;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(e.x+30,e.y-260);for(let i=1;i<6;i++)ctx.lineTo(e.x+(i<5?rand(-16,16):0),e.y-260+i*52);ctx.stroke();glow(e.x,e.y,50,`rgba(190,225,255,${k})`)}
+      else if(e.k==='puff'){ctx.strokeStyle=`rgba(150,135,220,${k})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r*(1.3-k),0,TAU);ctx.stroke()}}
+  }
+  ctx.restore();
+  if(!G)return;
+  if(dawn){ctx.fillStyle=`rgba(255,184,120,${dawn*.35})`;ctx.fillRect(0,0,W,H)}
+  if(G.hurt>.35){ctx.fillStyle=`rgba(255,30,60,${(G.hurt-.35)*.9})`;ctx.fillRect(0,0,W,H)}
+  const bar=(y,h,k,c)=>{ctx.fillStyle='#ffffff1f';ctx.fillRect(12,y,W-24,h);ctx.fillStyle=c;ctx.fillRect(12,y,(W-24)*clamp(k,0,1),h)};
+  bar(10,8,G.light/maxLight(),G.light<25?'#ff5a4a':'#ffc766');bar(21,4,G.xp/G.need,'#8fd8ff');
+  ctx.fillStyle='#f4efe2';ctx.font='700 14px system-ui';ctx.textAlign='left';const left=Math.max(0,Math.ceil(NIGHT-G.t));
+  ctx.fillText(`Ніч ${G.night} · до світанку ${left/60|0}:${String(left%60).padStart(2,'0')}`,12,46);ctx.fillText(`рівень ${G.lvl} · 🌑 ${G.kills}`,12,66);
+  const boss=G.foes.find(f=>f.type==='lord');if(boss){ctx.textAlign='center';ctx.fillText('Морок',W/2,86);ctx.fillStyle='#ffffff1f';ctx.fillRect(W/2-90,92,180,5);ctx.fillStyle='#ff2d55';ctx.fillRect(W/2-90,92,180*clamp(boss.hp/boss.max,0,1),5)}
+  if(G.t<5){ctx.textAlign='center';ctx.fillStyle='#f4efe2';ctx.fillText('Веди пальцем або WASD. Збирай жарини.',W/2,H-60)}
+  for(const e of G.fx)if(e.k==='text'){ctx.textAlign='center';ctx.font='700 30px Georgia';ctx.fillStyle=`rgba(255,90,110,${Math.min(1,e.t)})`;ctx.fillText(e.text,W/2,H*.25)}
+  if(stick){ctx.strokeStyle='#ffffff33';ctx.lineWidth=2;ctx.beginPath();ctx.arc(stick.ox,stick.oy,52,0,TAU);ctx.stroke();circle(stick.x,stick.y,18,'#ffffff30')}
+}
+let last=0;
+function loop(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;clock+=dt;if(running&&G)update(dt);render();requestAnimationFrame(loop)}
+
+/* ---------- boot (keeps a run through a page update) ---------- */
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>G);
+function boot(d){if(d&&d.foes){G=d;running=true;show(null);pause()}else menu();requestAnimationFrame(loop)}
+hot?.ready?hot.ready(boot):boot(hot?.data);
+</script>
+</body>
+</html>
