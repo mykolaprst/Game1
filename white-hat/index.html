@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Біла шапка</title>
+<meta name="claude:search" content="Біла шапка (White Hat) — гра-тренажер з кібербезпеки українською. Гравець перевіряє вигадану пекарню: знаходить вразливості в імітованих сторінках, а потім обирає, як їх закрити. A safe hacking-and-defense training game.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0b1114;color:#dbe7e3;font:15px/1.55 system-ui,sans-serif;padding:18px 14px 60px}
+main{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:13px}
+h1{font-size:34px;color:#6ff2b0;line-height:1.1}h2{font-size:20px}h3{font-size:15px;color:#6ff2b0}
+button,input,textarea{font:inherit;color:inherit;background:#17232a;border:1px solid #31464f;border-radius:10px;padding:10px 13px;max-width:100%}
+button{cursor:pointer;text-align:left}button:hover{border-color:#6ff2b0}button:disabled{opacity:.45;cursor:default}
+button.main{background:#6ff2b0;border-color:#6ff2b0;color:#06231a;font-weight:700;text-align:center}
+input,textarea{width:100%;font-family:ui-monospace,Menlo,monospace;font-size:14px}
+.card{background:#121c21;border:1px solid #243740;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:9px}
+.muted{color:#8ba3a0;font-size:13px}
+.browser{background:#eef2f1;color:#17232a;border-radius:12px;overflow:hidden}
+.browser .bar{background:#cfd9d7;padding:7px 9px;display:flex;gap:7px}
+.browser .bar input,.browser .page input,.browser .page textarea{background:#fff;color:#17232a;border-color:#aab9b6}
+.browser .page{padding:14px;display:flex;flex-direction:column;gap:9px}
+.browser button{background:#fff;color:#17232a;border-color:#aab9b6;text-align:center}
+pre{font:13px/1.5 ui-monospace,Menlo,monospace;background:#050a0c;color:#a9f5cf;padding:11px;border-radius:10px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+pre b{color:#ffcf5c}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.bad{color:#ff8f8f}.good{color:#6ff2b0}
+.mis{display:flex;justify-content:space-between;gap:10px;align-items:center}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+'use strict';
+const app=document.getElementById('app');
+/* every value typed by the player is only ever set as text, never as HTML */
+function el(tag,props={},...kids){const n=Object.assign(document.createElement(tag),props);n.append(...kids.flat().filter(x=>x!=null&&x!==false));return n}
+const P=t=>el('p',{textContent:t}),M=t=>el('p',{className:'muted',textContent:t}),H3=t=>el('h3',{textContent:t}),PRE=t=>el('pre',{textContent:t});
+const btn=(t,f,cls='')=>el('button',{textContent:t,onclick:f,className:cls,type:'button'});
+const card=(...k)=>el('div',{className:'card'},...k);
+function browser(url,onGo,...page){
+  const u=el('input',{value:url,spellcheck:false,ariaLabel:'Адреса'});
+  u.onkeydown=e=>{if(e.key==='Enter'&&onGo)onGo(u.value)};
+  u.readOnly=!onGo;
+  return el('div',{className:'browser'},el('div',{className:'bar'},u,onGo?btn('Перейти',()=>onGo(u.value)):null),el('div',{className:'page'},...page));
+}
+function form(fields,label,onSend){
+  const inputs=fields.map(([ph,val])=>el('input',{placeholder:ph,value:val||'',ariaLabel:ph,spellcheck:false,autocapitalize:'off',autocomplete:'off'}));
+  const go=()=>onSend(inputs.map(i=>i.value));
+  inputs.forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')go()});
+  return{inputs,nodes:[...inputs,btn(label,go)]};
+}
+
+/* ---------- missions: build(stage, win) ---------- */
+const MISSIONS=[
+{id:'recon',name:'Забута записка',skill:'Розвідка',
+ brief:'Пекарня «Хрустка скоринка» просить перевірити сайт. Почни з того, що видно всім: знайди пароль, який хтось залишив на головній сторінці.',
+ build(stage,win){
+  const out=el('div',{className:'page'});out.style.padding='0';
+  const src=PRE('<html>\n <h1>Хрустка скоринка</h1>\n <p>Свіжий хліб щоранку</p>\n <!-- TODO прибрати! тестовий вхід: tester / bulochka-77 -->\n <a href="/login">Вхід для персоналу</a>\n</html>');src.hidden=true;
+  const f=form([['Пароль, який ти знайшов']],'Здати знахідку',([v])=>v.trim()==='bulochka-77'?win():out.replaceChildren(el('p',{className:'bad',textContent:'Це не він. Браузер отримує більше, ніж показує на екрані.'})));
+  stage.append(browser('https://skorynka.test/',null,el('h2',{textContent:'Хрустка скоринка'}),P('Свіжий хліб щоранку'),P('Вхід для персоналу →'),btn('Переглянути код сторінки',()=>src.hidden=!src.hidden),src),card(...f.nodes,out));
+ },
+ hints:['Усе, що браузер отримав, користувач може прочитати.','Відкрий код сторінки й пошукай коментар <!-- -->.'],
+ fix:['Прибрати секрети з коду, що йде в браузер, і змінити розкритий пароль',['Зробити коментар білим по білому','Заборонити правий клік на сторінці']],
+ why:'Коментарі, скрипти й приховані поля доступні кожному. Секрет, який побачив світ, треба не просто видалити, а замінити: копія могла вже десь зберегтися.',
+ real:'Шукай у своєму проєкті слова password, token, key. Для репозиторіїв є сканери секретів, наприклад gitleaks.'},
+{id:'pass',name:'Кіт на ім’я…',skill:'Слабкі паролі',
+ brief:'Увійди в акаунт менеджерки olena. Власниця пекарні дозволила перевірку. Подивись, що Олена розповідає про себе публічно.',
+ build(stage,win){
+  let n=0;const msg=M('');
+  const f=form([['Логін','olena'],['Пароль']],'Увійти',([u,p])=>{n++;const v=p.trim().toLowerCase();
+    if(u.trim()==='olena'&&v==='murchyk2019')return win();
+    msg.textContent=`Спроба ${n}: невірно.`+(v==='murchyk'?' Ім’я схоже на правду. Люди часто дописують рік.':'')+(n>=5?' Зверни увагу: сайт дозволяє пробувати без кінця.':'')});
+  stage.append(card(H3('Профіль Олени в соцмережі'),P('«Мій Murchyk оселився в нас у 2019-му, і відтоді я не висипаюся 🐈»'),M('Народилася у травні. Любить каву.')),browser('https://skorynka.test/login',null,...f.nodes),msg);
+ },
+ hints:['Кличка улюбленця + рік, коли він з’явився.','Пиши латиницею, малими: кличка, одразу рік.'],
+ fix:['Довгий унікальний пароль із менеджера паролів, другий фактор і обмеження спроб входу',['Змінювати пароль щомісяця: murchyk2020, murchyk2021…','Заборонити співробітникам мати котів']],
+ why:'Паролі з особистих фактів підбираються за лічені спроби. Обмеження спроб сповільнює перебір, а другий фактор рятує, навіть коли пароль уже відомий.',
+ real:'Увімкни двофакторний вхід на пошті: через неї відновлюють усі інші акаунти.'},
+{id:'idor',name:'Чужий чек',skill:'Контроль доступу (IDOR)',
+ brief:'Ти звичайний покупець, і це твоє замовлення. Знайди замовлення директора й дізнайся, на яку адресу його везуть.',
+ build(stage,win){
+  const orders={1041:['Ти','2 багети','вул. Садова, 4'],1040:['Ірина К.','торт «Наполеон»','вул. Лугова, 18'],1039:['Марко П.','круасани','пл. Ринок, 2'],1001:['ДИРЕКТОР','житній хліб','вул. Тиха, 7']};
+  const view=el('div');
+  const open=url=>{const id=(url.match(/orders?\/(\d+)/)||[])[1],o=orders[id];view.replaceChildren(...(o?[P(`Замовлення №${id}`),P(`Клієнт: ${o[0]}`),P(`Товар: ${o[1]}`),P(`Адреса: ${o[2]}`)]:[P(id&&id<1041&&id>1001?'Замовлення в архіві. Найперше замовлення магазину мало номер 1001.':'404: такого замовлення немає')]))};
+  open('orders/1041');
+  const f=form([['Адреса директора']],'Здати знахідку',([v])=>/тих.*7/i.test(v)?win():f.inputs[0].value='');
+  stage.append(browser('https://skorynka.test/orders/1041',open,view),card(M('Директор — перший клієнт власного магазину.'),...f.nodes));
+ },
+ hints:['Подивись на адресний рядок. Число в ньому можна змінити.','Відкрий замовлення №1001.'],
+ fix:['На сервері перевіряти, чи належить замовлення тому, хто його просить',['Зробити номери замовлень довшими','Сховати адресний рядок']],
+ why:'Сервер віддавав будь-який запис тому, хто вгадав номер. Випадкові номери ускладнюють вгадування, але не замінюють перевірку прав.',
+ real:'Це одна з найчастіших вразливостей: перше місце в OWASP Top 10 посідає порушений контроль доступу.'},
+{id:'price',name:'Торт за гривню',skill:'Довіра до клієнта',
+ brief:'Торт коштує 650 грн, а в тебе лише кілька монет. Купи його не дорожче ніж за 5 грн.',
+ build(stage,win){
+  const req=el('textarea',{rows:6,spellcheck:false,ariaLabel:'Запит до сервера',value:'POST /api/buy\n\n{\n  "item": "cake",\n  "qty": 1,\n  "price": 650\n}'}),msg=M('Кнопка на сайті надсилає цей запит. Перед відправленням його можна змінити.');
+  stage.append(card(H3('🎂 Торт «Медовик» — 650 грн'),req,btn('Надіслати запит',()=>{let d;try{d=JSON.parse(req.value.slice(req.value.indexOf('{')))}catch(e){return msg.textContent='Сервер: зламаний JSON. Перевір лапки та коми.'}
+    if(d.item!=='cake'||!(d.qty>=1))return msg.textContent='Сервер: потрібен щонайменше один торт.';
+    const sum=d.price*d.qty;if(typeof d.price!=='number')return msg.textContent='Сервер: ціна має бути числом.';
+    if(sum<=5)return win();msg.textContent=`Сервер: з тебе ${sum} грн. Задорого.`}),msg));
+ },
+ hints:['Хто вирішує, скільки коштує торт: сервер чи твій запит?','Зміни число в полі price.'],
+ fix:['Брати ціну з бази на сервері, а від клієнта приймати тільки товар і кількість',['Перевіряти ціну JavaScript-ом у браузері','Зробити поле ціни прихованим']],
+ why:'Усе, що приходить із браузера, людина може підмінити. Перевірки в браузері потрібні для зручності, а захищає лише сервер. Кількість теж треба перевіряти: від’ємне число не повинно повертати гроші.',
+ real:'Відкрий інструменти розробника, вкладку Network, і подивись, які запити надсилає твій власний сайт.'},
+{id:'sqli',name:'Двері без ключа',skill:'SQL-ін’єкція',
+ brief:'Увійди як admin, не знаючи пароля. Під формою видно запит, який сайт склеює з того, що ти ввів.',
+ build(stage,win){
+  const q=el('pre'),msg=M('');
+  const draw=(u,p)=>q.replaceChildren("SELECT * FROM users\nWHERE login='",el('b',{textContent:u}),"'\n  AND password='",el('b',{textContent:p}),"';");
+  const f=form([['Логін'],['Пароль']],'Увійти',([u,p])=>{
+    const comment=/^admin'\s*(--|#)/i.test(u);
+    const tauto=s=>/'\s*or\s+(('?)(\w+)\2\s*=\s*\2\3(?!\w)|true\b)/i.test(s);
+    if(comment||tauto(p)&&u.trim()==='admin'||tauto(u)&&/(--|#)\s*$/.test(u))return win();
+    msg.textContent=(u+p).includes("'")?'Помилка бази або жодного збігу. Ти вже ламаєш запит: подивись, де тепер закриваються лапки.':'Невірний логін або пароль.'});
+  f.inputs.forEach(i=>i.oninput=()=>draw(f.inputs[0].value,f.inputs[1].value));draw('','');
+  stage.append(browser('https://skorynka.test/admin',null,...f.nodes),q,msg);
+ },
+ hints:["Одинарна лапка ' закриває рядок. Усе після неї база читає як команду.","Спробуй логін admin' -- . Два дефіси перетворюють решту запиту на коментар."],
+ fix:['Параметризовані запити: дані передаються окремо від тексту команди',['Заборонити у паролях лапку й слово OR','Ховати текст помилок бази']],
+ why:"Дані стали частиною команди. Параметризований запит (WHERE login=? AND password=?) цього не допускає. Фільтри слів обходять, а приховані помилки лише ускладнюють пошук. Паролі ще й не порівнюють у відкритому вигляді: зберігають хеш (bcrypt, argon2).",
+ real:'Потренуйся далі: PortSwigger Web Security Academy, розділ SQL injection.'},
+{id:'xss',name:'Відгук із сюрпризом',skill:'XSS',
+ brief:'Адміністратор читає всі відгуки у своєму браузері. Залиш такий «відгук», щоб у нього виконався код. Достатньо викликати alert().',
+ build(stage,win){
+  const list=el('div',{},P('⭐ Смачні булочки!')),msg=M('');
+  const t=el('textarea',{rows:3,spellcheck:false,ariaLabel:'Текст відгуку',placeholder:'Твій відгук'});
+  stage.append(browser('https://skorynka.test/reviews',null,list,t,btn('Опублікувати',()=>{const v=t.value;if(!v.trim())return;
+    if(/<script[\s>][\s\S]*alert\s*\(|<\w+[^>]*\son\w+\s*=\s*["']?[^>]*alert\s*\(/i.test(v)){list.append(P('⚠️ У браузері адміністратора виконався код'));return win()}
+    list.append(P(v));msg.textContent=/<\w/.test(v)?'Тег вставився в сторінку, але alert() ще не викликано.':'Відгук з’явився як звичайний текст. А якби там був HTML?'})),msg,M('Це імітація: гра нічого з введеного не виконує.'));
+ },
+ hints:['Сайт вставляє твій текст прямо в HTML сторінки.','Спробуй <img src=x onerror=alert(1)>'],
+ fix:['Виводити відгук як текст (екранувати) і додати Content-Security-Policy',['Вирізати слово script','Обмежити відгук сотнею символів']],
+ why:'Чужий код у браузері адміністратора діє від його імені. Екранування перетворює < на звичайний символ. CSP є другим рубежем. Вирізати script мало: код запускається й з атрибутів на кшталт onerror.',
+ real:'У JavaScript пиши element.textContent замість innerHTML, коли показуєш те, що ввів користувач.'},
+{id:'logs',name:'Нічний гість',skill:'Захист: аналіз логів',
+ brief:'Тепер ти захисник. Хтось таки зайшов у систему вночі. Знайди в журналі IP нападника.',
+ build(stage,win){
+  const msg=M('');
+  stage.append(PRE('02:11:03  10.0.0.5     POST /login user=olena   200 OK\n03:40:10  185.9.14.77  POST /login user=admin   401\n03:40:11  185.9.14.77  POST /login user=admin   401\n03:40:12  185.9.14.77  POST /login user=admin   401\n03:40:13  185.9.14.77  POST /login user=admin   401\n03:41:55  91.20.3.8    GET  /menu               200 OK\n03:52:30  91.20.3.8    POST /login user=taras   401\n03:52:41  91.20.3.8    POST /login user=taras   200 OK\n04:02:17  185.9.14.77  POST /login user=admin   200 OK\n04:02:40  185.9.14.77  GET  /admin/export-clients 200 OK'));
+  const f=form([['IP нападника']],'Заблокувати',([v])=>v.trim()==='185.9.14.77'?win():msg.textContent='Ти заблокував не того. 401 означає відмову, 200 означає успіх. Шукай серію відмов.');
+  stage.append(card(...f.nodes,msg));
+ },
+ hints:['Людина, яка забула пароль, помиляється раз чи двічі, а не щосекунди.','Той, хто отримав 200 після серії 401 і вивантажив клієнтів.'],
+ fix:['Закрити сесії, змінити пароль admin, увімкнути другий фактор і обмеження спроб, повідомити власницю про витік',['Лише заблокувати IP і забути','Видалити журнал, щоб не лякати власницю']],
+ why:'IP легко змінити, тому блокування — лише перший крок. Дані клієнтів уже вивантажено: це інцидент, про який треба повідомити. Журнали зберігають як докази.',
+ real:'Перевір, чи є у твоїх сервісів сповіщення про вхід з нового пристрою, і увімкни їх.'}];
+
+/* ---------- phishing drill ---------- */
+const MAILS=[
+['support@paypa1-secure.test','Ваш акаунт буде видалено через 1 годину! Терміново введіть пароль.',1,'Цифра 1 замість l, поспіх і прохання пароля.'],
+['hr@skorynka.test','Графік на наступний тиждень у спільній теці, як завжди.',0,'Звичний домен, без тиску й прохань про дані.'],
+['director@skorynka-pay.test','Я на нараді, не дзвони. Терміново купи подарункові картки й надішли коди.',1,'Чужий домен, таємність і коди карток.'],
+['noreply@skorynka.test','Ваше замовлення №1041 прийнято. Нічого робити не потрібно.',0,'Нічого не просить.'],
+['admin@skorynka.test.login-check.test','Підтвердіть пошту за посиланням.',1,'Справжній домен — останній: login-check.test.'],
+['it@skorynka.test','Ми ніколи не питаємо паролі. Планові роботи в неділю о 3:00.',0,'Інформує й нічого не вимагає.'],
+['prize@gift-bread.test','Ви виграли рік безкоштовного хліба! Відкрийте вкладення prize.pdf.exe',1,'Подвійне розширення: це програма.'],
+['olena@skorynka.test','Кинь мені свій пароль від каси, бо мій не працює.',1,'Навіть зі знайомої адреси пароль не передають: скриньку могли зламати.'],
+['billing@hosting.test','Рахунок за місяць доступний в особистому кабінеті. Зайдіть звичним способом.',0,'Не веде за посиланням і не квапить.']];
+
+/* ---------- progress ---------- */
+const KEY='white-hat-v1';
+let S={done:{},streak:0,day:'',best:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const today=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const screen=(...k)=>{app.replaceChildren(...k);scrollTo(0,0)};
+
+function home(){
+  const solved=MISSIONS.filter(m=>S.done[m.id]).length,stars=MISSIONS.reduce((s,m)=>s+(S.done[m.id]||0),0);
+  const rank=['Новачок','Стажер','Шукач дірок','Пентестер-початківець','Білий капелюх'][solved===0?0:solved<3?1:solved<5?2:solved<7?3:4];
+  screen(el('h1',{textContent:'Біла шапка'}),P('Пекарня «Хрустка скоринка» найняла тебе перевірити її безпеку. Зламай, зрозумій, закрий.'),
+   card(H3(`${rank} · ★ ${stars}/${MISSIONS.length*3}`),M('Правило білого капелюха: перевіряєш тільки своє або те, на що маєш письмовий дозвіл. Тут усе вигадане й безпечне.')),
+   ...MISSIONS.map((m,i)=>{const open=i===0||S.done[MISSIONS[i-1].id];const b=el('button',{className:'mis',disabled:!open,onclick:()=>play(i)},el('span',{},`${i+1}. ${m.name}`,el('br'),el('span',{className:'muted',textContent:m.skill})),el('span',{textContent:S.done[m.id]?'★'.repeat(S.done[m.id])+'☆'.repeat(3-S.done[m.id]):open?'▶':'🔒'}));return b}),
+   card(H3('Щоденна пошта: фішинг чи ні'),M(`5 листів. Серія: ${S.streak} дн. · найкращий результат: ${S.best}/5`+(S.day===today()?' · сьогодні вже пройдено':'')),btn('Розібрати пошту',drill,'main')));
+}
+function play(i){
+  const m=MISSIONS[i];let hints=0,misses=0;
+  const stage=el('div',{className:'card'}),hbox=el('div',{}),hb=btn('Підказка (−1 ★)',()=>{hbox.append(M('💡 '+m.hints[hints++]));if(hints>=m.hints.length)hb.disabled=true});
+  const win=()=>setTimeout(()=>patch(),0);
+  function patch(){
+    const msg=M('');
+    screen(el('h2',{textContent:'✅ Дірку знайдено'}),card(H3('Тепер закрий її'),P('Яке виправлення справді працює?'),
+      ...shuffle([m.fix[0],...m.fix[1]]).map(o=>{const b=btn(o,()=>{if(o===m.fix[0])return finish();misses++;b.disabled=true;msg.textContent='Це не закриває проблему. Подумай, як нападник це обійде.'});return b}),msg));
+  }
+  function finish(){
+    const stars=Math.max(1,3-hints-(misses?1:0));S.done[m.id]=Math.max(S.done[m.id]||0,stars);persist();
+    screen(el('h2',{textContent:`${'★'.repeat(stars)}${'☆'.repeat(3-stars)} ${m.name}`}),card(H3('Чому так'),P(m.why)),card(H3('У реальному житті'),P(m.real)),
+      i+1<MISSIONS.length?btn('Наступна місія',()=>play(i+1),'main'):card(H3('Аудит завершено'),P('Ти пройшов шлях від розвідки до реагування на інцидент. Далі: PortSwigger Web Security Academy та OWASP Juice Shop.')),btn('До списку місій',home));
+  }
+  screen(btn('← Місії',home),el('h2',{textContent:`${i+1}. ${m.name}`}),P(m.brief),stage,hb,hbox);
+  m.build(stage,win);
+}
+function drill(){
+  const set=shuffle(MAILS).slice(0,5);let i=0,score=0;
+  (function step(){
+    if(i>=set.length){
+      if(S.day!==today()){S.streak=S.day===today(-1)?S.streak+1:1;S.day=today()}S.best=Math.max(S.best,score);persist();
+      return screen(el('h2',{textContent:`Пошту розібрано: ${score}/5`}),P(`Серія: ${S.streak} дн.`),btn('Ще раз',drill,'main'),btn('На головну',home))}
+    const[from,text,bad,why]=set[i],out=el('div',{}),opts=el('div',{className:'row'});
+    const answer=a=>{opts.querySelectorAll('button').forEach(b=>b.disabled=true);const ok=a===bad;score+=ok;i++;out.append(el('p',{className:ok?'good':'bad',textContent:(ok?'Правильно. ':'Ні. ')+why}),btn('Далі',step,'main'))};
+    opts.append(btn('🎣 Фішинг',()=>answer(1)),btn('✉️ Звичайний лист',()=>answer(0)));
+    screen(btn('← Вийти',home),M(`Лист ${i+1} з 5`),card(el('h3',{textContent:'Від: '+from}),P(text)),opts,out);
+  })();
+}
+home();
+</script>
+</body>
+</html>
