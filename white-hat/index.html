@@ -30,6 +30,7 @@ pre b{color:#ffcf5c}
 </head>
 <body>
 <main id="app"></main>
+<script src="lessons.js"></script>
 <script>
 'use strict';
 const app=document.getElementById('app');
@@ -164,6 +165,7 @@ const MAILS=[
 const KEY='white-hat-v1';
 let S={done:{},streak:0,day:'',best:0};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+S.read=S.read||{};
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const today=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
@@ -175,6 +177,8 @@ function home(){
   screen(el('h1',{textContent:'Біла шапка'}),P('Пекарня «Хрустка скоринка» найняла тебе перевірити її безпеку. Зламай, зрозумій, закрий.'),
    card(H3(`${rank} · ★ ${stars}/${MISSIONS.length*3}`),M('Правило білого капелюха: перевіряєш тільки своє або те, на що маєш письмовий дозвіл. Тут усе вигадане й безпечне.')),
    ...MISSIONS.map((m,i)=>{const open=i===0||S.done[MISSIONS[i-1].id];const b=el('button',{className:'mis',disabled:!open,onclick:()=>play(i)},el('span',{},`${i+1}. ${m.name}`,el('br'),el('span',{className:'muted',textContent:m.skill})),el('span',{textContent:S.done[m.id]?'★'.repeat(S.done[m.id])+'☆'.repeat(3-S.done[m.id]):open?'▶':'🔒'}));return b}),
+   card(H3('📡 Радар: нове в інструментах'),M(`Короткі уроки з посиланням на джерело. Пройдено ${LESSONS.filter(l=>S.read[l.id]).length}/${LESSONS.length}.`),
+     ...LESSONS.map((l,i)=>el('button',{className:'mis',type:'button',onclick:()=>lesson(i)},el('span',{},l.title,el('br'),el('span',{className:'muted',textContent:l.date})),el('span',{textContent:S.read[l.id]?'✓':'нове'})))),
    card(H3('Щоденна пошта: фішинг чи ні'),M(`5 листів. Серія: ${S.streak} дн. · найкращий результат: ${S.best}/5`+(S.day===today()?' · сьогодні вже пройдено':'')),btn('Розібрати пошту',drill,'main')));
 }
 function play(i){
@@ -193,6 +197,14 @@ function play(i){
   }
   screen(btn('← Місії',home),el('h2',{textContent:`${i+1}. ${m.name}`}),P(m.brief),stage,hb,hbox);
   m.build(stage,win);
+}
+function lesson(i){
+  const l=LESSONS[i],msg=el('p',{}),next=LESSONS.findIndex((x,j)=>j!==i&&!S.read[x.id]);
+  const opts=shuffle(l.a).map(o=>{const b=btn(o,()=>{const ok=o===l.a[0];msg.className=ok?'good':'bad';
+    if(!ok){b.disabled=true;msg.textContent='Ні. Перечитай урок і спробуй ще.';return}
+    opts.forEach(x=>x.disabled=true);msg.textContent='Так. '+l.why;S.read[l.id]=1;persist()});return b});
+  screen(btn('← На головну',home),el('h2',{textContent:l.title}),card(P(l.text),el('a',{href:l.src,textContent:'Джерело: '+new URL(l.src).hostname,target:'_blank',rel:'noopener',className:'good'}),M('Станом на '+l.date)),
+    card(H3('Перевір себе'),P(l.q),...opts,msg),next<0?null:btn('Наступний урок',()=>lesson(next),'main'));
 }
 function drill(){
   const set=shuffle(MAILS).slice(0,5);let i=0,score=0;
