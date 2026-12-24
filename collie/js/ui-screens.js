@@ -244,7 +244,7 @@ function uiRetireCard() {
   });
   const go = uiAct('wide', b => {
     const R = uiRetire(); if (!R.ok) return deny(b);
-    modal({ emoji: '🏅', title: 'Почати нову імперію?', text: `Отримаєш <b>${numL(R.add)}</b> ${medalWord(R.add)}. Обнуляться гроші, бізнеси й покращення <b>Ферми</b>. Медалі, зірки, інші світи й досягнення лишаться.`, actions: [{ label: 'Ще ні' }, { label: 'Почати', primary: true, on: () => { retire(); renderTabs(); } }] });
+    modal({ emoji: '🏅', title: 'Почати нову імперію?', text: `Отримаєш <b>${numL(R.add)}</b> ${medalWord(R.add)}. Обнуляться гроші, бізнеси й покращення <b>Ферми</b>. Медалі, зірки, інші світи й досягнення лишаться.`, actions: [{ label: 'Ще ні' }, { label: 'Почати', primary: true, on: () => { if (world !== 'main') switchWorld('main'); retire(); renderTabs(); } }] });
   }, () => uiRetire().ok, uiTxt('span', () => { const R = uiRetire(); return R.ok ? `Перезапуск: +${numL(R.add)} 🏅` : 'Медалей поки немає'; }));
   return h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('b', null, 'Нова імперія'), h('span', { class: 'tagc' }, uiTxt('span', () => `🏅 ${numL(S.medals)}`))), rec, go,
     uiTxt('p', () => `Кожна медаль: +${num(medalPer() * 100)}% доходу. Разом зараз +${numL(S.medals + Math.log10(medalPer() * 100))}%.`));
