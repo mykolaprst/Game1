@@ -1,7 +1,7 @@
 'use strict';
 // ================= MODAL & TOAST =================
 function modal({ emoji, title, text, node, actions = [{ label: 'Добре', primary: true }], sticky }) {
-  const m = $('modal'); m.innerHTML = '';
+  const m = $('modal'); m.innerHTML = ''; m.className = ''; delete m.dataset.shop;
   const acts = h('div', { class: 'm-actions' });
   for (const a of actions) acts.append(h('button', { class: a.primary ? 'act' : 'btn-ghost', onclick: () => { m.hidden = true; sfx.tick(); a.on && a.on(); } }, a.label));
   m.append(h('div', { class: 'm-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
@@ -9,17 +9,23 @@ function modal({ emoji, title, text, node, actions = [{ label: 'Добре', pri
   m.hidden = false;
   m.onclick = e => { if (e.target === m && !sticky) m.hidden = true; };
 }
-let toastT = null;
-// A priority toast (a rank change in the Rada) is not replaced by ordinary ones; they wait their turn.
-let toastHold = 0;
+// One toast at a time, under the header. The next one waits for the current to be read; a long queue keeps only
+// the newest two. prio (a rank change in the Rada) goes first.
+let toastT = 0, toastQ = [], toastEl = null, toastTo = 0;
 function toast(msg, on, ms, prio) {
-  const tp = performance.now();
-  if (!prio && tp < toastHold) { setTimeout(() => toast(msg, on, ms), toastHold - tp + 60); return; }
-  if (prio) toastHold = tp + (ms || 3600);
-  document.querySelectorAll('.toast').forEach(t => t.remove());
-  const t = h('div', { class: 'toast' + (on ? ' tap' : ''), role: 'status' }, msg); document.body.append(t);
-  if (on) t.addEventListener('click', () => { t.remove(); sfx.tick(); on(); });
-  clearTimeout(toastT); toastT = setTimeout(() => t.remove(), ms || (on ? 3600 : 2600));
+  const x = { msg, on, ms: ms || (on ? 3600 : 2600) };
+  if (prio) toastQ.unshift(x); else { toastQ = toastQ.filter(q => q.msg !== msg); toastQ.push(x); }
+  if (toastQ.length > 2) toastQ.splice(prio ? 1 : 0, toastQ.length - 2);
+  // A waiting message lets the current one stay for 1.4 s at least.
+  if (!toastEl) toastNext(); else { clearTimeout(toastT); toastT = setTimeout(toastNext, Math.max(0, Math.min(toastTo, toastEl.__at + 1400) - performance.now())); }
+}
+function toastNext() {
+  clearTimeout(toastT); if (toastEl) toastEl.remove(); toastEl = null;
+  const x = toastQ.shift(); if (!x) return;
+  const t = toastEl = h('div', { class: 'toast' + (x.on ? ' tap' : ''), role: 'status' }, x.msg); document.body.append(t);
+  t.__at = performance.now(); toastTo = t.__at + x.ms;
+  if (x.on) t.addEventListener('click', () => { if (toastEl === t) toastNext(); sfx.tick(); x.on(); });
+  toastT = setTimeout(toastNext, toastQ.length ? 1400 : x.ms);
 }
 function openSettings() {
   const row = (key, title, sub) => {

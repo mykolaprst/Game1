@@ -95,7 +95,7 @@ function adopt(remote) {
   backup();
   S = remote; heat = 0; frenzyUntil = 0; race = null;
   // The new save may not have the world the player is looking at; go back to the farm.
-  if (world !== 'main') { world = 'main'; ltab = 'biz'; delete scene.dataset.world; dogEl.firstChild.src = ART.hero; }
+  if (world !== 'main') { world = 'main'; delete scene.dataset.world; dogEl.firstChild.src = ART.hero; }
   const away = (now() - (S.saved || now())) / 1000;
   catchUp(away); save();
   updatePhase(); renderTabs(); renderList(); renderEvents();
@@ -128,8 +128,8 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', () => { save(); cloudSave(); });
 setInterval(save, 5000);
 setInterval(() => { if (!document.hidden) cloudSave(); }, 45000);
-$('money').onclick = () => { SET.sci = !SET.sci; saveSettings(); sfx.tick(); toast(SET.sci ? '🔬 Числа як 1,23×10⁴⁵' : '🔤 Числа зі словами й буквами'); refresh(true); renderList(); };
+$('till').onclick = () => { SET.sci = !SET.sci; saveSettings(); sfx.tick(); toast(SET.sci ? '🔬 Числа як 1,23×10⁴⁵' : '🔤 Числа зі словами й буквами'); refresh(true); renderList(); };
 $('medalChip').onclick = () => setTab('glory');
-$('streakChip').onclick = () => setTab('goals');
+$('starChip').onclick = openStars;
 $('setBtn').onclick = openSettings;
 document.addEventListener('pointerdown', () => { if (SET.sound || SET.music) audio(); }, { once: true });

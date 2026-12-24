@@ -14,12 +14,11 @@ const AUTO_IN = { town: 'main', fab: 'town', port: 'fab', lab: 'port' };
 const AUTO_ART = { main: () => ART.steward, town: () => ART.toy.helmet, fab: () => ART.boatswain, port: () => ART.scientist, lab: () => ART.toy.flask };
 const AUTO_WHERE = { main: ['ферму', 'фермі'], town: ['Містечко', 'Містечку'], fab: ['Фабрику', 'Фабриці'], port: ['Порт', 'Порту'], lab: ['Лабораторію', 'Лабораторії'] };
 const autoLv = k => (S.auto && S.auto[k] && S.auto[k].lv) || 0;
-const autoCost = k => autoLv(k) >= AUTO[k].max ? null : Math.log10(AUTO[k].base) + autoLv(k) * Math.log10(AUTO[k].k);
+const autoCost = k => autoLv(k) ? Math.ceil(4 * Math.pow(1.025, autoLv(k))) : AUTO[k].hire; // ⭐ (v5 contract; the merge takes the engine's file)
 // Hiring is paid with the next world's money; every level after that costs ⭐ Зірки (+4% per level),
 // so a level is a choice against hype and lobbying. World money can't be saved: autopilots spend it.
-const autoStar = k => { const l = autoLv(k); return l && l < AUTO[k].max ? Math.ceil(4 * Math.pow(1.025, l)) : null; };
-const autoPrice = k => autoLv(k) ? (autoStar(k) == null ? '' : `${autoStar(k)}⭐`) : lMoney(AUTO[k].pay, autoCost(k));
-const autoCan = k => autoLv(k) ? autoStar(k) != null && S.mk.inf >= autoStar(k) : !!LD[AUTO[k].pay].st() && LD[AUTO[k].pay].st().money >= autoCost(k);
+const autoStar = autoCost;
+const autoCan = k => AUTO[k].open() && S.mk.inf >= autoStar(k);
 const autoRateOf = k => autoLv(k) ? (1 + autoLv(k)) * apTurbo() : 0; // purchases per second
 // Head managers also run the business, and their bonus grows with the world itself:
 // each level ×1,2, every 10 levels ×10, and each level adds 0,2% of the world's earned magnitude (its log).
@@ -30,11 +29,8 @@ const autoT = k => Math.max(0, k === 'main' ? S.total : (LD[k] && LD[k].st() ? L
 const lAutoAt = (k, l) => l ? l * AUTO_LV + Math.floor(l / AUTO_MS) + Math.max(0, l - AUTO_SCAP) * (1 - AUTO_LV) + AUTO_SC * Math.min(l, AUTO_SCAP) * autoT(k) : 0;
 const lAuto = k => lAutoAt(k, autoLv(k));
 function buyAuto(k, btn) {
-  const c = autoCost(k), L = LD[AUTO[k].pay].st();
-  if (c == null || !L) return;
-  const before = incL(k);
-  if (autoLv(k)) { if (!mkSpend(autoStar(k), btn)) return; }
-  else { if (L.money < c) return deny(btn); L.money = lsub(L.money, c); }
+  if (!AUTO[k].open()) return deny(btn);
+  const before = incL(k); if (!mkSpend(autoCost(k), btn)) return;
   S.auto[k].lv++; S.auto[k].on = true;
   const lv = S.auto[k].lv;
   if (S.auto[k].lv === 1) celebrate(` ${AUTO[k].n} ${AUTO[k].done} до роботи!`, 'fanfare');
