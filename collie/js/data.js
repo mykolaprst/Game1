@@ -1,5 +1,5 @@
 'use strict';
-// Balance v2: lower cost growth, speed ×2 every 25 levels, cheaper late businesses (see docs, section 4).
+// Farm businesses: speed ×2 every 25 levels.
 const BIZ = [
   { name: 'Пасовище', e: '🐑', cost: 4, coef: 1.07, time: 0.6, rev: 1 },
   { name: 'Стрижка вовни', e: '✂️', cost: 60, coef: 1.12, time: 3, rev: 60 },
@@ -12,18 +12,17 @@ const BIZ = [
   { name: 'Кіностудія «Колі»', e: '🎬', cost: 9e8, coef: 1.08, time: 6144, rev: 1.075e9 },
   { name: 'Колі Глобал', e: '🌍', cost: 8e9, coef: 1.07, time: 36864, rev: 2.98e10 }
 ];
-// Each manager has a look of their own (art direction, section 8).
 const MANAGERS = [
-  { name: 'Бім', cost: 1e3, note: 'Ніколи не губить жодної вівці', art: { coat: '#1b1b1b', hi: '#555', acc: 'whistle' } },
-  { name: 'Тінь', cost: 1.5e4, note: 'Стриже швидше, ніж ти встигаєш моргнути', art: { coat: '#7d8ca3', hi: '#c3cfdf', merle: '#2c3444', eye: '#3f88c9' } },
-  { name: 'Ріо', cost: 1e5, note: 'Знає кожен вузлик на пряжі', art: { coat: '#8a4a24', hi: '#c98652', acc: 'yarn' } },
-  { name: 'Луна', cost: 5e5, note: 'Нюхом відчуває ідеальну витримку сиру', art: { coat: '#1b1b1b', hi: '#555', tan: true, acc: 'apron' } },
-  { name: 'Джек', cost: 1.2e6, note: 'Вчить цуценят команді «лежати» за день', art: { coat: '#1b1b1b', hi: '#555', acc: 'glasses' } },
-  { name: 'Мія', cost: 1e7, note: 'Чемпіонка з аджиліті трьох сезонів', art: { coat: '#c58a68', hi: '#efc3a2', merle: '#7a3d22', acc: 'medal' } },
-  { name: 'Фред', cost: 1.11e8, note: 'Ловить фрісбі в польоті з будь-якої відстані', art: { coat: '#6b3b1f', hi: '#a5734c', acc: 'cap' } },
-  { name: 'Ейс', cost: 5.55e8, note: 'Чує талант у цуценяти з першого «гав»', art: { coat: '#a9b1ba', hi: '#e7ecf0', acc: 'rosette' } },
-  { name: 'Зірка', cost: 1e10, note: 'Зіграла головну роль у дванадцяти фільмах', art: { coat: '#c98a3a', hi: '#f5c77e', acc: 'shades' } },
-  { name: 'Барон', cost: 1e11, note: 'Тримає лапу на пульсі світових ринків', art: { coat: '#5c5f66', hi: '#9a9ea6', acc: 'monocle' } }
+  { name: 'Бім', cost: 1e3, note: 'Ніколи не губить жодної вівці' },
+  { name: 'Тінь', cost: 1.5e4, note: 'Стриже швидше, ніж ти встигаєш моргнути' },
+  { name: 'Ріо', cost: 1e5, note: 'Знає кожен вузлик на пряжі' },
+  { name: 'Луна', cost: 5e5, note: 'Нюхом відчуває ідеальну витримку сиру' },
+  { name: 'Джек', cost: 1.2e6, note: 'Вчить цуценят команді «лежати» за день' },
+  { name: 'Мія', cost: 1e7, note: 'Чемпіонка з аджиліті трьох сезонів' },
+  { name: 'Фред', cost: 1.11e8, note: 'Ловить фрісбі в польоті з будь-якої відстані' },
+  { name: 'Ейс', cost: 5.55e8, note: 'Чує талант у цуценяти з першого «гав»' },
+  { name: 'Зірка', cost: 1e10, note: 'Зіграла головну роль у дванадцяти фільмах' },
+  { name: 'Барон', cost: 1e11, note: 'Тримає лапу на пульсі світових ринків' }
 ];
 const MILESTONES = Array.from({ length: 80 }, (_, k) => 25 * (k + 1));
 const UPG_NAMES = ['Нові свистки', 'М’які щітки', 'Золоті веретена', 'Альпійська закваска', 'Клікер-тренажери', 'Нові бар’єри', 'Легкі фрісбі', 'Родовід із медалями', 'Кінокамери 8K', 'Глобальна логістика'];
@@ -48,6 +47,7 @@ function openUpg(max) { const own = new Set(S.upg), out = []; for (let u = 0; ou
 const tapLc = k => { const d = Math.max(0, k - 39); return Math.log10(50) + k * Math.log10(9) + 0.5 * d + 0.02 * d * d; };
 const prepBiz = list => list.forEach(B => { B.lc = Math.log10(B.cost); B.lr = Math.log10(B.rev); B.lk = Math.log10(B.coef); if (B.mgr) B.lm = Math.log10(B.mgr); });
 prepBiz(BIZ);
+// Three of these a day; all three done open the chest. k = the counter in S.stats (see track()).
 const DAILY = [
   { k: 'taps', n: 300, e: '👆', t: 'Тапни 300 разів' },
   { k: 'gold', n: 2, e: '✨', t: 'Злови 2 золоті вівці' },
@@ -57,8 +57,6 @@ const DAILY = [
   { k: 'orders', n: 3, e: '📦', t: 'Виконай 3 замовлення' },
   { k: 'rhythm', n: 30, e: '🥁', t: 'Влучи в ритм 30 разів' }
 ];
-const PTS = { taps: 0.1, gold: 25, herd: 15, frenzy: 10, orders: 20, rhythm: 0.5, levels: 0.2, races: 30, dailies: 100, bones: 10 };
-const WEEK_TIERS = [{ p: 300, n: 'Бронза', e: '🥉' }, { p: 1200, n: 'Срібло', e: '🥈' }, { p: 4000, n: 'Золото', e: '🥇' }];
 const ACH = [
   { id: 'tap100', e: '🐾', n: 'Перші кроки', d: '100 тапів', t: () => S.stats.taps >= 100 },
   { id: 'tap1k', e: '👆', n: 'Невтомна лапа', d: '1 000 тапів', t: () => S.stats.taps >= 1000 },
@@ -75,7 +73,6 @@ const ACH = [
   { id: 'frenzy10', e: '🔥', n: 'Азартний', d: '10 разів Азарт', t: () => S.stats.frenzy >= 10 },
   { id: 'rhythm100', e: '🎵', n: 'Чуття ритму', d: '100 влучань у ритм', t: () => S.stats.rhythm >= 100 },
   { id: 'orders25', e: '📦', n: 'Надійний постачальник', d: '25 замовлень', t: () => S.stats.orders >= 25 },
-  { id: 'race5', e: '🏁', n: 'Спринтер', d: 'Виграй 5 гонок', t: () => S.stats.races >= 5 },
   { id: 'streak7', e: '📅', n: 'Тиждень поспіль', d: 'Серія 7 днів', t: () => S.streak.count >= 7 },
   { id: 'retire1', e: '🎖️', n: 'Ветеран', d: 'Піди на пенсію', t: () => S.resets >= 1 },
   { id: 'million', e: '💰', n: 'Мільйонер', d: '₴1 млн за всю гру', t: () => S.total >= 6 },
@@ -94,13 +91,9 @@ const ACH = [
   { id: 'road1', e: '🛣️', n: 'Перша дорога', d: 'Збудуй дорогу між світами', t: () => Object.values(S.mk.route).some(x => x > 0) },
   { id: 'road25', e: '🗺️', n: 'Мережа доріг', d: '25 рівнів доріг', t: () => Object.values(S.mk.route).reduce((a, b) => a + b, 0) >= 25 },
   { id: 'hype10', e: '🔥', n: 'Король ажіотажу', d: '10 разів Ажіотаж', t: () => S.mk.hypes >= 10 },
-  { id: 'inf100', e: '⭐', n: 'Впливовий', d: 'Отримай 100⭐', t: () => S.mk.earned >= 100 },
-  { id: 'olig1', e: '👑', n: 'Перший олігарх', d: 'Підвищ колі до олігарха', t: () => S.eco.c[5] >= 1 },
-  { id: 'off5', e: '🏝️', n: 'Острівна імперія', d: '5 офшорів', t: () => S.eco.off >= 5 },
-  { id: 'audit1', e: '📦', n: 'Контрабандист', d: 'Проверни 3 контрабанди', t: () => S.eco.audits >= 1 || S.eco.smug >= 3 },
-  { id: 'dogs100', e: '🐕', n: 'Ціле суспільство', d: '100 колі в кастах', t: () => S.eco.c.slice(1).reduce((a, b) => a + Math.floor(b), 0) >= 100 },
+  { id: 'inf100', e: '⭐', n: 'Впливовий', d: 'Отримай 100⭐', t: () => S.starsEarned >= 100 },
   { id: 'wi1', e: '🌍', n: 'Світовий гравець', d: 'Стань першим у Світовій раді', t: () => S.wi.season > 0 && S.wi.riv.length > 0 && townUnlocked() && wiRank() === 1 },
-  { id: 'crown3', e: '👑', n: 'Три корони', d: 'Виграй 3 сезони Світової ради', t: () => S.wi.crowns >= 3 }
+  { id: 'crown3', e: '👑', n: 'Три корони', d: 'Тричі здобудь корону Світової ради', t: () => S.wi.crowns >= 3 }
 ];
 
 // Painted with Nano Banana 3 (fal.ai); files in art/. Listed literally so the single-file build can inline them.
@@ -117,91 +110,73 @@ const ART = {
   heroTown: 'art/hero-town.webp', heroFab: 'art/hero-fab.webp', steward: 'art/steward.webp',
   port: ['art/p0.webp', 'art/p1.webp', 'art/p2.webp', 'art/p3.webp', 'art/p4.webp'],
   lab: ['art/l0.webp', 'art/l1.webp', 'art/l2.webp', 'art/l3.webp', 'art/l4.webp'],
-  heroPort: 'art/hero-port.webp', heroLab: 'art/hero-lab.webp', portCoin: 'art/port-coin.webp', idea: 'art/idea.webp',
+  heroPort: 'art/hero-port.webp', heroLab: 'art/hero-lab.webp',
   map: 'art/map.webp', boatswain: 'art/boatswain.webp', scientist: 'art/scientist.webp',
-  caste: ['art/caste0.webp', 'art/caste1.webp', 'art/caste2.webp', 'art/caste3.webp', 'art/caste4.webp', 'art/caste5.webp'],
-  agentUp: 'art/agent-up.webp', agentDeal: 'art/agent-deal.webp', black: 'art/black.webp', offshore: 'art/offshore.webp', tax: 'art/tax.webp',
-  wool: 'art/wool.webp', rep: 'art/rep.webp', goods: 'art/goods.webp',
   ev: [['art/w0.webp', 'art/w1.webp', 'art/w2.webp', 'art/w3.webp', 'art/w4.webp'], ['art/s0.webp', 'art/s1.webp', 'art/s2.webp', 'art/s3.webp', 'art/s4.webp']]
 };
-// Treats: boosts the player keeps and uses when they choose.
+// 🍪 Treats: one supply, three ways to spend a treat (useTreat(kind)).
 const TREATS = {
-  x2: { n: 'Медове печиво', d: 'Прибуток ферми ×2 на 10 хв. Кожне наступне: +1 до множника (до ×11), далі +час' },
-  warp: { n: 'Пісочний годинник', d: 'Одразу дохід ферми за 1 годину' },
-  auto: { n: 'Свисток', d: 'Зграя тапає за тебе 1 хв (8 тапів/с)' }
+  x2: { e: '🍪', n: 'З’їсти печиво', d: 'Прибуток ферми ×2 на 10 хв. Кожне наступне: +1 до множника (до ×11), далі +час' },
+  warp: { e: '⏳', n: 'Пісочний годинник', d: 'Одразу дохід ферми за 1 годину' },
+  auto: { e: '📯', n: 'Свиснути зграї', d: 'Зграя тапає за тебе 1 хв (8 тапів/с)' }
 };
-// Permanent upgrades for tennis balls and platinum sheep; they survive retirement.
-// Every toy and platinum wonder has levels now: the first level is what it used to be, each next one costs more.
-const TOYS = [
-  { id: 'squeak', art: 'ball', n: 'М’ячик-пищалка', d: l => `Тапи ×${num(Math.pow(3, l))}`, cost: 4, k: 1.9, max: 30 },
+// ---- Скарбничка ----
+// One shop of permanent upgrades for ⭐; levels live in S.shop and survive retirement.
+// art: a key of ART.toy, 'ball' or 'plat'. Items with max stop there; the rest are endless and get steeper past `soft`.
+const SHOP = [
+  { id: 'squeak', art: 'ball', n: 'М’ячик-пищалка', d: l => `Тапи ×${num(Math.pow(3, l))}`, cost: 4, k: 1.9, soft: 30 },
   { id: 'frisbee', art: 'frisbee', n: 'Фрісбі', d: l => `Золоті вівці на ${30 * l}% частіше`, cost: 8, k: 1.9, max: 10 },
+  { id: 'fleece', art: 'plat', n: 'Платинове руно', d: l => `Прибуток усіх бізнесів ферми ×${num(Math.pow(3, l))}`, cost: 10, k: 1.7, soft: 40 },
   { id: 'rope', art: 'rope', n: 'Канат', d: l => `Азарт триває ${10 + 5 * l} с`, cost: 12, k: 1.9, max: 10 },
   { id: 'cannon', art: 'cannon', n: 'Тенісна гармата', d: l => `Автотап ${2 * l} ${plural(2 * l, 'раз', 'рази', 'разів')} на секунду, завжди`, cost: 20, k: 1.9, max: 8 },
-  { id: 'goose', art: 'goose', n: 'Гусак-пищалка', d: l => `Нагороди замовлень і втікачів ×${1 + 2 * l}`, cost: 30, k: 1.9, max: 15 },
+  { id: 'whistle', art: 'plat', n: 'Платиновий свисток', d: l => `Усі цикли бізнесів ферми ×${num(Math.pow(1.5, l))} швидші`, cost: 20, k: 1.7, soft: 25 },
+  { id: 'yarn', art: 'yarn', n: 'Вовняний клубок', d: l => `Вовна з ферми дає Містечку ×${num(Math.pow(1.5, l))}`, cost: 25, k: 1.8, soft: 30, need: () => !!S.town, lock: 'Відкривається з Містечком' },
+  { id: 'goose', art: 'goose', n: 'Гусак-пищалка', d: l => `Нагороди замовлень і втікачів ×${1 + 2 * l}`, cost: 30, k: 1.9, soft: 15 },
+  { id: 'collar', art: 'plat', n: 'Платиновий нашийник', d: l => `Кожна медаль дає +${2 + l}% замість +2%`, cost: 30, k: 1.8, soft: 20 },
+  { id: 'helmet', art: 'helmet', n: 'Каска', d: l => `Цехи Фабрики працюють ×${num(Math.pow(1.5, l))} швидше`, cost: 40, k: 1.8, soft: 30, need: () => !!S.fab, lock: 'Відкривається з Фабрикою' },
+  { id: 'larder', art: 'plat', n: 'Платинова комора', d: l => `Ласощі й бусти діють ×${1 + l} довше`, cost: 40, k: 2, max: 5 },
   { id: 'lamp', art: 'lamp', n: 'Нічник', d: l => `Офлайн-дохід ×${1 + l}, ліміт щонайменше ${8 + 4 * l} год`, cost: 45, k: 1.9, max: 10 },
-  { id: 'yarn', art: 'yarn', n: 'Вовняний клубок', d: l => `Вовна з ферми дає Містечку ×${num(Math.pow(1.5, l))}`, cost: 25, k: 1.8, max: 30, need: () => !!S.town, lock: 'Відкривається з Містечком' },
-  { id: 'anchor', art: 'anchor', n: 'Гумовий якір', d: l => `Порт заробляє ×${num(Math.pow(2, l))}`, cost: 50, k: 1.8, max: 30, need: () => !!S.port, lock: 'Відкривається з Портом' },
-  { id: 'flask', art: 'flask', n: 'Гумова колба', d: l => `Лабораторія заробляє ×${num(Math.pow(2, l))}`, cost: 60, k: 1.8, max: 30, need: () => !!S.lab, lock: 'Відкривається з Лабораторією' },
-  { id: 'helmet', art: 'helmet', n: 'Каска', d: l => `Цехи Фабрики працюють ×${num(Math.pow(1.5, l))} швидше`, cost: 40, k: 1.8, max: 30, need: () => !!S.fab, lock: 'Відкривається з Фабрикою' }
+  { id: 'anchor', art: 'anchor', n: 'Гумовий якір', d: l => `Порт заробляє ×${num(Math.pow(2, l))}`, cost: 50, k: 1.8, soft: 30, need: () => !!S.port, lock: 'Відкривається з Портом' },
+  { id: 'star', art: 'plat', n: 'Платинова зірка', d: l => `Прибуток ферми ×${num(Math.pow(10, l))}`, cost: 60, k: 1.8, soft: 30 },
+  { id: 'flask', art: 'flask', n: 'Гумова колба', d: l => `Лабораторія заробляє ×${num(Math.pow(2, l))}`, cost: 60, k: 1.8, soft: 30, need: () => !!S.lab, lock: 'Відкривається з Лабораторією' }
 ];
-const PLATS = [
-  { id: 'fleece', n: 'Платинове руно', d: l => `Прибуток усіх бізнесів ×${num(Math.pow(3, l))}`, cost: 1, k: 1.7, max: 40 },
-  { id: 'whistle', n: 'Платиновий свисток', d: l => `Усі цикли бізнесів ×${num(Math.pow(1.5, l))} швидші`, cost: 2, k: 1.7, max: 25 },
-  { id: 'collar', n: 'Платиновий нашийник', d: l => `Кожна медаль дає +${2 + l}% замість +2%`, cost: 3, k: 1.8, max: 20 },
-  { id: 'larder', n: 'Платинова комора', d: l => `Ласощі й бусти діють ×${1 + l} довше`, cost: 4, k: 2, max: 5 },
-  { id: 'star', n: 'Платинова зірка', d: l => `Прибуток ферми ×${num(Math.pow(10, l))}`, cost: 6, k: 1.8, max: 30 }
-];
-// ---- Endless levels ----
-// Past an item's old max the levels go on; the price exponent grows quadratically (max + e + e(e+1)/12 for e
-// levels over), so each next level is a bit further away but never closed. Items marked cap keep their effect
-// at max (a duration, a rate, a limit), and every level over max is 🎖 Майстерність: all worlds ×1,25.
-const xExp = (max, l) => l <= max ? l : max + (l - max) + (l - max) * (l - max + 1) / 12;
-const MAST_L = Math.log10(1.25);
-const capIds = (arr, ids) => ids.forEach(id => { const X = arr.find(x => x.id === id); if (X) X.cap = 1; });
-capIds(TOYS, ['frisbee', 'rope', 'cannon', 'lamp']);
-capIds(PLATS, ['larder']);
-const capMap = arr => Object.fromEntries(arr.filter(x => x.cap).map(x => [x.id, x.max]));
-const TOY_CAP = capMap(TOYS), PLAT_CAP = capMap(PLATS);
-const itemCost = (X, l) => { const c = Math.ceil(X.cost * Math.pow(X.k, xExp(X.max, l))); return isFinite(c) ? c : null; };
-// Text for a capped item past its max.
-const mastX = n => { const v = Math.pow(1.25, n); return v < 100 ? (Math.round(v * 100) / 100).toString().replace('.', ',') : num(v); };
-const mastTxt = (X, l, dfn) => !X.cap || l < X.max ? null : l === X.max ? `${dfn(X.max)} (макс). Далі: 🎖 Майстерність — усі світи ×1,25 за кожен рівень` : `${dfn(X.max)} (макс) · 🎖 Майстерність ${l - X.max}: усі світи ×${mastX(l - X.max)}. Далі: ще ×1,25`;
-const lvTitle = (X, l, dfn) => X.cap && l > X.max ? `🎖 Майстерність ${l - X.max}: усі світи ×${mastX(l - X.max)}` : dfn(l);
-// Medal shop: spending medals gives up their +2% each, in exchange for a perk that stays forever.
-// Medal skills: every level costs more (base × k^level). Later skills unlock with leagues.
+const shopArt = X => X.art === 'ball' ? ART.ball : X.art === 'plat' ? ART.plat : ART.toy[X.art];
+// Past `soft` the price exponent grows quadratically, so each next level is a bit further away but never closed.
+const xExp = (soft, l) => l <= soft ? l : l + (l - soft) * (l - soft + 1) / 12;
+// ⭐ price of the next level at level l; null = maxed.
+const itemCost = (X, l) => { if (X.max && l >= X.max) return null; const c = Math.ceil(X.cost * Math.pow(X.k, xExp(X.soft || X.max, l))); return isFinite(c) ? c : null; };
+// Medal skills (S.perks): bought with 🏅, kept forever; a spent medal stops giving its own bonus. Later skills unlock with leagues.
+// max = the skill stops there; soft = endless, much steeper past that level.
 const PERKS = [
   { id: 'start', e: '🚀', n: 'Ранній старт', d: l => `Після перезапуску відкрито ${Math.min(10, l + 1)} перших бізнесів`, base: 5, k: 3, max: 9 },
   { id: 'pack', e: '🐕', n: 'Вірна зграя', d: l => `Менеджери ${l} ${plural(l, 'першого бізнесу', 'перших бізнесів', 'перших бізнесів')} найняті одразу після перезапуску`, base: 8, k: 3, max: 10 },
-  { id: 'pantry', e: '🍪', n: 'Комора', d: l => `+${l} медове печиво щодня`, base: 6, k: 4, max: 5 },
+  { id: 'pantry', e: '🍪', n: 'Комора', d: l => `+${l}🍪 щодня`, base: 6, k: 4, max: 5 },
   { id: 'nose', e: '👃', n: 'Довгий нюх', d: l => `Бусти тривають на ${25 * l}% довше`, base: 5, k: 2.5, max: 12 },
   { id: 'gold', e: '✨', n: 'Золоте чуття', d: l => `Золоті вівці на ${15 * l}% частіше`, base: 6, k: 2.6, max: 10 },
   { id: 'night', e: '🌙', n: 'Нічна зміна', d: l => `Офлайн-ліміт ${8 + 4 * l} год`, base: 8, k: 2.6, max: 10 },
-  { id: 'bark', e: '🥁', n: 'Гучний гавкіт', d: l => `Тапи ×${num(Math.pow(2, l))}`, base: 60, k: 3, max: 20, league: 1 },
-  { id: 'herd', e: '🐑', n: 'Пастуша інтуїція', d: l => `Прибуток усіх бізнесів ×${num(Math.pow(1.5, l))}`, base: 150, k: 2.4, max: 30, league: 3 },
-  { id: 'spirit', e: '🏆', n: 'Чемпіонський дух', d: l => `Кожна медаль сильніша на +${num(0.5 * l)}%`, base: 2500, k: 4, max: 8, league: 5 }
+  { id: 'bark', e: '🥁', n: 'Гучний гавкіт', d: l => `Тапи ×${num(Math.pow(2, l))}`, base: 60, k: 3, soft: 20, league: 1 },
+  { id: 'herd', e: '🐑', n: 'Пастуша інтуїція', d: l => `Прибуток усіх бізнесів ×${num(Math.pow(1.5, l))}`, base: 150, k: 2.4, soft: 30, league: 3 },
+  { id: 'spirit', e: '🏆', n: 'Чемпіонський дух', d: l => `Кожна медаль сильніша на +${num(0.5 * l)}%`, base: 2500, k: 4, soft: 8, league: 5 }
 ];
-capIds(PERKS, ['start', 'pack', 'pantry', 'nose', 'gold', 'night']);
-const PERK_CAP = capMap(PERKS);
-// Perk prices are logs: medals run to 10^500+, far past what a plain number holds.
-// Past max each level adds 2,5·e(e+1) more orders of magnitude: with 10^540 medals that is ~14 levels per perk,
-// and a few more after every reset (affordable levels grow like the square root of the medal log).
-const perkCostL = (P, l) => { const e = Math.max(0, l - P.max); return Math.log10(P.base) + Math.min(l, P.max) * Math.log10(P.k) + e * Math.log10(P.k) + 2.5 * e * (e + 1); };
+// Log price of the next level; null = maxed. Past `soft` each level adds 2,5·e(e+1) more orders of magnitude,
+// so affordable levels grow like the square root of the medal log.
+const perkCostL = (P, l) => { if (P.max && l >= P.max) return null; const e = P.max ? 0 : Math.max(0, l - P.soft); return Math.log10(P.base) + l * Math.log10(P.k) + 2.5 * e * (e + 1); };
 // Leagues: the long-term ladder. Climb by lifetime medals; each league doubles all income for good and opens new skills.
 const LEAGUE_NAMES = [['Аматорська ліга', '🐾'], ['Районна ліга', '🥉'], ['Обласна ліга', '🥈'], ['Національна ліга', '🥇'], ['Європейська ліга', '🏆'],
   ['Світова ліга', '🌍'], ['Ліга легенд', '👑'], ['Зал слави', '🌟'], ['Безсмертні', '🚀']];
 const leagueAt = i => i ? Math.log10(25) + i - 1 : ZERO; // log of lifetime medals
 const leagueName = i => i < LEAGUE_NAMES.length ? LEAGUE_NAMES[i][0] : `Безсмертні ${roman(i - LEAGUE_NAMES.length + 2)}`;
 const leagueIcon = i => LEAGUE_NAMES[Math.min(i, LEAGUE_NAMES.length - 1)][1];
-const leagueReward = i => ({ balls: 2 + 3 * i, plat: Math.floor(i / 2), x2: 1 + Math.floor(i / 3) });
+const leagueReward = i => ({ stars: i <= 10 ? 5 : 2, treats: 1 });
 const leagueFor = m => m >= leagueAt(1) ? Math.floor(m - leagueAt(1) + 1e-9) + 1 : 0;
 const lLeague = () => (S.league || 0) * L2;
 
 // Event worlds: a parallel economy for 3 days, then the next world. The farm keeps running meanwhile.
 const WORLDS = [
-  { id: 'winter', e: '❄️', name: 'Зимові Карпати', cur: '❄️',
+  { id: 'winter', e: '❄️', name: 'Зимові Карпати',
     biz: ['Катання на санях', 'В’язальна хатинка', 'Какао-кіоск', 'Лижна школа', 'Зимовий ярмарок'],
     mgr: ['Сніжок', 'Хуртовина', 'Зефірка', 'Слалом', 'Ялинка'] },
-  { id: 'sea', e: '🌊', name: 'Морське узбережжя', cur: '🐚',
+  { id: 'sea', e: '🌊', name: 'Морське узбережжя',
     biz: ['Пляжний вигул', 'Крамниця мушель', 'Морозиво на пляжі', 'Серф-школа', 'Маяк-готель'],
     mgr: ['Бриз', 'Перлина', 'Пломбір', 'Хвиля', 'Капітан'] }
 ];
@@ -215,12 +190,12 @@ const EV_BIZ = [
 const EV_UPG = [0, 1, 2, 3, 4, -1, 0, 1, 2, 3, 4, -1].map((target, n) => ({ target, mult: target === -1 ? 2 : 3, lc: Math.log10(2e4) + n * Math.log10(6) }));
 // Tiers tuned with sim: ~2 min, 10 min, 1 h, 6 h, 1 day, 2 days of normal play.
 const EV_TIERS = [
-  { p: 1e6, r: { x2: 1 } },
-  { p: 1e8, r: { x2: 1, warp: 1, balls: 2 } },
-  { p: 5e9, r: { balls: 3, auto: 1 } },
-  { p: 5e11, r: { balls: 5, medals: 2 } },
-  { p: 5e14, r: { balls: 8, warp: 2, plat: 1 } },
-  { p: 5e15, r: { balls: 10, plat: 2 } }
+  { p: 1e6, r: { stars: 2, treats: 1 } },
+  { p: 1e8, r: { stars: 4, treats: 1 } },
+  { p: 5e9, r: { stars: 6, treats: 1 } },
+  { p: 5e11, r: { stars: 10, medals: 2 } },
+  { p: 5e14, r: { stars: 15, treats: 2 } },
+  { p: 5e15, r: { stars: 25, treats: 2 } }
 ];
 // Town (opens in the 3rd league) and Factory (opens with the town's Export house). Both stay forever.
 const TOWN_LEAGUE = 3;
@@ -229,14 +204,14 @@ const TOWN_BIZ = [
   { name: 'Ательє', m: 'Голка', cost: 400, coef: 1.12, time: 8, rev: 150, mgr: 2e4 },
   { name: 'Сирний ресторан', m: 'Бринза', cost: 2e4, coef: 1.12, time: 25, rev: 5000, mgr: 1e6 },
   { name: 'Фестивальна сцена', m: 'Оплеск', cost: 1e6, coef: 1.12, time: 80, rev: 2e5, mgr: 5e7 },
-  { name: 'Експортний дім', m: 'Митниця', cost: 2e8, coef: 1.13, time: 240, rev: 3e7, mgr: 1e10 }
+  { name: 'Експортний дім', m: 'Митниця', cost: 2e8, coef: 1.13, time: 240, rev: 3e7, mgr: 1e10, gate: 24 }
 ];
 const FAB_BIZ = [
   { name: 'Прядильня', m: 'Веретено', cost: 20, coef: 1.12, time: 3, rev: 5, mgr: 1000 },
   { name: 'Ткацька майстерня', m: 'Човник', cost: 1000, coef: 1.12, time: 12, rev: 300, mgr: 6e4 },
   { name: 'Фабрика іграшок', m: 'Пищик', cost: 6e4, coef: 1.13, time: 40, rev: 1.2e4, mgr: 4e6 },
   { name: 'Сироварня', m: 'Моцарела', cost: 4e6, coef: 1.13, time: 120, rev: 6e5, mgr: 2.5e8 },
-  { name: 'Логістичний склад', m: 'Фура', cost: 3e8, coef: 1.14, time: 360, rev: 3e7, mgr: 2e10 }
+  { name: 'Логістичний склад', m: 'Фура', cost: 3e8, coef: 1.14, time: 360, rev: 3e7, mgr: 2e10, gate: 21 }
 ];
 // Port (opens with the factory's Logistics depot) and Lab (opens with the port's Trade fleet).
 const PORT_BIZ = [
@@ -244,7 +219,7 @@ const PORT_BIZ = [
   { name: 'Портовий кран', m: 'Гак', cost: 1500, coef: 1.12, time: 12, rev: 450, mgr: 9e4 },
   { name: 'Вантажне судно', m: 'Якір', cost: 9e4, coef: 1.13, time: 40, rev: 1.8e4, mgr: 6e6 },
   { name: 'Маяк', m: 'Промінь', cost: 6e6, coef: 1.13, time: 120, rev: 9e5, mgr: 4e8 },
-  { name: 'Торговий флот', m: 'Адмірал', cost: 5e8, coef: 1.14, time: 360, rev: 5e7, mgr: 3e10 }
+  { name: 'Торговий флот', m: 'Адмірал', cost: 5e8, coef: 1.14, time: 360, rev: 5e7, mgr: 3e10, gate: 23.5 }
 ];
 const LAB_BIZ = [
   { name: 'Дослідна станція', m: 'Пробірка', cost: 50, coef: 1.12, time: 3, rev: 12, mgr: 2500 },
@@ -253,7 +228,7 @@ const LAB_BIZ = [
   { name: 'Антенна станція', m: 'Сигнал', cost: 1e7, coef: 1.13, time: 120, rev: 1.5e6, mgr: 7e8 },
   { name: 'Вежа науки', m: 'Кварк', cost: 8e8, coef: 1.14, time: 360, rev: 8e7, mgr: 5e10 }
 ];
-// Endless research in the Lab: each level doubles one part of the empire. Prices are logs of lab ideas.
+// Endless research in the Lab: each level doubles one part of the empire. Prices are logs of the lab's own ₴.
 const RESEARCH = [
   { id: 'farm', e: '🏡', n: 'Генетика овець', d: 'прибуток Ферми', c0: 2 },
   { id: 'tap', e: '👆', n: 'Нейросвисток', d: 'сила тапу на Фермі', c0: 2.5 },

@@ -4,6 +4,22 @@ let refs = [];
 const list = $('list');
 // Touches the DOM only when the state really changes, so buttons never flicker.
 const setOff = (btn, off) => { off = !!off; if (btn.classList.contains('off') === off && btn.hasAttribute('aria-disabled')) return; btn.classList.toggle('off', off); btn.setAttribute('aria-disabled', off ? 'true' : 'false'); };
+// Price-dependent buttons: one shared 500 ms timer instead of one interval per button.
+// A button is dropped once it is detached (checked from its first tick, 500 ms after creation).
+const costBtns = []; let costT = 0;
+function refsCost(btn, ok) {
+  setOff(btn, !ok()); costBtns.push({ btn, ok, t: performance.now() + 490 });
+  if (!costT) costT = setInterval(costTick, 500);
+}
+function costTick() {
+  const tn = performance.now();
+  for (let i = costBtns.length; i--;) {
+    const c = costBtns[i];
+    if (tn < c.t) continue;
+    if (!c.btn.isConnected) costBtns.splice(i, 1); else setOff(c.btn, !c.ok());
+  }
+  if (!costBtns.length) { clearInterval(costT); costT = 0; }
+}
 function renderList() {
   // Imperia keeps the scroll position: renderEmp reads it before it clears the list.
   if (world === 'emp') { ordersEl = null; renderEmp(); refresh(true); return; }
@@ -11,7 +27,7 @@ function renderList() {
   if (isLayer(world)) { renderLayer(world); refresh(true); return; }
   if (tab === 'biz') renderBiz();
   if (tab === 'mgr') renderMgr();
-  if (tab === 'upg') { if (upgView === 'toys') renderTreasury(); else renderUpg(); }
+  if (tab === 'upg') { if (upgView === 'shop') renderShop(); else renderUpg(); }
   if (tab === 'goals') renderGoals();
   if (tab === 'glory') renderGlory();
   refresh(true);
@@ -63,9 +79,7 @@ function renderBiz() {
 }
 function renderMgr() {
   let shown = 0;
-  if (S.town) list.append(autoCard('main'));
-  else if (townUnlocked() === false && (S.league || 0) >= 1) list.append(h('div', { class: 'item locked-item' }, h('div', { class: 'pic' }, img(ART.steward, 'icon')),
-    h('div', null, h('h3', null, AUTO.main.n), h('p', null, `Сама купує все на фермі. З’явиться разом з Містечком у лізі «${leagueName(TOWN_LEAGUE)}».`)), h('span', { class: 'done-tag' }, '🔒')));
+  if (townUnlocked() || (S.league || 0) >= 1) list.append(autoCard('main'));
   MANAGERS.forEach((M, i) => {
     const owned = S.biz[i].mgr;
     if (!owned && !S.biz[i].lvl && i > 0 && !S.biz[i - 1].lvl) return;
@@ -113,12 +127,11 @@ function bulkBar(k, items, have) {
     let got = 0;
     for (const it of left.slice(0, n)) if (it.buy(null, true)) got++;
     if (!got) return;
-    if (k === 'main') lastBuyAt = now();
     renderList(); save();
     const title = `Куплено ${got} ${plural(got, 'покращення', 'покращення', 'покращень')}`;
     if (MK_W[k]) burst(k, before, title); else { sfx.buy(); buzz(22); toast(`⬆️ ${title}`); }
   });
-  const bar = h('div', { class: 'bulk-bar' }, btn), fmt = k === 'main' ? money : c => lMoney(k, c);
+  const bar = h('div', { class: 'bulk-bar' }, btn), fmt = money;
   refs.push({ kind: 'fn', f: () => {
     const n = bulkCount(items, have());
     setText(btn, n ? `⬆️ Купити всі доступні (${n})` : `Найдешевше: ${fmt(items[0].cost)}`);
@@ -145,54 +158,47 @@ function renderUpg() {
   if (shown.length) list.append(bulkBar('main', shown, () => S.money));
   else list.append(h('div', { class: 'empty' }, 'Усі покращення куплено. Ти легенда пасовищ!'));
 }
-function walletEl() {
-  const b = h('b'), p = h('b');
-  refs.push({ kind: 'fn', f: () => { b.textContent = num(S.balls); p.textContent = num(S.plat); } });
-  return h('div', { class: 'wallet' }, h('span', null, img(ART.ball), b), h('span', null, img(ART.plat), p));
-}
-function buyItem(kind, X, btn) {
-  const lvMap = kind === 'toy' ? S.toyLv : S.platLv, wal = kind === 'toy' ? 'balls' : 'plat';
-  const l = lvMap[X.id] || 0, c = itemCost(X, l);
-  if (c == null || (X.need && !X.need())) return;
-  if (S[wal] < c) return deny(btn);
-  S[wal] -= c; lvMap[X.id] = l + 1;
-  celebrate(`${kind === 'toy' ? '🎾' : ''} ${X.n}${l ? ' ' + roman(l + 1) : ''}: ${lvTitle(X, l + 1, X.d)}`, 'fanfare');
+// ---- Скарбничка: one shop for ⭐ ----
+function buyItem(X, btn) {
+  const l = sl(X.id), c = itemCost(X, l);
+  if (c == null || (X.need && !X.need())) return deny(btn);
+  if (!spendStars(c, btn)) return;
+  S.shop[X.id] = l + 1;
+  celebrate(`⭐ ${X.n}${l ? ' ' + roman(l + 1) : ''}: ${X.d(l + 1)}`, 'fanfare');
   renderList(); updateSceneBtns(); save();
 }
-function itemRow(kind, X) {
-  const l = (kind === 'toy' ? S.toyLv : S.platLv)[X.id] || 0, c = itemCost(X, l), locked = X.need && !X.need();
-  const pic = kind === 'toy' ? (X.art === 'ball' ? ART.ball : ART.toy[X.art]) : ART.plat;
+function shopRow(X) {
+  const l = sl(X.id), c = itemCost(X, l), locked = X.need && !X.need();
   let btn;
   if (locked) btn = h('span', { class: 'done-tag' }, '🔒');
   else if (c == null) btn = h('span', { class: 'done-tag' }, 'Макс ✓');
   else {
-    btn = h('button', { class: 'act ' + (kind === 'toy' ? 'ball' : 'plat') }, img(kind === 'toy' ? ART.ball : ART.plat), num(c));
-    btn.addEventListener('click', () => buyItem(kind, X, btn));
-    refs.push({ kind: 'cost', btn, cost: c, have: () => kind === 'toy' ? S.balls : S.plat });
+    btn = h('button', { class: 'act' }, `${num(c)}⭐`);
+    btn.addEventListener('click', () => buyItem(X, btn));
+    refs.push({ kind: 'cost', btn, cost: c, have: () => S.stars });
   }
-  const desc = locked ? `${X.d(1)}. ${X.lock || 'Ще закрито'}.` : mastTxt(X, l, X.d) || (l ? `Зараз: ${X.d(l)}.${c != null ? ` Далі: ${X.d(l + 1)}.` : ''}` : X.d(1));
-  return h('div', { class: 'item' + (locked ? ' locked-item' : '') }, h('div', { class: 'pic' }, img(pic, 'icon')),
+  const desc = locked ? `${X.d(1)}. ${X.lock}.` : l ? `Зараз: ${X.d(l)}.${c != null ? ` Далі: ${X.d(l + 1)}.` : ''}` : X.d(1);
+  return h('div', { class: 'item' + (locked ? ' locked-item' : '') }, h('div', { class: 'pic' }, img(shopArt(X), 'icon')),
     h('div', null, h('h3', null, X.n + (l ? ' ' + roman(l) : '')), h('p', null, desc)), btn);
 }
-function renderTreasury() {
-  list.append(h('div', { class: 'card' }, walletEl(),
-    h('p', { style: 'margin:0;font-size:13px;color:var(--dim)' }, 'М’ячики дають події, досягнення, скриня дня, виставка тижня, «Прорив», золоті вівці, Містечко й Фабрика. Платинові вівці — рідкісні: золоті вівці, старші нагороди подій, Фабрика. Кожну річ можна прокачувати рівнями, і вони лишаються назавжди, навіть після перезапуску.')));
-  list.append(h('div', { class: 'sec-h' }, '🎾 Іграшки'));
-  TOYS.forEach(T => list.append(itemRow('toy', T)));
-  list.append(h('div', { class: 'sec-h' }, ' Платинові дива'));
-  PLATS.forEach(P => list.append(itemRow('plat', P)));
+function renderShop() {
+  const b = h('b');
+  refs.push({ kind: 'fn', f: () => setText(b, `⭐ ${num(Math.floor(S.stars))}`) });
+  list.append(h('div', { class: 'card' }, h('div', { class: 'wallet' }, b),
+    h('p', { style: 'margin:0;font-size:13px;color:var(--dim)' }, 'Зірки дають замовлення, скриня дня, досягнення, золоті вівці, ліги, нагороди світів і Світова рада. Куплене лишається назавжди, навіть після перезапуску.')));
+  SHOP.forEach(X => list.append(shopRow(X)));
 }
 // Every link between the worlds. [from, via, to, name, what it does, value, shown when]
 const LINKS = [
-  ['🏡', '', '🏘', 'Вовна', 'дохід ферми живить Містечко', () => Math.log10(woolMult()), () => !!S.town],
-  ['🏘', '', '🏡', 'Репутація', 'Містечко множить прибуток ферми', lRep, () => !!S.town],
-  ['🏭', '', '🏘', 'Товари', 'Фабрика множить Містечко', lGoods, () => !!S.fab],
+  ['🏡', '🧶', '🏘', 'Вовна', 'дохід ферми живить Містечко', () => Math.log10(woolMult()), () => !!S.town],
+  ['🏘', '👍', '🏡', 'Репутація', 'Містечко множить прибуток ферми', lRep, () => !!S.town],
+  ['🏭', '📦', '🏘', 'Товари', 'Фабрика множить Містечко', lGoods, () => !!S.fab],
   ['🏘', '📜', '🏭', 'Замовлення', 'рівні Містечка множать Фабрику', () => Math.log10(ordersMult()), () => !!S.fab],
   ['🏭', '⚙️', '🏡', 'Техніка', 'Фабрика множить тапи ферми', lTech, () => !!S.fab],
-  ['🏭', '📦', '', 'Вантажі', 'рівні Фабрики множать Порт', () => Math.log10(cargoMult()), () => !!S.port],
-  ['', '', '🌍', 'Експорт', 'Порт множить Ферму, Містечко й Фабрику', lExport, () => !!S.port],
-  ['', '💰', '', 'Гранти', 'рівні Порту множать Лабораторію', () => Math.log10(fundMult()), () => !!S.lab],
-  ['', '💡', '🏡', 'Наука', 'Лабораторія множить прибуток ферми', lSci, () => !!S.lab]
+  ['🏭', '📦', '\uE009', 'Вантажі', 'рівні Фабрики множать Порт', () => Math.log10(cargoMult()), () => !!S.port],
+  ['\uE009', '🚢', '🌍', 'Експорт', 'Порт множить Ферму, Містечко й Фабрику', lExport, () => !!S.port],
+  ['\uE009', '💰', '\uE00A', 'Гранти', 'рівні Порту множать Лабораторію', () => Math.log10(fundMult()), () => !!S.lab],
+  ['\uE00A', '💡', '🏡', 'Наука', 'Лабораторія множить прибуток ферми', lSci, () => !!S.lab]
 ];
 function linksCard() {
   const rows = LINKS.filter(r => r[6]());
@@ -204,18 +210,16 @@ function linksCard() {
     next ? h('small', { class: 'links-tip' }, `🔒 ${next.lock()} — і з’являться нові зв’язки.`) : null);
 }
 function autoCard(k) {
-  const A = AUTO[k], lv = autoLv(k), c = autoCost(k), pay = LD[A.pay], where = AUTO_WHERE[k];
-  const st = h('small'), tog = h('button', { class: 'btn-ghost auto-tog' });
+  const A = AUTO[k], lv = autoLv(k), where = AUTO_WHERE[k], open = A.open(), on = S.auto[k].on;
+  const pic = h('div', { class: 'pic' }, img(AUTO_ART[k](), 'icon'));
+  if (!open) return h('div', { class: 'item locked-item' }, pic, h('div', null, h('h3', null, A.n), h('p', null, `Керує за тебе: ${where[0]}. ${A.lock()}.`)), h('span', { class: 'done-tag' }, '🔒'));
+  const tog = h('button', { class: 'btn-ghost auto-tog' }, on ? 'Пауза' : 'Увімкнути');
   tog.addEventListener('click', () => { S.auto[k].on = !S.auto[k].on; sfx.tick(); renderList(); save(); });
-  tog.textContent = S.auto[k].on ? 'Пауза' : 'Увімкнути';
-  st.textContent = lv ? `${S.auto[k].on ? 'Працює' : 'На паузі'} · ${num(autoRateOf(k))} покупки/с · купує найдешевше: рівні до ×2, бізнеси, менеджерів і покращення` : `Сам${A.done === 'стала' ? 'а' : ''} купує все: ${where[0]}, поки ти займаєшся іншим.`;
-  let btn = null;
-  if (c != null) {
-    btn = h('button', { class: 'act' }, (lv ? 'Підвищити · ' : 'Найняти · ') + autoPrice(k));
-    btn.addEventListener('click', () => buyAuto(k, btn));
-    if (lv) refsCost(btn, () => autoCan(k)); else refs.push({ kind: 'cost', btn, cost: c, have: () => pay.st() ? pay.st().money : ZERO });
-  }
-  return h('div', { class: 'item auto-card' }, h('div', { class: 'pic' }, img(AUTO_ART[k](), 'icon')),
-    h('div', null, h('h3', null, `${A.n}${lv ? ' ' + roman(lv) : ''}`), h('p', null, `Керує за тебе: ${where[0]}`), st),
-    h('div', { class: 'auto-acts' }, btn || h('span', { class: 'done-tag' }, 'Макс ✓'), lv ? tog : null));
+  const btn = h('button', { class: 'act' }, `${lv ? 'Підвищити' : 'Найняти'} · ${num(autoStar(k))}⭐`);
+  btn.addEventListener('click', () => buyAuto(k, btn));
+  refsCost(btn, () => autoCan(k));
+  const st = lv ? `${on ? 'Працює' : 'На паузі'} · ${num(autoRateOf(k))} покупок/с · дохід ×${xN(lAuto(k))}` : 'Купує рівні, бізнеси, менеджерів і покращення, поки ти займаєшся іншим.';
+  return h('div', { class: 'item auto-card' }, pic,
+    h('div', null, h('h3', null, `${A.n}${lv ? ' ' + roman(lv) : ''}`), h('p', null, `Керує за тебе: ${where[0]}`), h('small', null, st)),
+    h('div', { class: 'auto-acts' }, btn, lv ? tog : null));
 }

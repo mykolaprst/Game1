@@ -29,19 +29,20 @@ function orderText(o) {
 function claimOrder(k, btn) {
   const o = S.orders[k]; if (!o || orderProgress(o) < o.need) return deny(btn);
   const v = incomeFor(o.reward * rewardMult()); earn(v); track('orders');
-  S.orders[k] = null; S.orderAt[k] = now() + 20000;
+  S.orders[k] = null; S.orderAt[k] = now() + 45000;
   sfx.coins(); buzz([20, 30, 40]);
   const r = btn.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top, 40, ['#ffd23f', '#2e9b4f', '#ffffff']);
-  const extra = Math.random() < 0.3 ? ' і ' + grant({ [['x2', 'warp', 'auto'][Math.floor(Math.random() * 3)]]: 1 }) : '';
-  toast(`📦 Замовлення виконано: +${money(v)}${extra}${starBonus(o.type === 'gold' || o.type === 'herd' ? 2 : 1)}`);
+  const extra = Math.random() < 0.3 ? ' ' + grant({ treats: 1 }) : '';
+  toast(`📦 Замовлення виконано: +${money(v)}${extra}${addStars(1)}`);
   renderOrders(); save();
 }
 
 // ================= DAILY & STREAK =================
+// The chest of the day opens when all three challenges are done.
+const dailyReady = () => { const d = S.daily; return !!d && !d.claimed && d.ids.every((id, j) => d.prog[j] >= DAILY[id].n); };
 function claimDaily(btn) {
-  const d = S.daily;
-  if (!d || d.claimed || d.ids.some((id, j) => d.prog[j] < DAILY[id].n)) return deny(btn);
-  d.claimed = true; track('dailies');
+  if (!dailyReady()) return deny(btn);
+  S.daily.claimed = true;
   const st = S.streak, today = dayNum(), gap = today - st.last;
   let note = '';
   if (gap === 1) st.count++;
@@ -50,8 +51,7 @@ function claimDaily(btn) {
   st.last = today;
   st.days = (st.days || []).filter(x => today - x < 7).concat(today);
   const v = incomeFor(600); earn(v); addBoost(2, 900, 'Скриня');
-  const stars = starBonus(5 + Math.min(st.count, 10));
-  const loot = grant({ x2: 1, warp: 1, auto: Math.random() < 0.5 ? 1 : 0, balls: st.count % 3 === 0 ? 2 : 1 }) + stars.replace(' · ', ' і ');
+  const loot = grant({ stars: 5 + Math.min(st.count, 10), treats: 2 });
   sfx.fanfare(); buzz([60, 30, 90]); quake(); confetti(innerWidth / 2, innerHeight / 3, 120);
   modal({ emoji: '🎁', title: 'Скриня дня!', text: `<b>+${money(v)}</b>, прибуток <b>×2 на 15 хвилин</b> і <b>${loot}</b>.<br>Серія: <b>${st.count} ${plural(st.count, 'день', 'дні', 'днів')}</b> (+${Math.min(st.count, 10) * 3}% до прибутку).${note}` });
   renderList(); save();
@@ -59,22 +59,21 @@ function claimDaily(btn) {
 
 // ================= OFFLINE BASKET =================
 function catchUp(seconds) {
-  ecoTick(Math.min(Math.max(0, seconds), offlineCapH() * 3600), true);
   wiOffline(Math.max(0, seconds));
   impTick(Math.min(Math.max(0, seconds), offlineCapH() * 3600), true);
   if (seconds >= 30) { const st = starTick(Math.min(seconds, offlineCapH() * 3600), true); if (st >= 1) setTimeout(() => toast(`⭐ Поки тебе не було, Рада нарахувала +${Math.floor(st)}⭐ Зірок`), 4000); }
-  if (seconds < 30) { offlineCalc = true; tick(Math.max(0, seconds)); evTick(Math.max(0, seconds)); LAYERS.forEach(k => lTick(k, Math.max(0, seconds))); offlineCalc = false; return; }
+  if (seconds < 30) { offlineCalc = true; tick(Math.max(0, seconds)); lTick('ev', Math.max(0, seconds)); LAYERS.forEach(k => lTick(k, Math.max(0, seconds))); offlineCalc = false; return; }
   const capped = Math.min(seconds, offlineCapH() * 3600);
   offlineCalc = true; const got = tick(capped);
-  // The event world runs offline too, unless it ended while the player was away. Town and factory always do.
-  if (S.ev && S.ev.k === evKey()) evTick(capped);
+  // The event world runs offline too, unless it ended while the player was away. The permanent worlds always do.
+  if (S.ev && S.ev.k === evKey()) lTick('ev', capped);
   LAYERS.forEach(k => lTick(k, capped));
   offlineCalc = false;
   if (evNotes.length) { const n = evNotes.splice(0).join(' '); setTimeout(() => toast(`${S.ev ? curW().e : '🎁'} Поки тебе не було, подія дала: ${n}`), 2500); }
   if (!has(got)) return;
   // Hold the money back; the player collects it with a few taps on the basket.
   S.money = lsub(S.money, got); S.run = lsub(S.run, got); S.total = lsub(S.total, got);
-  S.pending = ladd(has(S.pending) ? S.pending : ZERO, got + Math.log10(1 + tl('lamp'))); S.pendingSec = capped; S.pendingCut = seconds > capped;
+  S.pending = ladd(has(S.pending) ? S.pending : ZERO, got + Math.log10(1 + sl('lamp'))); S.pendingSec = capped; S.pendingCut = seconds > capped;
   nightShift(capped);
   save();
 }
@@ -82,7 +81,7 @@ function showBasket() {
   if (!has(S.pending) || !$('modal').hidden) return;
   const need = 5; let n = 0;
   const pips = h('div', { class: 'pips' }, Array.from({ length: need }, () => h('i')));
-  const label = h('p', { html: `Собаки-менеджери працювали ${dur(S.pendingSec || 0)} і назбирали <b>${money(S.pending)}</b>.${S.pendingCut ? `<br>Максимум — ${offlineCapH()} годин.` : ''}${tl('lamp') ? `<br>💡 Нічник: дохід ×${1 + tl('lamp')}.` : ''}` });
+  const label = h('p', { html: `Собаки-менеджери працювали ${dur(S.pendingSec || 0)} і назбирали <b>${money(S.pending)}</b>.${S.pendingCut ? `<br>Максимум — ${offlineCapH()} годин.` : ''}${sl('lamp') ? `<br>💡 Нічник: дохід ×${1 + sl('lamp')}.` : ''}` });
   const basket = h('button', { class: 'basket', 'aria-label': 'Тапни кошик' }, '🧺');
   basket.addEventListener('pointerdown', e => {
     n++;

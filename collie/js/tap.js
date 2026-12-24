@@ -46,11 +46,11 @@ function doTap(e) {
     if (t - autoSq > 600 && world !== 'emp' && !saverOn() && !document.body.classList.contains('idle')) {
       autoSq = t;
       const r = sceneRect(), d = dogRect(), x = d.left + d.width * rand(0.3, 0.7) - r.left, y = d.top + d.height * rand(0.2, 0.5) - r.top - 20;
-      floatText(x, y, '+' + (ev ? lMoney(ev, v) : money(v)), ''); dogEl.classList.add('squish'); setTimeout(() => dogEl.classList.remove('squish'), 60);
+      floatText(x, y, '+' + (money(v)), ''); dogEl.classList.add('squish'); setTimeout(() => dogEl.classList.remove('squish'), 60);
     }
     return;
   }
-  const label = ev ? lMoney(ev, v) : money(v), r = sceneRect(), x = e.clientX - r.left, y = e.clientY - r.top - 20;
+  const label = money(v), r = sceneRect(), x = e.clientX - r.left, y = e.clientY - r.top - 20;
   if (crit) { const sec = ev ? 0 : pw(v - perSec()); floatText(x, y - 24, `КРИТ ×${CRIT_X}! +${label}${sec >= 1 ? ` · ${num(sec)} с доходу` : ''}`, 'gold'); buzz([12, 30, 12]); }
   else floatText(x, y, (rhythm ? 'Ритм! ' : '') + '+' + label, rhythm ? 'gold' : '');
   sfx.tap(t < frenzyUntil ? 1 : heat, rhythm);
@@ -64,7 +64,6 @@ function doTap(e) {
   }
   if (S.stats.taps % 25 === 0) { const b = h('div', { class: 'bark' }, 'Гав!'); scene.append(b); setTimeout(() => b.remove(), 900); sfx.bark(); }
   if (S.stats.taps === 40) toast('🥁 Тапай, коли кільце стискається до собаки, — ритм дає ×3!');
-  if (!ev && Math.random() < 1 / 200) bone(x, y);
   { const th = $('tapHint'), hid = S.stats.taps > 30; if (th.hidden !== hid) th.hidden = hid; }
 }
 // ===== ⚡ Імпульс: the impulsive part of the growth model =====
@@ -72,7 +71,7 @@ function doTap(e) {
 // ΔT(t_k) = I(T). The charge q fills in IMP_T seconds while growth flows, and up to 3× faster when it stalls
 // (σ = 1 − g_short / g_long): an impulsive control that answers a wall with a kick, without moving the wall.
 // The kick is state, not a multiplier: every open world gets 2–6 minutes of its income (2 + 4·σ̄), plus 1⭐.
-// v4.13: σ is smoothed (EMA of the log-growth rate over ~1 and ~10 minutes) and held at 0 for 2 minutes after a
+// σ is smoothed (EMA of the log-growth rate over ~1 and ~10 minutes) and held at 0 for 2 minutes after a
 // reset. Charge times are random (Gamma(3), mean 1) — a variable-interval schedule with the same mean rhythm.
 // 3% of impulses are a jackpot ×5. The kick is measured in income: κ = ΔT / (g·m); its running mean scales m down,
 // so one impulse never moves the farm's log by more than ~m minutes of its own growth (bounded in T, not just money).
@@ -123,7 +122,7 @@ function fireImp() {
     const dT = incL('main') - before;
     if (eL > 1e-6 && isFinite(dT) && dT >= 0) { I.log.push({ k: Math.min(20, dT / (gMin * m)), dT: Math.round(dT * 100) / 100, m: Math.round(m * 10) / 10 }); if (I.log.length > 20) I.log.shift(); }
   }, 5000);
-  burst('main', before, `${jp ? '💥 ДЖЕКПОТ-імпульс ×5' : '⚡ Імпульс'}! Усі світи: +${m.toFixed(1)} хв доходу${sig > 0.3 ? ' · стіна пробиває сильніше' : ''}${starBonus(jp ? 5 : 1)}`, 'fanfare');
+  burst('main', before, `${jp ? '💥 ДЖЕКПОТ-імпульс ×5' : '⚡ Імпульс'}! Усі світи: +${m.toFixed(1)} хв доходу${sig > 0.3 ? ' · стіна пробиває сильніше' : ''}${addStars(jp ? 5 : 1)}`, 'fanfare');
   renderList(); save();
 }
 function impUi() {
@@ -137,16 +136,6 @@ function startFrenzy() {
   scene.classList.add('frenzy');
   sfx.frenzy(); buzz([40, 30, 40, 30, 80]); quake();
   toast(`🔥 АЗАРТ! Тапи ×5 на ${frenzyMs() / 1000} секунд`);
-}
-function bone(x, y) {
-  track('bones');
-  const roll = Math.random();
-  sfx.gold(); buzz([30, 30, 60]);
-  floatText(x, y - 20, '🦴 Кістка-сюрприз!', 'big');
-  if (roll < 0.35) { const v = incomeFor(90); earn(v); toast(`🦴 У кістці був скарб: ${money(v)}`); }
-  else if (roll < 0.6) { heat = 1; startFrenzy(); }
-  else if (roll < 0.8) { addBoost(3, 20, 'Кістка'); toast('🦴 Прибуток ×3 на 20 секунд!'); }
-  else { const k = ['x2', 'warp', 'auto'][Math.floor(Math.random() * 3)]; toast(`🦴 У кістці були ласощі: ${grant({ [k]: 1 })}`); }
 }
 scene.addEventListener('pointerdown', e => {
   if (e.target.closest('.gold-sheep, .runaway')) return;

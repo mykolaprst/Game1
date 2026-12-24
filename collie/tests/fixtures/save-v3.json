@@ -1,0 +1,762 @@
+{
+ "v": 3,
+ "money": 182.7932153135275,
+ "run": 182.79321531352912,
+ "total": 182.79321531353438,
+ "medals": 80.1,
+ "medalsEarned": 80.1,
+ "league": 79,
+ "biz": [
+  {
+   "lvl": 5000,
+   "prog": 0,
+   "running": false,
+   "mgr": true
+  },
+  {
+   "lvl": 4550,
+   "prog": 0,
+   "running": false,
+   "mgr": true
+  },
+  {
+   "lvl": 4100,
+   "prog": 0,
+   "running": false,
+   "mgr": true
+  },
+  {
+   "lvl": 3650,
+   "prog": 0,
+   "running": false,
+   "mgr": true
+  },
+  {
+   "lvl": 3200,
+   "prog": 0,
+   "running": false,
+   "mgr": true
+  },
+  {
+   "lvl": 2750,
+   "prog": 0,
+   "running": false,
+   "mgr": true
+  },
+  {
+   "lvl": 2300,
+   "prog": 0,
+   "running": false,
+   "mgr": true
+  },
+  {
+   "lvl": 1850,
+   "prog": 0,
+   "running": false,
+   "mgr": true
+  },
+  {
+   "lvl": 1400,
+   "prog": 0.0205078125,
+   "running": false,
+   "mgr": true
+  },
+  {
+   "lvl": 1375,
+   "prog": 0.16021728515625,
+   "running": false,
+   "mgr": true
+  }
+ ],
+ "upg": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29,
+  30,
+  31,
+  32,
+  33,
+  34,
+  35,
+  36,
+  37,
+  38,
+  39,
+  40,
+  41,
+  42,
+  43,
+  44,
+  45,
+  46,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64,
+  65,
+  66,
+  67,
+  68,
+  69,
+  70,
+  71,
+  72,
+  73,
+  74,
+  75,
+  76,
+  77,
+  78,
+  79,
+  80,
+  81,
+  82,
+  83,
+  84,
+  85,
+  86,
+  87,
+  88,
+  89,
+  90,
+  91,
+  92,
+  93,
+  94,
+  95,
+  96,
+  97,
+  98,
+  99,
+  100,
+  101,
+  102,
+  103,
+  104,
+  105,
+  106,
+  107,
+  108,
+  109,
+  110,
+  111
+ ],
+ "tap": 47,
+ "resets": 12,
+ "started": 1794581866771,
+ "saved": 1797173866831,
+ "resetAt": 0,
+ "stats": {
+  "taps": 8000,
+  "gold": 50,
+  "herd": 25,
+  "frenzy": 100,
+  "orders": 150,
+  "rhythm": 1700,
+  "levels": 170425,
+  "races": 3,
+  "bones": 30,
+  "dailies": 4
+ },
+ "ach": [
+  "tap100"
+ ],
+ "boosts": [],
+ "orders": [
+  {
+   "type": "lvl",
+   "i": 0,
+   "need": 25,
+   "reward": 292
+  },
+  {
+   "type": "lvl",
+   "i": 0,
+   "need": 25,
+   "reward": 217
+  },
+  {
+   "type": "taps",
+   "base": 0,
+   "need": 90,
+   "reward": 138
+  }
+ ],
+ "orderAt": [
+  0,
+  0,
+  0
+ ],
+ "daily": {
+  "day": 20800,
+  "ids": [
+   4,
+   3,
+   1
+  ],
+  "prog": [
+   50,
+   0,
+   0
+  ],
+  "claimed": false
+ },
+ "streak": {
+  "count": 0,
+  "last": -99,
+  "freezeWeek": -1,
+  "days": []
+ },
+ "week": {
+  "k": 2971,
+  "pts": 85,
+  "best": 0,
+  "tier": 0
+ },
+ "pending": -1e+300,
+ "inv": {
+  "x2": 1128,
+  "warp": 9,
+  "auto": 4
+ },
+ "balls": 10020,
+ "plat": 1625,
+ "toys": [],
+ "plats": [],
+ "perks": {
+  "pack": 10,
+  "start": 9,
+  "gold": 10,
+  "pantry": 5,
+  "nose": 12,
+  "night": 10,
+  "spirit": 8,
+  "herd": 30,
+  "bark": 20
+ },
+ "ev": {
+  "money": 0,
+  "total": 0,
+  "biz": [
+   {
+    "lvl": 1,
+    "prog": 0,
+    "running": false,
+    "mgr": false
+   },
+   {
+    "lvl": 0,
+    "prog": 0,
+    "running": false,
+    "mgr": false
+   },
+   {
+    "lvl": 0,
+    "prog": 0,
+    "running": false,
+    "mgr": false
+   },
+   {
+    "lvl": 0,
+    "prog": 0,
+    "running": false,
+    "mgr": false
+   },
+   {
+    "lvl": 0,
+    "prog": 0,
+    "running": false,
+    "mgr": false
+   }
+  ],
+  "upg": [],
+  "tier": 0,
+  "k": 6933,
+  "w": 1
+ },
+ "toyLv": {
+  "squeak": 10,
+  "frisbee": 5,
+  "cannon": 5,
+  "rope": 4,
+  "goose": 1,
+  "lamp": 1,
+  "yarn": 8,
+  "helmet": 7
+ },
+ "platLv": {
+  "fleece": 8,
+  "whistle": 7,
+  "larder": 5,
+  "collar": 8,
+  "star": 8
+ },
+ "town": {
+  "money": 34.73701750090752,
+  "total": 34.73717834262851,
+  "biz": [
+   {
+    "lvl": 625,
+    "prog": 0.971200002299156,
+    "running": false,
+    "mgr": true
+   },
+   {
+    "lvl": 550,
+    "prog": 0.14720000007218914,
+    "running": false,
+    "mgr": true
+   },
+   {
+    "lvl": 525,
+    "prog": 0.7084160000049451,
+    "running": false,
+    "mgr": true
+   },
+   {
+    "lvl": 475,
+    "prog": 0.8207999999995508,
+    "running": false,
+    "mgr": true
+   },
+   {
+    "lvl": 400,
+    "prog": 0.5026133333333656,
+    "running": false,
+    "mgr": true
+   }
+  ],
+  "upg": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   37,
+   38,
+   39,
+   40,
+   41,
+   42,
+   43,
+   44,
+   45,
+   46,
+   47,
+   48,
+   49,
+   50,
+   51,
+   52,
+   53,
+   54,
+   55,
+   56,
+   57,
+   58,
+   59
+  ],
+  "tier": 15
+ },
+ "fab": {
+  "money": 21.8849247754397,
+  "total": 21.889480377221442,
+  "biz": [
+   {
+    "lvl": 350,
+    "prog": 0.6148000000214324,
+    "running": false,
+    "mgr": true
+   },
+   {
+    "lvl": 300,
+    "prog": 0.5307625000010461,
+    "running": false,
+    "mgr": true
+   },
+   {
+    "lvl": 250,
+    "prog": 0.17339249999994877,
+    "running": false,
+    "mgr": true
+   },
+   {
+    "lvl": 225,
+    "prog": 0.09268250000001332,
+    "running": false,
+    "mgr": true
+   },
+   {
+    "lvl": 175,
+    "prog": 0.8344849999999999,
+    "running": false,
+    "mgr": true
+   }
+  ],
+  "upg": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   37,
+   38,
+   39
+  ],
+  "tier": 8
+ },
+ "port": {
+  "money": 11.216155834990255,
+  "total": 12.405948872750194,
+  "biz": [
+   {
+    "lvl": 200,
+    "prog": 0.01653333333334439,
+    "running": false,
+    "mgr": true
+   },
+   {
+    "lvl": 150,
+    "prog": 0.6438666666666697,
+    "running": false,
+    "mgr": true
+   },
+   {
+    "lvl": 100,
+    "prog": 0.9199800000000005,
+    "running": false,
+    "mgr": true
+   },
+   {
+    "lvl": 75,
+    "prog": 0.12999666666666682,
+    "running": false,
+    "mgr": true
+   },
+   {
+    "lvl": 25,
+    "prog": 0.015647777777777743,
+    "running": false,
+    "mgr": true
+   }
+  ],
+  "upg": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19
+  ],
+  "tier": 4
+ },
+ "lab": {
+  "money": 7.302057539001262,
+  "total": 7.74422780586641,
+  "biz": [
+   {
+    "lvl": 100,
+    "prog": 0.9777333333333365,
+    "running": false,
+    "mgr": true
+   },
+   {
+    "lvl": 50,
+    "prog": 0.7471999999999989,
+    "running": false,
+    "mgr": true
+   },
+   {
+    "lvl": 25,
+    "prog": 0.14083000000000007,
+    "running": false,
+    "mgr": true
+   },
+   {
+    "lvl": 10,
+    "prog": 0.023471666666666727,
+    "running": false,
+    "mgr": true
+   },
+   {
+    "lvl": 1,
+    "prog": 0.007823888888888872,
+    "running": false,
+    "mgr": true
+   }
+  ],
+  "upg": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "tier": 1,
+  "res": {
+   "farm": 5,
+   "tap": 3,
+   "town": 2,
+   "fab": 2,
+   "port": 1
+  }
+ },
+ "seen": {
+  "town": 1,
+  "fab": 1,
+  "port": 1,
+  "lab": 1,
+  "emp": 1,
+  "ev": 1
+ },
+ "mk": {
+  "inf": 180,
+  "earned": 430,
+  "mag": {
+   "main": 182,
+   "town": 34,
+   "fab": 21,
+   "port": 12,
+   "lab": 7
+  },
+  "route": {
+   "town": 2,
+   "fab": 1
+  },
+  "ev": [],
+  "news": [],
+  "sk": {
+   "an": 1,
+   "long": 1
+  },
+  "hypes": 12
+ },
+ "ap": {
+  "turbo": 2,
+  "bulk": 1,
+  "night": 2,
+  "stake": 1
+ },
+ "wi": {
+  "season": 20800,
+  "me": 904.9590719900281,
+  "rate": 0,
+  "riv": [
+   {
+    "id": "cat",
+    "v": 14.148622892988381
+   },
+   {
+    "id": "husky",
+    "v": 26.073709002999294
+   },
+   {
+    "id": "poodle",
+    "v": 41.96688902384605
+   },
+   {
+    "id": "dachs",
+    "v": 3.694025642017258
+   },
+   {
+    "id": "shep",
+    "v": 31.737298442556657
+   }
+  ],
+  "crowns": 1,
+  "uses": {},
+  "hist": [
+   {
+    "d": -2,
+    "r": 2,
+    "v": 5400
+   },
+   {
+    "d": -3,
+    "r": 1,
+    "v": 6100
+   }
+  ],
+  "total": 904.9590719900281
+ },
+ "eco": {
+  "on": 0,
+  "lobby": 0,
+  "s": 0,
+  "risk": 0,
+  "cap": -1e+300,
+  "blk": -1e+300,
+  "c": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "off": 0,
+  "kennel": 0,
+  "ban": 0,
+  "audits": 0,
+  "ag": {
+   "up": {
+    "lv": 0,
+    "on": true
+   },
+   "deal": {
+    "lv": 0,
+    "on": true
+   }
+  }
+ },
+ "auto": {
+  "main": {
+   "on": true,
+   "lv": 10
+  },
+  "town": {
+   "on": true,
+   "lv": 9
+  },
+  "fab": {
+   "on": true,
+   "lv": 5
+  },
+  "port": {
+   "on": true,
+   "lv": 3
+  },
+  "lab": {
+   "on": true,
+   "lv": 2
+  }
+ },
+ "day0": {
+  "d": 20800,
+  "t": -1e+300,
+  "g": 182.7932153135274,
+  "prev": -1e+300
+ },
+ "evSeen": 6933,
+ "pantrySeen": 1
+}

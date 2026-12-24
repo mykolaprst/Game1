@@ -108,14 +108,6 @@ const sfx = {
   podium() { duck(2.5); [0, 4, 7, 12].forEach((s, k) => vox(st(523.25, s), 0.2, { type: 'triangle', vol: 0.12, when: k * 0.1, wet: 0.2 })); [0, 4, 7].forEach(s => vox(st(1046.5, s), 0.9, { type: 'sine', vol: 0.06, when: 0.45, wet: 0.4 })); },
   // A rival passed you: two soft falling notes, no alarm.
   overtaken() { vox(659.25, 0.2, { type: 'sine', vol: 0.06, wet: 0.3 }); vox(523.25, 0.32, { type: 'sine', vol: 0.06, when: 0.16, wet: 0.3 }); },
-  // Ladder 6: Oligarchy era begins — deep swell, then a cascade of coins.
-  era() {
-    duck(3.5);
-    [0, 7, 12, 16].forEach(s => vox(st(130.81, s), 1.6, { type: 'sawtooth', vol: 0.05, lp: 700, atk: 0.5, wet: 0.2 }));
-    vox(65.4, 1.4, { type: 'sine', vol: 0.16, atk: 0.3 });
-    for (let k = 0; k < 8; k++) vox(PENTA[2 + (k % 8)], 0.1, { type: 'triangle', vol: 0.07, when: 0.9 + k * 0.06, wet: 0.3 });
-    [0, 4, 7, 12].forEach(s => vox(st(523.25, s), 0.9, { type: 'triangle', vol: 0.07, when: 1.45, wet: 0.35 }));
-  },
   // Ladder 6: a new world opens — boom, a long rising run, a wide held chord with bells.
   newWorld() {
     duck(4);

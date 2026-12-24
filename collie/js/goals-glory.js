@@ -1,13 +1,5 @@
 'use strict';
-function costTick() {
-  const tn = performance.now();
-  for (let i = costBtns.length; i--;) {
-    const c = costBtns[i];
-    if (tn < c.t) continue;
-    if (!c.btn.isConnected) costBtns.splice(i, 1); else setOff(c.btn, !c.ok());
-  }
-  if (!costBtns.length) { clearInterval(costT); costT = 0; }
-}
+// ================= UI: other worlds, daily chest, glory =================
 // ---- Lab research ----
 function buyRes(R, btn) {
   const l = resLv(R.id), c = resCost(R, l);
@@ -18,10 +10,10 @@ function buyRes(R, btn) {
 }
 function renderResearch() {
   list.append(h('div', { class: 'card' }, h('p', { style: 'margin:0;font-size:13.5px' },
-    'Дослідження не закінчуються: кожен рівень подвоює свою частину імперії, а кожен наступний коштує дедалі більше ідей.')));
+    'Дослідження не закінчуються: кожен рівень подвоює свою частину імперії, а кожен наступний коштує дедалі більше.')));
   RESEARCH.forEach(R => {
     const l = resLv(R.id), c = resCost(R, l);
-    const btn = h('button', { class: 'act' }, lMoney('lab', c));
+    const btn = h('button', { class: 'act' }, money(c));
     btn.addEventListener('click', () => buyRes(R, btn));
     refs.push({ kind: 'cost', btn, cost: c, have: () => S.lab.money });
     list.append(h('div', { class: 'item' }, h('div', { class: 'pic' }, R.e),
@@ -39,13 +31,12 @@ function renderLayer(k) {
   const D = LD[k], L = D.st();
   if (ltab === 'links') {
     list.append(linksCard());
-    list.append(h('button', { class: 'act', style: 'width:100%', onclick: () => openMap() }, ' Відкрити карту імперії'));
+    list.append(h('button', { class: 'act', style: 'width:100%', onclick: () => openMap() }, '\uE00B Відкрити карту імперії'));
     return;
   }
   if (ltab === 'res') { renderResearch(); return; }
   if (ltab === 'upg') {
-    if (k !== 'ev') list.append(autoCard(AUTO_IN[k]));
-    if (k === 'lab') list.append(autoCard('lab'));
+    if (k !== 'ev') list.append(autoCard(k));
     const ups = lOpenUpg(k, k === 'ev' ? 4 : 8);
     if (ups.length) list.append(h('div', { class: 'sec-h' }, k === 'ev' ? '⬆️ Покращення світу' : `⬆️ Покращення: ${D.name()}`));
     else list.append(h('div', { class: 'empty' }, 'Усі покращення світу куплено!'));
@@ -57,7 +48,7 @@ function renderLayer(k) {
     }).sort((a, b) => a.cost - b.cost);
     markBest(items);
     items.forEach(it => {
-      const [row, btn] = upgRow(it, c => lMoney(k, c));
+      const [row, btn] = upgRow(it, money);
       list.append(row);
       refs.push({ kind: 'cost', btn, cost: it.cost, have: () => L.money });
     });
@@ -65,18 +56,18 @@ function renderLayer(k) {
     return;
   }
   if (k === 'ev') {
-    const W = curW(), E = S.ev;
+    const E = S.ev;
     const timer = h('b'), bar = h('i'), nextTxt = h('small', { style: 'color:var(--dim)' });
-    const track = h('div', { class: 'tier-track' }, EV_TIERS.map((T, j) => h('div', { class: E.tier > j ? 'on' : '' }, h('b', null, (E.tier > j ? '✓ ' : '') + W.cur + num(T.p)), resText(T.r))));
+    const track = h('div', { class: 'tier-track' }, EV_TIERS.map((T, j) => h('div', { class: E.tier > j ? 'on' : '' }, h('b', null, (E.tier > j ? '✓ ' : '') + money(Math.log10(T.p))), resText(T.r))));
     refs.push({ kind: 'fn', f: () => {
       timer.textContent = dur(Math.max(0, (evEndMs() - now()) / 1000)).replace(/^(\d+):/, (m, hh) => hh >= 24 ? `${Math.floor(hh / 24)} д ${hh % 24}:` : m);
       const T = EV_TIERS[E.tier], prev = E.tier ? EV_TIERS[E.tier - 1].p : 0;
       setW(bar, T ? Math.max(0, Math.min(100, (pw(E.total) - prev) / (T.p - prev) * 100)) + '%' : '100%');
-      nextTxt.textContent = T ? `Зароблено ${evMoney(E.total)} · до нагороди ${resText(T.r)} лишилось ${evMoney(lsub(Math.log10(T.p), E.total))}` : 'Усі нагороди події зібрано! 🎉';
+      nextTxt.textContent = T ? `Зароблено ${money(E.total)} · до нагороди ${resText(T.r)} лишилось ${money(lsub(Math.log10(T.p), E.total))}` : 'Усі нагороди події зібрано! 🎉';
       [...track.children].forEach((el, j) => el.classList.toggle('on', E.tier > j));
     } });
     list.append(h('div', { class: 'card' },
-      h('p', { style: 'margin:0;font-size:13.5px' }, `Паралельний світ на ${EV_DAYS} дні: свої бізнеси й валюта ${W.cur}. Ферма тим часом працює далі. До кінця: `, timer),
+      h('p', { style: 'margin:0;font-size:13.5px' }, `Паралельний світ на ${EV_DAYS} дні: свої бізнеси й своя каса. Ферма тим часом працює далі. До кінця: `, timer),
       h('div', { class: 'ev-bar' }, bar), nextTxt, track));
   } else {
     // Permanent worlds: what the world does and an endless reward ladder.
@@ -84,7 +75,7 @@ function renderLayer(k) {
     refs.push({ kind: 'fn', f: () => {
       const T = D.tier(L.tier), prev = L.tier ? D.tier(L.tier - 1).p : 0;
       setW(bar, Math.min(100, Math.max(0, Math.max(0, L.total) - prev) / Math.max(1e-9, T.p - prev) * 100) + '%');
-      nextTxt.textContent = `Нагорода №${L.tier + 1}: ${resText(T.r)} за ${lMoney(k, T.p)} зароблених · зараз ${lMoney(k, L.total)}`;
+      nextTxt.textContent = `Нагорода №${L.tier + 1}: ${resText(T.r)} за ${money(T.p)} зароблених · зараз ${money(L.total)}`;
     } });
     list.append(h('div', { class: 'card' }, h('p', { style: 'margin:0;font-size:13.5px' }, LAYER_ABOUT[k]), h('div', { class: 'ev-bar' }, bar), nextTxt));
   }
@@ -108,7 +99,7 @@ function renderLayer(k) {
   });
 }
 function renderGoals() {
-  ensureDaily(); ensureWeek();
+  ensureDaily();
   const st = S.streak, today = dayNum();
   const days = h('div', { class: 'days' }, Array.from({ length: 7 }, (_, k) => h('i', { class: (st.days || []).includes(today - 6 + k) ? 'on' : '' })));
   const frozen = st.freezeWeek === weekNum();
@@ -118,27 +109,18 @@ function renderGoals() {
       h('p', { html: `Бонус серії: <b>+${Math.min(st.count, 10) * 3}%</b> до прибутку (до +30%). Заморозка ❄️ ${frozen ? 'вже врятувала день цього тижня' : 'готова: пропуск одного дня не обнулить серію'}.` }))),
     days));
 
-  const d = S.daily;
-  const chest = h('button', { class: 'act wide' });
+  const d = S.daily, chest = h('button', { class: 'act wide' });
   chest.addEventListener('click', () => claimDaily(chest));
   const rows = d.ids.map((id, j) => {
     const D = DAILY[id], fill = h('i'), cnt = h('small');
-    refs.push({ kind: 'fn', f: () => { setW(fill, (d.prog[j] / D.n * 100) + '%'); cnt.textContent = `${Math.floor(d.prog[j])}/${D.n}`; } });
+    refs.push({ kind: 'fn', f: () => { setW(fill, (d.prog[j] / D.n * 100) + '%'); setText(cnt, `${Math.floor(d.prog[j])}/${D.n}`); } });
     return h('div', { class: 'ch' }, h('div', { class: 'ce' }, D.e), h('div', null, h('b', null, D.t), h('div', { class: 'ob' }, fill)), cnt);
   });
   refs.push({ kind: 'fn', f: () => {
-    const done = d.ids.every((id, j) => d.prog[j] >= DAILY[id].n);
-    chest.textContent = d.claimed ? 'Скриню відкрито ✓ Нові виклики завтра' : done ? '🎁 Відкрити скриню дня' : '🎁 Виконай усі три, щоб відкрити скриню';
-    setOff(chest, d.claimed || !done);
+    setText(chest, d.claimed ? 'Скриню відкрито ✓ Нові виклики завтра' : dailyReady() ? '🎁 Відкрити скриню дня' : '🎁 Виконай усі три, щоб відкрити скриню');
+    setOff(chest, !dailyReady());
   } });
   list.append(h('div', { class: 'card' }, h('div', { class: 'sec-h' }, '☀️ Виклики дня'), rows, chest));
-
-  const wk = S.week, ptsEl = h('b');
-  const tiers = h('div', { class: 'tiers' }, WEEK_TIERS.map((t, k) => h('div', { class: wk.tier > k ? 'on' : '' }, `${t.e} ${t.n}`, h('br'), num(t.p))));
-  refs.push({ kind: 'fn', f: () => { ptsEl.textContent = num(Math.floor(wk.pts)); [...tiers.children].forEach((el, k) => el.classList.toggle('on', S.week.tier > k)); } });
-  list.append(h('div', { class: 'card' }, h('div', { class: 'sec-h' }, '🏆 Виставка тижня'),
-    h('p', null, 'Очки за все: тапи, золоті вівці, втікачі, Азарт, замовлення, гонки. Кожен рівень — прибуток ×2 на 5 хв.'),
-    h('p', null, 'Цього тижня: ', ptsEl, ` · твій рекорд: ${num(Math.floor(Math.max(wk.best, wk.pts)))}`), tiers));
 
   list.append(h('div', { class: 'card' }, h('div', { class: 'sec-h' }, `🎖️ Досягнення · ${S.ach.length}/${ACH.length} (+${S.ach.length * 2}%)`),
     h('div', { class: 'ach' }, ACH.map(a => h('div', { class: S.ach.includes(a.id) ? 'on' : '', title: a.d }, h('span', null, a.e), a.n, h('br'), h('small', null, a.d))))));
@@ -196,11 +178,11 @@ function renderGlory() {
   renderPerks();
 }
 function buyPerk(P, btn) {
-  const l = S.perks[P.id] || 0, c = perkCostL(P, l);
-  if ((P.league || 0) > (S.league || 0)) return;
+  const l = perk(P.id), c = perkCostL(P, l);
+  if (c == null || (P.league || 0) > (S.league || 0)) return;
   if (S.medals < c) return deny(btn);
   S.medals = lsub(S.medals, c); S.perks[P.id] = l + 1;
-  celebrate(`${P.e} ${P.n} ${roman(l + 1)}: ${lvTitle(P, l + 1, P.d)}`, 'fanfare'); renderList(); save();
+  celebrate(`${P.e} ${P.n} ${roman(l + 1)}: ${P.d(l + 1)}`, 'fanfare'); renderList(); save();
 }
 function renderPerks() {
   list.append(h('div', { class: 'sec-h' }, '🐾 Навички зграї'));
@@ -212,15 +194,18 @@ function renderPerks() {
         h('div', null, h('h3', null, P.n), h('p', null, `${P.d(1)}. Відкривається в лізі «${leagueName(P.league)}».`)), h('span', { class: 'done-tag' }, leagueIcon(P.league))));
       return;
     }
-    const btn = h('button', { class: 'act medal' }, '🏅 ' + numL(c));
-    btn.addEventListener('click', () => buyPerk(P, btn)); refs.push({ kind: 'cost', btn, cost: c, have: () => S.medals });
+    let btn = h('span', { class: 'done-tag' }, 'Макс ✓');
+    if (c != null) {
+      btn = h('button', { class: 'act medal' }, '🏅 ' + numL(c));
+      btn.addEventListener('click', () => buyPerk(P, btn)); refs.push({ kind: 'cost', btn, cost: c, have: () => S.medals });
+    }
     list.append(h('div', { class: 'item' }, h('div', { class: 'pic' }, P.e),
-      h('div', null, h('h3', null, `${P.n}${l ? ' ' + roman(l) : ''}`), h('p', null, mastTxt(P, l, P.d) || (l ? `Зараз: ${P.d(l)}. Далі: ${P.d(l + 1)}.` : P.d(1)))), btn));
+      h('div', null, h('h3', null, `${P.n}${l ? ' ' + roman(l) : ''}`), h('p', null, l ? `Зараз: ${P.d(l)}.${c != null ? ` Далі: ${P.d(l + 1)}.` : ''}` : P.d(1))), btn));
   });
 }
 function hardReset() {
   backup();
-  S = fresh(); S.resetAt = now(); tab = 'biz'; heat = 0; frenzyUntil = 0; race = null; brk = null; autoUntil = 0;
+  S = fresh(); S.resetAt = now(); tab = 'biz'; heat = 0; frenzyUntil = 0; autoUntil = 0;
   if (world !== 'main') { world = 'main'; delete scene.dataset.world; dogEl.firstChild.src = ART.hero; document.querySelector('nav.tabs').hidden = false; }
   updatePhase(); renderTabs(); renderList(); renderEvents(); save(); cloudSave();
 }

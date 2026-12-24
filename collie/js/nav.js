@@ -4,7 +4,7 @@ const TABS = [
   { id: 'biz', e: '🏡', label: 'Бізнеси', title: 'Бізнеси' },
   { id: 'mgr', e: '🐕', label: 'Менеджери', title: 'Менеджери' },
   { id: 'upg', e: '⬆️', label: 'Покращення', title: 'Покращення' },
-  { id: 'goals', e: '🎯', label: 'Виклики', title: 'Виклики' },
+  { id: 'goals', e: '🎯', label: 'Щодня', title: 'Скриня дня й досягнення' },
   { id: 'glory', e: '🏅', label: 'Слава', title: 'Слава чемпіонів' }
 ];
 const tabBtns = {};
@@ -50,7 +50,7 @@ function renderWorlds() {
   if (!show) return;
   for (const W of WORLD_NAV) {
     const open = W.k === 'main' || !!LD[W.k].st();
-    const b = h('button', { 'data-k': W.k, class: 'wd' + (world === W.k ? ' on' : '') + (open ? '' : ' locked') + (S.mk && mkHot(W.k) ? ' hot' : ''), 'aria-label': W.n + (open ? '' : ' (закрито)') },
+    const b = h('button', { 'data-k': W.k, class: 'wd' + (world === W.k ? ' on' : '') + (open ? '' : ' locked') + (mkHot(W.k) ? ' hot' : ''), 'aria-label': W.n + (open ? '' : ' (закрито)') },
       h('span', { class: 'e' }, open ? W.e : '🔒'), W.n, h('span', { class: 'dot', hidden: !open || W.k === 'main' || world === W.k || !!S.seen[W.k] }));
     b.addEventListener('click', () => {
       if (!open) { deny(b); toast(`🔒 ${W.lock()}`); return; }
@@ -65,13 +65,13 @@ function renderWorlds() {
     b.addEventListener('click', () => { if (world !== 'ev') switchWorld('ev'); else { sfx.tick(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
     el.append(b);
   }
-  if (townUnlocked()) el.append(h('button', { class: 'wd wd-map' + (world === 'emp' ? ' on' : ''), 'aria-label': 'Імперія: ринки, олігархат, світ, автопілоти', onclick: () => { if (world === 'emp') { sfx.tick(); window.scrollTo({ top: 0, behavior: 'smooth' }); } else openMap(); } }, h('span', { class: 'e' }, '\uE00B'), 'Імперія', h('span', { class: 'dot', hidden: world === 'emp' || !mkAction() })));
+  if (townUnlocked()) el.append(h('button', { class: 'wd wd-map' + (world === 'emp' ? ' on' : ''), 'aria-label': 'Імперія: карта, Рада, автопілоти', onclick: () => { if (world === 'emp') { sfx.tick(); window.scrollTo({ top: 0, behavior: 'smooth' }); } else openMap(); } }, h('span', { class: 'e' }, '\uE00B'), 'Імперія', h('span', { class: 'dot', hidden: world === 'emp' || !mkAction() })));
 }
 function renderSeg() {
   const seg = $('buySeg'); seg.innerHTML = '';
   if (world === 'main' && tab === 'upg') {
     seg.hidden = false;
-    for (const [k, l] of [['money', '₴ Ферма'], ['toys', '🎾 Скарбничка']]) seg.append(h('button', { class: upgView === k ? 'on' : '', onclick: () => { upgView = k; sfx.tick(); renderSeg(); renderList(); } }, l));
+    for (const [k, l] of [['money', '₴ Ферма'], ['shop', '⭐ Скарбничка']]) seg.append(h('button', { class: upgView === k ? 'on' : '', onclick: () => { upgView = k; sfx.tick(); renderSeg(); renderList(); } }, l));
     return;
   }
   seg.hidden = world === 'emp' || !(isLayer(world) ? ltab === 'biz' : tab === 'biz');

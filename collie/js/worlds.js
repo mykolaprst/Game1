@@ -1,6 +1,6 @@
 'use strict';
-// ================= LAYERS: event world, town and factory share one engine =================
-// 'ev' resets every 3 days. 'town' and 'fab' are permanent and survive retirement.
+// ================= LAYERS: every world but the farm runs on one engine =================
+// 'ev' resets every 3 days. The other four are permanent and survive retirement. Each keeps its own ₴ till.
 const EV_DAYS = 3;
 const evKey = () => Math.floor(dayNum() / EV_DAYS);
 const evUnlocked = () => S.biz[2].lvl > 0 || S.resets > 0;
@@ -33,7 +33,7 @@ let woolCache = { t: 0, v: 1 };
 function woolMult() { // farm income -> town
   const t = now();
   if (t - woolCache.t > 1000) { const w = Math.max(0, perSec()); woolCache = { t, v: 1 + w * w / 10 }; }
-  return woolCache.v * Math.pow(1.5, tl('yarn'));
+  return woolCache.v * Math.pow(1.5, sl('yarn'));
 }
 // Back-links grow with the source world's whole exponent, so every world keeps mattering. All are logs.
 const linkL = (W, div, k) => W ? Math.max(2 * Math.log10(logBoost(W.total, div)), k * Math.max(0, W.total)) : 0;
@@ -55,31 +55,32 @@ const layerUpg = (base, step) => {
   };
   a.gen(59); return a;
 };
+// Reward for every ×100 a permanent world earns.
+const tierGift = n => ({ stars: 2, treats: n % 3 ? 0 : 1 });
 const LD = {
-  ev: { biz: EV_BIZ, upg: EV_UPG, st: () => S.ev, cur: () => curW().cur, e: () => curW().e, name: () => curW().name,
+  ev: { biz: EV_BIZ, upg: EV_UPG, st: () => S.ev, e: () => curW().e, name: () => curW().name,
     names: () => curW().biz, mgrs: () => curW().mgr, art: i => ART.ev[S.ev.w][i], mult: () => 0, speed: () => 1,
     tier: n => EV_TIERS[n] ? { p: Math.log10(EV_TIERS[n].p), r: EV_TIERS[n].r } : null },
-  town: { biz: TOWN_BIZ, upg: layerUpg(5e4, 8), st: () => S.town, cur: () => '🪙', e: () => '🏘', name: () => 'Містечко',
+  town: { biz: TOWN_BIZ, upg: layerUpg(5e4, 8), st: () => S.town, e: () => '🏘', name: () => 'Містечко',
     names: () => TOWN_BIZ.map(B => B.name), mgrs: () => TOWN_BIZ.map(B => B.m), art: i => ART.town[i],
-    mult: memoF(() => Math.log10(woolMult() * pieMult()) + lGoods() + lExport() + resLv('town') * L2 + lMk('town')), speed: () => 1,
-    tier: n => ({ p: 6 + 2 * n, r: { balls: 3 + 2 * n, plat: n % 2, x2: 1 } }) },
-  fab: { biz: FAB_BIZ, upg: layerUpg(5e4, 8), st: () => S.fab, cur: () => '', e: () => '🏭', name: () => 'Фабрика',
+    mult: memoF(() => Math.log10(woolMult()) + lGoods() + lExport() + resLv('town') * L2 + lMk('town')), speed: () => 1,
+    tier: n => ({ p: 6 + 2 * n, r: tierGift(n) }) },
+  fab: { biz: FAB_BIZ, upg: layerUpg(5e4, 8), st: () => S.fab, e: () => '🏭', name: () => 'Фабрика',
     names: () => FAB_BIZ.map(B => B.name), mgrs: () => FAB_BIZ.map(B => B.m), art: i => ART.fab[i],
-    mult: memoF(() => Math.log10(ordersMult() * pieMult()) + lExport() + resLv('fab') * L2 + lMk('fab')), speed: () => Math.pow(1.5, tl('helmet')),
-    tier: n => ({ p: 6 + 2 * n, r: { balls: 2 + n, plat: 1 + Math.floor(n / 3), warp: 1 } }) },
-  port: { biz: PORT_BIZ, upg: layerUpg(8e4, 8), st: () => S.port, cur: () => '\uE007', e: () => '\uE009', name: () => 'Порт',
+    mult: memoF(() => Math.log10(ordersMult()) + lExport() + resLv('fab') * L2 + lMk('fab')), speed: () => Math.pow(1.5, sl('helmet')),
+    tier: n => ({ p: 6 + 2 * n, r: tierGift(n) }) },
+  port: { biz: PORT_BIZ, upg: layerUpg(8e4, 8), st: () => S.port, e: () => '\uE009', name: () => 'Порт',
     names: () => PORT_BIZ.map(B => B.name), mgrs: () => PORT_BIZ.map(B => B.m), art: i => ART.port[i],
-    mult: memoF(() => Math.log10(cargoMult() * pieMult()) + resLv('port') * L2 + tl('anchor') * L2 + lMk('port')), speed: () => 1,
-    tier: n => ({ p: 6 + 2 * n, r: { balls: 3 + n, plat: 1 + Math.floor(n / 2), auto: 1 } }) },
-  lab: { biz: LAB_BIZ, upg: layerUpg(1e5, 8), st: () => S.lab, cur: () => '\uE008', e: () => '\uE00A', name: () => 'Лабораторія',
+    mult: memoF(() => Math.log10(cargoMult()) + resLv('port') * L2 + sl('anchor') * L2 + lMk('port')), speed: () => 1,
+    tier: n => ({ p: 6 + 2 * n, r: tierGift(n) }) },
+  lab: { biz: LAB_BIZ, upg: layerUpg(1e5, 8), st: () => S.lab, e: () => '\uE00A', name: () => 'Лабораторія',
     names: () => LAB_BIZ.map(B => B.name), mgrs: () => LAB_BIZ.map(B => B.m), art: i => ART.lab[i],
-    mult: memoF(() => Math.log10(fundMult() * pieMult()) + tl('flask') * L2 + lMk('lab')), speed: () => 1,
-    tier: n => ({ p: 6 + 2 * n, r: { balls: 4 + n, plat: 2 + Math.floor(n / 2), x2: 2 } }) }
+    mult: memoF(() => Math.log10(fundMult()) + sl('flask') * L2 + lMk('lab')), speed: () => 1,
+    tier: n => ({ p: 6 + 2 * n, r: tierGift(n) }) }
 };
 const isLayer = w => w in LD;
 const lUpgAt = (k, n) => LD[k].upg.gen ? LD[k].upg.gen(n) : LD[k].upg[n];
 function lOpenUpg(k, max) { const own = new Set(LD[k].st().upg), out = []; for (let u = 0; out.length < max && lUpgAt(k, u); u++) if (!own.has(u)) out.push(u); return out; }
-const lMoney = (k, a) => LD[k].cur() + numL(a); // a is a logarithm
 const lCycle = (k, i) => LD[k].biz[i].time / (Math.pow(2, msCount(LD[k].st().biz[i].lvl)) * LD[k].speed());
 const lUpgCache = {};
 function lUpgL(k, i) { // log of the upgrade multiplier, cached per layer
@@ -94,7 +95,8 @@ function lUpgL(k, i) { // log of the upgrade multiplier, cached per layer
 const lRevenue = (k, i) => { const b = LD[k].st().biz[i]; return LD[k].biz[i].lr + LG(b.lvl) + deep(b.lvl) * L2 + lUpgL(k, i) + LD[k].mult(); };
 const lPerSec = k => LD[k].st() ? lsum(LD[k].st().biz.map((b, i) => b.lvl && b.mgr ? lRevenue(k, i) - Math.log10(lCycle(k, i)) : ZERO)) : ZERO;
 const lTapBase = k => ladd(LD[k].mult(), lPerSec(k) + Math.log10(0.05));
-const lCostFor = (k, i, n) => lvlCost(LD[k].biz[i], LD[k].st().biz[i].lvl, n);
+// Opening the last business (it opens the next world) costs more than its levels: `gate`, a log price.
+const lCostFor = (k, i, n) => { const B = LD[k].biz[i], l = LD[k].st().biz[i].lvl, c = lvlCost(B, l, n); return !l && B.gate ? Math.max(B.gate, c) : c; };
 const lMaxAfford = (k, i) => lvlAfford(LD[k].biz[i], LD[k].st().biz[i].lvl, LD[k].st().money);
 const lBuyCount = (k, i) => buyN === 'max' ? Math.max(1, lMaxAfford(k, i)) : buyN === 'next' ? toNext(LD[k].st().biz[i].lvl) : buyN;
 function lEarn(k, v) {
@@ -147,8 +149,6 @@ function lBuyUpg(k, u, btn, bulk) {
   sfx.buy(); buzz(22); renderList(); save();
   return true;
 }
-// Old names kept for the event world.
-const evMoney = n => lMoney('ev', n), evTick = dt => lTick('ev', dt);
 const HERO_FOR = { ev: () => ART.heroW[S.ev.w], town: () => ART.heroTown, fab: () => ART.heroFab, port: () => ART.heroPort, lab: () => ART.heroLab };
 // A new world opened by the last business of the previous one.
 function openNextWorld() {

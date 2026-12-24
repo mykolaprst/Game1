@@ -1,8 +1,8 @@
 'use strict';
 // ================= WORLD COUNCIL: influence race against rival empires =================
-// A daily season. 🌍 World influence comes from ⭐, hype, contracts, alliances, castes, offshores, roads
-// and influence operations. Five rival empires race too; their pace follows yours, so active play wins.
-// Every rival you outrank multiplies all worlds; first place wins a permanent crown (×2 forever).
+// A daily season. 🌍 influence comes from new ⭐ records, hype, contracts, alliances, lobbying and roads.
+// Five rival empires race too; their pace follows yours, so active play wins. Every rival you outrank multiplies
+// all worlds. Midnight closes the day: ⭐ for the podium, and first place on Sunday wins a crown (×2 forever).
 const RIVALS = [
   { id: 'cat', e: '🐕', n: 'Доберман-Імперія', r: 1.45 },
   { id: 'husky', e: '🐺', n: 'Хаскі-Холдинг', r: 1.2 },
@@ -54,115 +54,53 @@ function wiTake(d, id) {
 // News rewards: new items store share points (< 1); older ones stored flat 🌍 (≥ 1).
 const newsSh = v => !v ? 0 : v < 1 ? v : v / 8000;
 function wiNews(n) { if (n.riv) { wiTake(newsSh(n.wi), 'me'); if (n.rwi) wiTake(newsSh(n.rwi), n.riv); } else wiTake(n.deal ? 0.015 : 0.005, 'me'); }
-// Passive influence per second: (base + castes) × offshores. Exposed for the UI as wiPassiveParts().
-const CASTE_WI = [0, 0.01, 0.03, 0.1, 0.3, 1];
-function wiPassiveParts() {
-  const E = S.eco, on = !!(E && E.on);
-  const base = 1 + 0.1 * Object.values(S.mk.route).reduce((a, b) => a + b, 0) + 0.02 * S.ach.length
-    + MK_KEYS.filter(mkOpen).reduce((a, k) => a + Math.max(0, mkPrice[k]) * 2, 0) + 0.2 * S.wi.crowns;
-  const castes = on ? CASTE_WI.reduce((a, w, k) => a + w * casteN(k), 0) : 0, off = on ? 1 + 0.25 * E.off : 1;
-  return { base, castes, off, sum: (base + castes) * off };
-}
-const wiPassive = () => wiPassiveParts().sum;
+// Passive influence per second.
+const wiPassive = () => 1 + 0.1 * roadsSum() + 0.02 * S.ach.length + 0.2 * S.wi.crowns;
 const ME_ROW = { id: 'me', e: '🐾', n: 'Імперія К’юті Патуті', me: 1 };
 const WI_COL = { me: '#ffb400', cat: '#7a5236', husky: '#6f9fc4', poodle: '#e38db4', dachs: '#c8643a', shep: '#9b7fd1' };
 const wiBoard = () => [Object.assign({ v: S.wi.me }, ME_ROW), ...S.wi.riv.map(r => Object.assign({}, RIVALS.find(x => x.id === r.id), { v: r.v }))].sort((a, b) => b.v - a.v);
 const wiRank = () => wiBoard().findIndex(x => x.me) + 1;
-// All worlds: ×1,5 for each rival below you, ×3 more for first place, ×2 per crown, +10% per 🌿 laurel.
-const LAUREL_MAX = 10;
+// All worlds: ×1,5 for each rival below you, ×3 more for first place, ×2 per crown.
 function lWorld() {
   if (!S.wi || !townUnlocked()) return 0;
   const t = performance.now(); if (t - wiCacheT < 500) return wiCacheL;
   wiCacheT = t; const r = wiRank(), below = RIVALS.length + 1 - r;
   wiCacheSh = r === 1 ? wiSh(S.wi.me) : 0;
-  return (wiCacheL = below * Math.log10(1.5) + (r === 1 ? Math.log10(3) : 0) + S.wi.crowns * L2 + lLaurel());
+  return (wiCacheL = below * Math.log10(1.5) + (r === 1 ? Math.log10(3) : 0) + S.wi.crowns * L2);
 }
 // The leader also gets a share of each world's own log: share × 3% (≈1–1,5% at 35–50%).
 const WI_SH = 0.03;
 const lRadaSh = k => (lWorld(), wiCacheSh ? wiCacheSh * WI_SH * autoT(k) : 0);
-const lLaurel = () => S.rada ? Math.log10(1 + 0.1 * S.rada.laurels) : 0;
-// ---- 🏆 Кубок Світової ради: a weekly cup over the daily seasons ----
-// Each daily close gives everyone Cup points by place (Sunday ×2). The week rollover runs the final.
-const CUP_PTS = [10, 7, 5, 3, 2, 1];
-const CUP_PRIZE = [
-  { st: 30, r: { plat: 1 }, crown: 1, t: 'корона 👑 (×2 назавжди), платинова вівця і 30⭐' },
-  { st: 15, r: { balls: 6, x2: 2 }, t: '15⭐, 🎾×6 і 🍪×2' },
-  { st: 8, r: { balls: 4, x2: 1 }, t: '8⭐, 🎾×4 і 🍪' },
-  { st: 0, r: { balls: 2, x2: 1 }, t: '🎾×2 і 🍪' }, { st: 0, r: { balls: 2, x2: 1 }, t: '🎾×2 і 🍪' }, { st: 0, r: { balls: 2, x2: 1 }, t: '🎾×2 і 🍪' }
-];
-const weekOf = d => Math.floor((d + 3) / 7);
 const weekDay = d => (d + 3) % 7; // 0 = Monday … 6 = Sunday
 const dayStart = d => d * 864e5 + new Date().getTimezoneOffset() * 60000;
-// The Cup standings, best first (you win ties).
-function cupTable() {
-  const P = S.rada.pts;
-  return [ME_ROW, ...RIVALS].map(x => ({ id: x.id, e: x.e, n: x.n, me: !!x.me, pts: P[x.id] || 0 })).sort((a, b) => b.pts - a.pts || b.me - a.me);
-}
-// This week's matchdays for the dots: [{ d, r (your place, 0 = not played), today, sun }].
-function cupDays() {
-  const d = dayNum(), w0 = weekOf(d) * 7 - 3;
-  return Array.from({ length: 7 }, (_, i) => ({ d: w0 + i, r: S.rada.wk === weekOf(d) ? S.rada.days[w0 + i] || 0 : 0, today: w0 + i === d, sun: i === 6 }));
-}
-function cupFinal() {
-  const R = S.rada, T = cupTable(), r = T.findIndex(x => x.me) + 1;
-  let res = null;
-  if (R.pts.me > 0) {
-    const P = CUP_PRIZE[r - 1];
-    if (P.crown) { S.wi.crowns++; R.champ++; }
-    if (P.st) { S.mk.inf += P.st; S.mk.earned += P.st; }
-    grant(P.r);
-    res = { wk: R.wk, r, pts: R.pts.me, top: T[0].id, prize: P.t, at: now(), seen: 0 };
-    R.fin = res;
-    try { document.dispatchEvent(new CustomEvent('collie:cup', { detail: res })); } catch (e) {}
-  }
-  R.pts = { me: 0, cat: 0, husky: 0, poodle: 0, dachs: 0, shep: 0 }; R.days = {};
-  return res;
-}
-// Score one matchday. Rolls the week (and runs its final) first when the day belongs to a new week.
-function cupScore(day, order) {
-  const R = S.rada, finals = [];
-  if (R.wk !== weekOf(day)) { if (R.wk >= 0) { const f = cupFinal(); if (f) finals.push(f); } R.wk = weekOf(day); R.pts = { me: 0, cat: 0, husky: 0, poodle: 0, dachs: 0, shep: 0 }; R.days = {}; }
-  const m = weekDay(day) === 6 ? 2 : 1;
-  order.forEach((id, i) => { R.pts[id] = (R.pts[id] || 0) + CUP_PTS[i] * m; });
-  const r = order.indexOf('me') + 1; R.days[day] = r; R.votes += CUP_PTS[r - 1] * m;
-  return finals;
-}
-// Daily reward for place r: ⭐ for the podium and a 🌿 laurel for first (⭐ instead once you hold ten).
-function wiDayReward(r) {
-  const R = S.rada, st = [20, 10, 5][r - 1] || 0; let laurel = 0, extra = 0;
-  if (r === 1) { if (R.laurels < LAUREL_MAX) { R.laurels++; laurel = 1; } else extra = 10; }
-  if (st + extra) { S.mk.inf += st + extra; S.mk.earned += st + extra; }
-  return { st: st + extra, laurel };
-}
+// Reward for closing day d at place r.
+const CROWN_DAY = 6; // Sunday
+const wiDayReward = (r, d) => r === 1 ? (weekDay(d) === CROWN_DAY ? { crown: 1, stars: 20 } : { stars: 30 }) : { stars: [0, 10, 5][r - 1] || 0 };
 let wiLastChange = null;
 const wiRankChange = () => wiLastChange; // { from, to, season, at } of the last rank change seen while playing
 function wiSeason() {
-  const W = S.wi, R = S.rada, d = dayNum(); if (W.season === d) return;
+  const W = S.wi, d = dayNum(); if (W.season === d) return;
   let order = null;
   if (W.season > 0 && W.riv.length && W.me > 0 && d > W.season) {
     order = wiBoard().map(x => x.id);
     const r = order.indexOf('me') + 1, days = [W.season];
     // Days you missed are scored at the place you held (at most a week back).
     for (let x = Math.max(W.season + 1, d - 7); x < d; x++) days.push(x);
-    let st = 0, laurels = 0; const finals = [];
+    let stars = 0, crowns = 0;
     days.forEach((day, i) => {
-      const g = wiDayReward(r); st += g.st; laurels += g.laurel;
-      finals.push(...cupScore(day, order));
-      W.hist.unshift({ d: day, r, v: Math.round(W.me), s: wiSh(W.me), held: i ? 1 : 0 });
+      const g = wiDayReward(r, day); stars += g.stars; crowns += g.crown || 0;
+      W.hist.unshift({ d: day, r, v: Math.round(W.me), s: wiSh(W.me), held: i ? 1 : 0, crown: g.crown || 0 });
     });
     W.hist.length = Math.min(W.hist.length, 10);
-    if (R.wk !== weekOf(d)) { const f = cupFinal(); if (f) finals.push(f); R.wk = weekOf(d); }
-    const fin = finals[finals.length - 1], win = finals.some(f => f.r === 1), n = days.length;
-    const rw = [st ? `${st}⭐` : '', laurels ? `🌿 ${laurels > 1 ? '×' + laurels + ' ' : ''}лавр (+10% усім світам назавжди)` : ''].filter(Boolean).join(' і ');
+    addStars(stars); W.crowns += crowns;
+    const n = days.length, rw = [crowns ? `${crowns > 1 ? crowns + ' ' : ''}👑 (усі світи ×${num(Math.pow(2, crowns))} назавжди)` : '', stars ? `${stars}⭐` : ''].filter(Boolean).join(' і ');
     const text = `Імперія К’юті Патуті мала <b>${pctTxt(wiSh(W.me))}</b> частки Ради і посіла <b>${r} місце</b> з ${RIVALS.length + 1}.`
       + (n > 1 ? `<br>Рада тримала твоє місце ще ${n - 1} ${plural(n - 1, 'день', 'дні', 'днів')}: кожен зараховано як #${r}.` : '')
       + (rw ? `<br>Нагорода: <b>${rw}</b>.` : '')
-      + `<br>Кубок Світової ради: +${CUP_PTS[r - 1]} ${plural(CUP_PTS[r - 1], 'очко', 'очки', 'очок')} за день${n > 1 ? ' (за кожен)' : ''}.`
-      + (fin ? `<br><br>🏆 <b>Фінал Кубка: ${fin.r} місце</b> (${fin.pts} очок). Приз: <b>${fin.prize}</b>.` : '');
-    setTimeout(() => (sfx[win ? 'crown' : r <= 3 ? 'podium' : 'coins'](), buzz(win || r === 1 ? [60, 40, 60, 40, 160] : [30, 40, 60]),
-      modal({ emoji: win ? '🏆' : r === 1 ? '🌿' : r <= 3 ? '🏅' : '🌍', title: `Сезон Світової ради: #${r}${win ? ' · Кубок твій!' : ''}`, text })), 1500);
+      + (crowns ? '' : `<br>Корону 👑 отримує той, хто перший у неділю опівночі.`);
+    setTimeout(() => (sfx[crowns ? 'crown' : r <= 3 ? 'podium' : 'coins'](), buzz(r === 1 ? [60, 40, 60, 40, 160] : [30, 40, 60]),
+      modal({ emoji: crowns ? '👑' : r <= 3 ? '🏅' : '🌍', title: `День Світової ради: #${r}${crowns ? ' · корона твоя!' : ''}`, text })), 1500);
   }
-  if (R.wk < 0 || R.wk !== weekOf(d)) { if (R.wk >= 0 && R.wk !== weekOf(d)) cupFinal(); R.wk = weekOf(d); }
   // New season: everyone starts near zero, in the order of the last close (30 s of pace per place).
   W.season = d; W.uses = {}; W.par = Math.max(1, wiPassive()); const P = W.par;
   if (order) { const v = id => (order.length - 1 - order.indexOf(id)) * P * 30 + rand(0, 10) * P; W.me = v('me'); W.riv = RIVALS.map(x => ({ id: x.id, v: v(x.id) })); }
@@ -207,7 +145,7 @@ function wiOffline(sec) {
 function rivalMoves(tn) {
   if (!S.wi || !townUnlocked() || tn < rivalNext || !S.wi.riv.length) return;
   rivalNext = tn + rand(200, 420) * 1000;
-  const R = mkPick(RIVALS), open = MK_KEYS.filter(mkOpen), k = mkPick(open), W = MK_W[k], r = Math.random(), id = 'r' + tn.toString(36);
+  const R = mkPick(RIVALS), open = W5.filter(mkOpen), k = mkPick(open), W = MK_W[k], r = Math.random(), id = 'r' + tn.toString(36);
   const st = S.wi.riv.find(x => x.id === R.id);
   let n;
   if (r < 0.5) {
@@ -220,22 +158,16 @@ function rivalMoves(tn) {
     n = { t: `${rivalSay(R, st)} · +${pctTxt(d)} частки їм`, riv: R.id };
   }
   n.at = tn; n.id = id; S.mk.news.unshift(n); if (S.mk.news.length > 8) S.mk.news.length = 8;
-  toast(n.t + (n.deal || n.fix ? ' · Імперія → Ринки' : ''), n.deal || n.fix ? () => toEmp('mk') : null); if (n.bad) sfx.error(); else sfx.sparkle();
+  toast(n.t + (n.deal || n.fix ? ' · Імперія' : ''), n.deal || n.fix ? () => toEmp('mk') : null); if (n.bad) sfx.error(); else sfx.sparkle();
   mapLive(true);
 }
-// Influence operations: spend what you have to win the race. Gains are a share of the season's leader
-// (at least 30 min of the season's pace), so they stay meaningful however big the numbers get.
-const wiZ = () => Math.max(S.wi.me, ...S.wi.riv.map(r => r.v), wiK() * 1800);
-const wiOpGain = (pct, min) => Math.round(Math.max(min, pct * wiZ()));
+// What ⭐ buy in the Council: lobbying. The price climbs with every use and resets each day (S.wi.uses).
+const LOBBY_SH = 0.03;
 const WI_OPS = [
-  { id: 'media', e: '📺', n: 'Медіа-кампанія', d: () => `+${pctTxt(wiEff(0.05, 'me'))} частки Ради: відбираєш у всіх суперників`, cur: 'cap', need: () => ecoOn(), go: () => `+${pctTxt(wiTake(0.05, 'me'))} частки Ради`, cost: u => Math.max(Math.log10(100), capNetL() + Math.log10(120)) + u * L2 },
-  { id: 'council', e: '🏛️', n: 'Лобі у Світовій раді', d: () => `+${pctTxt(wiEff(0.03, 'me'))} частки Ради`, cur: 'inf', need: () => true, go: () => `+${pctTxt(wiTake(0.03, 'me'))} частки Ради`, cost: u => Math.ceil(2 * Math.pow(1.5, u)) },
-  { id: 'spy', e: '🕵️', n: 'Шпигунство', d: 'лідер (вище за тебе) втрачає 15% свого впливу', cur: 'cap', need: () => ecoOn(), go: () => { const top = wiBoard().find(x => !x.me && x.v > S.wi.me); if (!top) return 'Ти вже лідер — шпигувати нема за ким'; const r = S.wi.riv.find(x => x.id === top.id); const s0 = wiSh(r.v); r.v *= 0.85; wiCacheT = -1e9; frameN++; return `${top.e} ${top.n}: частка ${pctTxt(s0)} → ${pctTxt(wiSh(r.v))}`; }, cost: u => Math.max(Math.log10(100), capRateL() + Math.log10(90)) + u * Math.log10(1.3) }
+  { id: 'council', e: '🏛️', n: 'Лобі у Світовій раді', d: () => `+${pctTxt(wiEff(LOBBY_SH, 'me'))} частки Ради`, go: () => `+${pctTxt(wiTake(LOBBY_SH, 'me'))} частки Ради`, cost: u => Math.ceil(2 * Math.pow(1.5, u)) }
 ];
 function wiOp(O, btn) {
-  const u = S.wi.uses[O.id] || 0, c = O.cost(u);
-  if (!O.need()) { deny(btn); return toast('Спершу відкрий Олігархат: Імперія → 🏦'); }
-  if (O.cur === 'inf' ? !mkSpend(c, btn) : !ecoSpend(c, btn, O.cur)) return;
+  const u = S.wi.uses[O.id] || 0; if (!spendStars(O.cost(u), btn)) return;
   S.wi.uses[O.id] = u + 1;
   const r0 = wiRank(), before = incL('main'), t = O.go(), r1 = wiRank();
   if (r1 < r0) burst('main', before, `Ти піднявся на #${r1} у Світовій раді!`, 'overtake'); else { toast(`${O.e} ${t}`); sfx.coins(); }
@@ -249,11 +181,10 @@ function renderWorld(node, upd) {
   upd.push(() => {
     const r = wiRank();
     setText(big, `🌍 ${pctTxt(wiSh(W.me))} · #${r}`);
-    setText(sub, `пасивно +${num(Math.round((W.rate || wiPassive()) * 60))}🌍/хв · сезон закінчиться через ${durLong(end() / 1000)}`);
-    const ll = lLaurel(), lv = S.rada.laurels;
-    setText(dom, `Бонус за місце: усі світи ×${xN(lWorld() - W.crowns * L2 - ll)}${W.crowns ? ` · корони 👑×${W.crowns}: ще ×${xN(W.crowns * L2)}` : ''}${lv ? ` · лаври 🌿×${lv}: ще ×${xN(ll)}` : ''}. Перше місце дня дає 🌿 лавр (+10%, до ${LAUREL_MAX}), перемога в Кубку тижня — корону 👑 (×2 назавжди).`);
+    setText(sub, `пасивно +${num(Math.round((W.rate || wiPassive()) * 60))}🌍/хв · день закриється через ${durLong(end() / 1000)}`);
+    setText(dom, `Бонус за місце: усі світи ×${xN(lWorld() - W.crowns * L2)}${W.crowns ? ` · корони 👑×${W.crowns}: ще ×${xN(W.crowns * L2)}` : ''}. Опівночі: перше місце 30⭐, друге 10⭐, третє 5⭐. Перше місце в неділю — корона 👑 (×2 назавжди) і 20⭐.`);
   });
-  // Rival moves you can answer right now (the same ones as in Ринки news).
+  // Rival moves you can answer right now (the same ones as in the news feed).
   const tn = now(), live = S.mk.news.filter(n => n.riv && (n.deal || n.fix) && !n.done && n.until > tn);
   if (live.length) node.append(h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, '⚔️ Ходи суперників'),
     h('div', { class: 'riv-live' }, live.map(n => { const when = h('small'), row = h('div', { class: n.bad ? 'bad' : '' }, h('div', null, h('span', null, n.t), when)); row.append(newsAct(n, row, when, upd)); return row; }))));
@@ -270,31 +201,13 @@ function renderWorld(node, upd) {
   };
   draw(); upd.push(draw);
   node.append(h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, '🌍 Рейтинг дня'), h('small', null, 'Шість імперій ділять 100% впливу Ради: що забереш ти, втратять суперники. Що більша твоя частка, то менше дають дії'), pie, monoNote, board));
-  // The weekly Cup: matchday dots and the points table.
-  const DN = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'], dots = h('div', { class: 'cup-days' }), cup = h('div', { class: 'cup-t' });
-  const drawCup = () => {
-    const D = cupDays(), T = cupTable(), r = wiRank(), key = D.map(x => x.r).join() + r + T.map(x => x.id + x.pts).join();
-    if (cup.dataset.k === key) return; cup.dataset.k = key; dots.innerHTML = ''; cup.innerHTML = '';
-    D.forEach((x, i) => dots.append(h('i', { class: (x.r === 1 ? 'won' : '') + (x.today ? ' today' : ''), title: x.sun ? 'Неділя: очки ×2' : '' },
-      h('span', null, DN[i] + (x.sun ? ' ×2' : '')), h('b', null, x.r ? '#' + x.r : x.today ? '#' + r + '…' : '·'))));
-    T.forEach((x, i) => cup.append(h('div', { class: 'wi-row' + (x.me ? ' me' : '') },
-      h('span', { class: 'wi-pl' }, '#' + (i + 1)), h('span', { class: 'wi-n' }, `${x.e} ${x.n}`), h('b', null, `${x.pts} оч.`))));
-  };
-  drawCup(); upd.push(drawCup);
-  node.append(h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, '🏆 Кубок Світової ради · фінал у неділю'), dots, cup,
-    h('div', { class: 'ol-note' }, `Щодня о півночі місця дають очки: ${CUP_PTS.join(' · ')} (у неділю ×2). Переможець тижня отримує корону 👑, платинову вівцю і 30⭐.${S.rada.champ ? ` Твоїх Кубків: ${S.rada.champ}.` : ''}`)));
-  // Operations.
-  const pasNote = h('div', { class: 'ol-note' });
-  upd.push(() => { const p = wiPassiveParts(); setText(pasNote, `Щосекунди: +${num(Math.round(p.sum * 10) / 10)}🌍 = (база ${num(Math.round(p.base * 10) / 10)} + касти ${num(Math.round(p.castes * 10) / 10)}) × офшори ×${num(p.off)}. Ще вплив дають нові ⭐, ажіотаж, контракти, альянси й відбиті атаки суперників.`); });
-  const btn = (label, on, ok) => { const b = h('button', { class: 'act sm' }, label); b.addEventListener('click', () => on(b)); if (ok) refsCost(b, ok); return b; };
-  const ops = WI_OPS.map(O => {
-    const u = W.uses[O.id] || 0, c = O.cost(u), ok = O.need();
-    const label = !ok ? '🔒' : O.cur === 'inf' ? `${c}⭐` : O.cur === 'cap' ? capMoney(c) : blkMoney(c);
-    return h('div', { class: 'mk-sk' }, h('b', null, `${O.e} ${O.n}`), h('small', null, (typeof O.d === 'function' ? O.d() : O.d) + (ok ? (u ? ` · сьогодні вже ${u} ${plural(u, 'раз', 'рази', 'разів')}, наступний дорожчий` : '') : ' · потрібен Олігархат')),
-      btn(label, b => wiOp(O, b), () => ok && (O.cur === 'inf' ? S.mk.inf >= c : O.cur === 'cap' ? S.eco.cap >= c : S.eco.blk >= c)));
-  });
-  node.append(h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, '🎯 Операції впливу'), ...ops,
-    pasNote));
-  if (W.hist.length) node.append(h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, '📜 Минулі сезони'),
-    h('div', { class: 'mk-tags' }, W.hist.map(x => h('span', { class: 'mk-tag' }, `${x.r === 1 ? '🌿' : '#' + x.r} · ${x.s != null ? pctTxt(x.s) : num(x.v) + '🌍'}${x.held ? ' · пауза' : ''}`)))));
+  // Lobbying.
+  const O = WI_OPS[0], u = W.uses[O.id] || 0, c = O.cost(u), lb = h('button', { class: 'act sm' }, `${num(c)}⭐`);
+  lb.addEventListener('click', () => wiOp(O, lb)); refsCost(lb, () => S.stars >= c);
+  const pas = h('div', { class: 'ol-note' });
+  upd.push(() => setText(pas, `Щосекунди: +${num(Math.round(wiPassive() * 10) / 10)}🌍 від доріг, досягнень і корон. Ще вплив дають нові рекорди ⭐, ажіотаж, контракти, альянси й відбиті атаки суперників.`));
+  node.append(h('div', { class: 'mk-sec' }, h('div', { class: 'mk-sk' }, h('b', null, '🏛️ Лобі у Світовій раді'),
+    h('small', null, `+${pctTxt(wiEff(LOBBY_SH, 'me'))} частки Ради${u ? ` · сьогодні вже ${u} ${plural(u, 'раз', 'рази', 'разів')}, наступний дорожчий` : ''}`), lb), pas));
+  if (W.hist.length) node.append(h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, '📜 Минулі дні'),
+    h('div', { class: 'mk-tags' }, W.hist.map(x => h('span', { class: 'mk-tag' }, `${x.crown ? '👑' : '#' + x.r} · ${x.s != null ? pctTxt(x.s) : num(x.v) + '🌍'}${x.held ? ' · пауза' : ''}`)))));
 }

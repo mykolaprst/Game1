@@ -15,8 +15,7 @@ function buyBiz(i, btn) {
   const n = buyCount(i), c = costFor(i, n);
   if (S.money < c) return deny(btn);
   const before = milestonesHit(i), wasZero = !S.biz[i].lvl;
-  S.money = lsub(S.money, c); S.biz[i].lvl += n; lastBuyAt = now();
-  track('levels', n);
+  S.money = lsub(S.money, c); S.biz[i].lvl += n; track('levels', n);
   if (wasZero) {
     celebrate(`${BIZ[i].e} ${BIZ[i].name} відкрито! Тапни по іконці, щоб заробити.`, 'fanfare');
     updatePhase();
@@ -31,7 +30,7 @@ function buyBiz(i, btn) {
 function hire(i, btn) {
   if (S.biz[i].mgr) return;
   if (S.money < LG(MANAGERS[i].cost) || !S.biz[i].lvl) return deny(btn);
-  S.money = lsub(S.money, LG(MANAGERS[i].cost)); S.biz[i].mgr = true; lastBuyAt = now();
+  S.money = lsub(S.money, LG(MANAGERS[i].cost)); S.biz[i].mgr = true;
   sfx.bark(); buzz([20, 60, 20]);
   const r = btn.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top, 50);
   toast(`${MANAGERS[i].name} тепер керує: ${BIZ[i].name}`);
@@ -42,7 +41,7 @@ function buyUpg(u, btn, bulk) {
   if (S.upg.includes(u)) return false;
   const c = upgAt(u).lc;
   if (S.money < c) { if (!bulk) deny(btn); return false; }
-  S.money = lsub(S.money, c); S.upg.push(u); lastBuyAt = now();
+  S.money = lsub(S.money, c); S.upg.push(u);
   if (bulk) return true;
   sfx.buy(); buzz(22);
   renderList(); save();
@@ -51,7 +50,7 @@ function buyUpg(u, btn, bulk) {
 function buyTap(btn, bulk) {
   const c = tapLc(S.tap);
   if (S.money < c) { if (!bulk) deny(btn); return false; }
-  S.money = lsub(S.money, c); S.tap++; lastBuyAt = now();
+  S.money = lsub(S.money, c); S.tap++;
   if (bulk) return true;
   sfx.buy(); buzz(22);
   renderList(); save();

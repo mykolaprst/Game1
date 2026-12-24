@@ -14,14 +14,19 @@ function setCloud(st) {
   cloud.st = st; const b = $('setBtn'); b.dataset.cloud = st;
   b.title = { local: 'Налаштування', connecting: 'Налаштування · хмара підключається', waiting: 'Налаштування · хмара не відповідає', ok: 'Налаштування · прогрес у хмарі', error: 'Налаштування · хмара недоступна' }[st];
 }
-const isNewer = r => r && ((r.resetAt || 0) > (S.resetAt || 0) || ((r.resetAt || 0) === (S.resetAt || 0) && r.total > S.total + 4.3e-5));
+// A newer reset wins; otherwise more lifetime earnings win (they only ever grow; the basket waiting to be collected counts too).
+// A save written by an older game version has to lead by ×10: it must not roll back a migrated one over small change.
+const lifeL = s => ladd(s.total, s.pending);
+const isNewer = (r, v = r && r.v) => !!r && ((r.resetAt || 0) > (S.resetAt || 0)
+  || ((r.resetAt || 0) === (S.resetAt || 0) && lifeL(r) > lifeL(S) + (v < S.v ? 1 : 4.3e-5)));
 function considerRemote(saveDoc) {
   if (!saveDoc || typeof saveDoc.json !== 'string') return false;
-  let remote = null;
-  try { remote = normalize(JSON.parse(saveDoc.json)); } catch (e) {}
-  // Newer reset wins; otherwise more lifetime earnings wins (it only ever grows).
-  if (isNewer(remote)) { adopt(remote); return true; }
-  return false;
+  try {
+    const v = JSON.parse(saveDoc.json).v || 2, remote = normalize(JSON.parse(saveDoc.json));
+    if (!isNewer(remote, v)) return false;
+    if (v < 4) keepPre5(saveDoc.json);
+    adopt(remote); return true;
+  } catch (e) { return false; }
 }
 async function cloudInit() {
   const c = window.claude;
@@ -85,7 +90,7 @@ async function linkCode(raw) {
   if (r.status !== 200) return 'Сервер не відповів, спробуй пізніше';
   const doc = r.data && r.data.save;
   let remote = null;
-  try { remote = doc && normalize(JSON.parse(doc.json)); } catch (e) {}
+  try { remote = doc && readSave(doc.json); } catch (e) {}
   cloud.code = code; store.set(SYNC_KEY, code); cloud.ready = true; cloud.last = '';
   if (remote) adopt(remote); else cloudSave();
   setCloud('ok');
@@ -93,21 +98,21 @@ async function linkCode(raw) {
 }
 function adopt(remote) {
   backup();
-  S = remote; heat = 0; frenzyUntil = 0; race = null;
+  S = remote; heat = 0; frenzyUntil = 0;
   // The new save may not have the world the player is looking at; go back to the farm.
   if (world !== 'main') { world = 'main'; ltab = 'biz'; delete scene.dataset.world; dogEl.firstChild.src = ART.hero; }
   const away = (now() - (S.saved || now())) / 1000;
   catchUp(away); save();
   updatePhase(); renderTabs(); renderList(); renderEvents();
   toast('☁️ Прогрес завантажено з хмари');
-  if (has(S.pending)) setTimeout(showBasket, 400);
+  if (S.mig) setTimeout(showMigration, 400); else if (has(S.pending)) setTimeout(showBasket, 400);
 }
 async function cloudSave() {
   if (!cloud.ready) return;
   if (cloud.writing) { cloud.again = true; return; }
   const json = JSON.stringify(S), cmp = json.replace(/"saved":\d+,?/, '');
   if (cmp === cloud.last) return;
-  const doc = { json, total: Math.max(0, S.total), lt: 1, resetAt: S.resetAt || 0, savedAt: now() };
+  const doc = { json, total: Math.max(0, lifeL(S)), lt: 1, resetAt: S.resetAt || 0, savedAt: now() };
   cloud.writing = true;
   try {
     if (cloud.mode === 'artifact' && cloud.ref) { await cloud.ref.set(doc); cloud.last = cmp; setCloud('ok'); }

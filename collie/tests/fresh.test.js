@@ -60,19 +60,67 @@ module.exports = [
     }
   },
   {
-    name: 'cookie boosts stack into one chip, capped',
+    name: 'treats: cookie boosts stack into one chip, capped',
     async run(t) {
       const g = await t.open({ state: null });
       await closeModals(g.page);
       const r = await g.E(() => {
-        const C = window.__collie; C.S.inv.x2 = 14; const m = [];
+        const C = window.__collie; C.S.treats = 14; const m = [];
         for (let i = 0; i < 14; i++) { C.useTreat('x2', document.body); const b = C.S.boosts.find(x => x.label === 'Печиво'); m.push(b ? b.mult : 0); }
-        return { m, n: C.S.boosts.filter(x => x.label === 'Печиво').length, chips: document.querySelectorAll('#events .boost').length };
+        return { m, left: C.S.treats, none: C.useTreat('x2', document.body), n: C.S.boosts.filter(x => x.label === 'Печиво').length, chips: document.querySelectorAll('#events .boost').length };
       });
       assert(r.n === 1, 'cookie boosts should merge into one, got ' + r.n);
       assert(Math.max(...r.m) <= 11, 'cookie multiplier above cap 11: ' + r.m.join(','));
+      assert(r.left === 0 && r.none === false, 'each use must cost one treat, and none left must refuse: ' + JSON.stringify(r));
       assert(r.chips >= 1, 'no boost chip in the event strip');
       t.note('mults ' + r.m.join(','));
+    }
+  },
+  {
+    name: 'treats: the hourglass pays an hour, the whistle taps, a wrong kind costs nothing',
+    async run(t) {
+      const g = await t.open({ state: null }); await closeModals(g.page);
+      const r = await g.E(() => {
+        const C = window.__collie, S = C.S; S.treats = 3; S.biz[0].lvl = 50; S.biz[0].mgr = true; S.money = 1;
+        const bad = C.useTreat('nope'), l0 = S.treats, inc = C.perSec(), m0 = S.money; C.useTreat('warp', document.body);
+        const gain = Math.log10(10 ** S.money - 10 ** m0) - inc; C.useTreat('auto', document.body);
+        return { bad, l0, gain, left: S.treats, auto: autoUntil > Date.now() };
+      });
+      assert(r.bad === false && r.l0 === 3, 'an unknown kind used a treat');
+      assert(Math.abs(r.gain - Math.log10(3600)) < 0.01, 'hourglass should give 1 h of income, gave 10^' + r.gain + ' s');
+      assert(r.left === 1 && r.auto, 'whistle did not start: ' + JSON.stringify(r));
+    }
+  },
+  {
+    name: 'shop: ⭐ prices, unlocks, max level',
+    async run(t) {
+      const g = await t.open({ state: null }); await closeModals(g.page);
+      const r = await g.E(() => {
+        const C = window.__collie, S = C.S, X = id => C.SHOP.find(x => x.id === id), b = document.createElement('button'); S.stars = 0;
+        const poor = (C.buyItem(X('squeak'), b), S.shop.squeak || 0);
+        S.stars = 1e6; const c = C.itemCost(X('squeak'), 0), s0 = S.stars; C.buyItem(X('squeak'), b); const paid = s0 - S.stars;
+        for (let i = 0; i < 20; i++) C.buyItem(X('frisbee'), b);
+        const s1 = S.stars; C.buyItem(X('yarn'), b);
+        const rising = C.SHOP.every(x => { for (let l = 1; l < (x.max || 60); l++) if (!(C.itemCost(x, l) > C.itemCost(x, l - 1))) return false; return !x.max || C.itemCost(x, x.max) === null; });
+        return { poor, c, paid, squeak: S.shop.squeak, fr: S.shop.frisbee, yarn: S.shop.yarn || 0, same: s1 === S.stars, rising };
+      });
+      assert(r.poor === 0, 'bought without ⭐'); assert(r.paid === r.c && r.squeak === 1, 'wrong price: ' + JSON.stringify(r));
+      assert(r.fr === 10, 'capped item went past its max: ' + r.fr); assert(r.yarn === 0 && r.same, 'a locked item was sold');
+      assert(r.rising, 'prices do not rise, or a maxed item still has a price');
+    }
+  },
+  {
+    name: 'daily: three tasks open the chest once',
+    async run(t) {
+      const g = await t.open({ state: null }); await closeModals(g.page);
+      const r = await g.E(() => {
+        const C = window.__collie, S = C.S, b = document.createElement('button'), d = S.daily; d.ids = [0, 4, 5]; d.prog = [0, 0, 0];
+        C.claimDaily(b); const early = d.claimed; track('taps', 1000); track('levels', 50); track('orders', 2); C.claimDaily(b); const part = d.claimed;
+        track('orders'); const s0 = S.stars, t0 = S.treats; C.claimDaily(b); const s1 = S.stars; C.claimDaily(b);
+        return { early, part, prog: d.prog, claimed: d.claimed, stars: s1 - s0, treats: S.treats - t0, twice: S.stars !== s1 };
+      });
+      assert(!r.early && !r.part, 'the chest opened before all three were done'); assert(r.prog.join() === '300,50,3', 'progress: ' + r.prog);
+      assert(r.claimed && r.stars === 6 && r.treats === 2 && !r.twice, 'chest reward: ' + JSON.stringify(r));
     }
   },
   {

@@ -1,42 +1,42 @@
 'use strict';
 // ================= GOLDEN SHEEP & RUNAWAYS =================
-// kind: 'gold' (normal), 'rain' (Breakthrough shower: coins only, several at once). 4% of normal ones are platinum.
-function spawnGold(kind = 'gold') {
-  const rain = kind === 'rain', plat = !rain && Math.random() < 0.04;
+// 4% of them are platinum: a rare one that brings 10⭐.
+function catchGold(e, g) { // removes the sheep and returns where it was caught, in scene coordinates
+  e.stopPropagation();
+  const r = scene.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  g.remove(); if (gold === g) gold = null;
+  track('gold'); sfx.gold(); buzz([60, 30, 90]);
+  return [x, y];
+}
+function releaseGold(g) {
+  scene.append(g); gold = g; sfx.sparkle();
+  setTimeout(() => { g.remove(); if (gold === g) gold = null; }, 4400);
+}
+function spawnGold() {
+  const plat = Math.random() < 0.04;
   const g = h('button', { class: 'gold-sheep' + (plat ? ' plat' : ''), 'aria-label': plat ? 'Платинова вівця' : 'Золота вівця', style: `left:0;top:${rand(24, 120)}px` }, img(plat ? ART.plat : ART.gold));
   g.addEventListener('pointerdown', e => {
-    e.stopPropagation();
-    const r = scene.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    g.remove(); if (gold === g) gold = null;
-    if (!rain) track('gold');
-    sfx.gold(); buzz([60, 30, 90]); confetti(e.clientX, e.clientY, rain ? 25 : 60, plat ? ['#e8e8ff', '#c9c9e8', '#ffffff'] : ['#ffd23f', '#ffb400', '#fff3c4']);
-    if (plat) { grant({ plat: 1 }); quake(); floatText(x, y, '+1 \uE001 платинова!', 'big'); celebrate('\uE001 Платинова вівця! Її можна обміняти на унікальне покращення', 'fanfare'); return; }
-    if (rain) { brk && brk.caught++; const v = incomeFor(20); earn(v); floatText(x, y, '+' + money(v), 'big'); if (Math.random() < 0.06) { grant({ balls: 1 }); toast('🎾 У вівці був м’ячик!'); } return; }
-    const ball = Math.random() < 0.1 ? ' і 🎾 ' + grant({ balls: 1 }) : '';
-    const st = starBonus(1);
-    if (Math.random() < 0.5) { const v = incomeFor(120); earn(v); floatText(x, y, '+' + money(v), 'big'); toast(`✨ Золота вівця: ${money(v)}${ball}${st}`); }
-    else { addBoost(7, 30, 'Золото'); floatText(x, y, '×7 на 30 с', 'big'); toast(`✨ Золота вівця: прибуток ×7!${ball}${st}`); }
+    const [x, y] = catchGold(e, g);
+    confetti(e.clientX, e.clientY, 60, plat ? ['#e8e8ff', '#c9c9e8', '#ffffff'] : ['#ffd23f', '#ffb400', '#fff3c4']);
+    if (plat) { addStars(10); quake(); floatText(x, y, '+10⭐', 'big'); celebrate('⭐ Платинова вівця! +10⭐', 'fanfare'); return; }
+    addStars(1);
+    if (Math.random() < 0.5) { const v = incomeFor(120); earn(v); floatText(x, y, '+' + money(v), 'big'); toast(`✨ Золота вівця: ${money(v)} · +1⭐`); }
+    else { addBoost(7, 30, 'Золото'); floatText(x, y, '×7 на 30 с', 'big'); toast('✨ Золота вівця: прибуток ×7! · +1⭐'); }
   });
-  scene.append(g); if (!rain) gold = g;
-  setTimeout(() => { g.remove(); if (gold === g) gold = null; }, rain ? 3600 : 4400);
-  sfx.sparkle();
+  releaseGold(g);
 }
 // Gold sheep in the other worlds: pays two minutes of that world's income (or a few levels' worth when idle).
 function spawnLayerGold(k) {
   const g = h('button', { class: 'gold-sheep', 'aria-label': 'Золота вівця', style: `left:0;top:${rand(24, 120)}px` }, img(ART.gold));
   g.addEventListener('pointerdown', e => {
-    e.stopPropagation();
-    const r = scene.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, L = LD[k].st();
-    g.remove(); if (gold === g) gold = null;
+    const [x, y] = catchGold(e, g), L = LD[k].st();
     if (!L) return;
-    track('gold'); sfx.gold(); buzz([60, 30, 90]); confetti(e.clientX, e.clientY, 60, ['#ffd23f', '#ffb400', '#fff3c4']);
+    confetti(e.clientX, e.clientY, 60, ['#ffd23f', '#ffb400', '#fff3c4']);
     const v = Math.max(ladd(lPerSec(k), 0) + Math.log10(120), L.biz[0].lvl ? lUpgAt(k, 0).lc - 1 : 0);
-    L.money = ladd(L.money, v); L.total = ladd(L.total, v);
-    floatText(x, y, '+' + lMoney(k, v), 'big'); toast(`✨ Золота вівця: ${lMoney(k, v)}${starBonus(1)}`);
+    lEarn(k, v); addStars(1);
+    floatText(x, y, '+' + money(v), 'big'); toast(`✨ Золота вівця: ${money(v)} · +1⭐`);
   });
-  scene.append(g); gold = g;
-  setTimeout(() => { g.remove(); if (gold === g) gold = null; }, 4400);
-  sfx.sparkle();
+  releaseGold(g);
 }
 function spawnEscape() {
   escape = { until: now() + 6000, got: 0, total: 3, els: [] };
