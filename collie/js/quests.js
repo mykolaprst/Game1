@@ -1,0 +1,100 @@
+'use strict';
+// ================= ORDERS =================
+function newOrder() {
+  const owned = S.biz.map((b, i) => b.lvl ? i : -1).filter(i => i >= 0);
+  const types = ['lvl', 'lvl', 'earn', 'taps', 'gold', 'herd'];
+  const type = types[Math.floor(Math.random() * types.length)];
+  const reward = Math.round(rand(120, 300));
+  if (type === 'lvl') {
+    const i = owned[Math.floor(Math.random() * owned.length)], l = S.biz[i].lvl;
+    return { type, i, need: MILESTONES.find(m => m > l) || l + 25, reward };
+  }
+  if (type === 'earn') return { type, base: S.total, got: ZERO, need: Math.max(Math.log10(200), potentialRate() + Math.log10(rand(90, 200))), reward };
+  if (type === 'taps') return { type, base: S.stats.taps, need: Math.round(rand(6, 15)) * 10, reward };
+  return { type, base: S.stats[type], need: 1, reward: reward + 120 };
+}
+function orderProgress(o) {
+  if (o.type === 'lvl') return Math.min(S.biz[o.i].lvl, o.need);
+  if (o.type === 'earn') return Math.min(o.got !== undefined && o.got !== null ? o.got : lsub(S.total, o.base), o.need);
+  if (o.type === 'taps') return Math.min(S.stats.taps - o.base, o.need);
+  return Math.min(S.stats[o.type] - o.base, o.need);
+}
+function orderText(o) {
+  if (o.type === 'lvl') return [BIZ[o.i].e, `${BIZ[o.i].name}: ${o.need} рівень`];
+  if (o.type === 'earn') return ['💰', `Заробити ${money(o.need)}`];
+  if (o.type === 'taps') return ['👆', `${o.need} тапів`];
+  if (o.type === 'gold') return ['✨', 'Злови золоту вівцю'];
+  return ['🐑', 'Зажени втікачів'];
+}
+function claimOrder(k, btn) {
+  const o = S.orders[k]; if (!o || orderProgress(o) < o.need) return deny(btn);
+  const v = incomeFor(o.reward * rewardMult()); earn(v); track('orders');
+  S.orders[k] = null; S.orderAt[k] = now() + 20000;
+  sfx.coins(); buzz([20, 30, 40]);
+  const r = btn.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top, 40, ['#ffd23f', '#2e9b4f', '#ffffff']);
+  const extra = Math.random() < 0.3 ? ' і ' + grant({ [['x2', 'warp', 'auto'][Math.floor(Math.random() * 3)]]: 1 }) : '';
+  toast(`📦 Замовлення виконано: +${money(v)}${extra}${starBonus(o.type === 'gold' || o.type === 'herd' ? 2 : 1)}`);
+  renderOrders(); save();
+}
+
+// ================= DAILY & STREAK =================
+function claimDaily(btn) {
+  const d = S.daily;
+  if (!d || d.claimed || d.ids.some((id, j) => d.prog[j] < DAILY[id].n)) return deny(btn);
+  d.claimed = true; track('dailies');
+  const st = S.streak, today = dayNum(), gap = today - st.last;
+  let note = '';
+  if (gap === 1) st.count++;
+  else if (gap === 2 && st.freezeWeek !== weekNum()) { st.count++; st.freezeWeek = weekNum(); note = '<br>Заморозка серії врятувала пропущений день ❄️'; }
+  else if (gap !== 0) { st.count++; if (st.count > 1) note = '<br>Пропуск днів не зламав серію: вона чекала на тебе на паузі 🔥'; }
+  st.last = today;
+  st.days = (st.days || []).filter(x => today - x < 7).concat(today);
+  const v = incomeFor(600); earn(v); addBoost(2, 900, 'Скриня');
+  const stars = starBonus(5 + Math.min(st.count, 10));
+  const loot = grant({ x2: 1, warp: 1, auto: Math.random() < 0.5 ? 1 : 0, balls: st.count % 3 === 0 ? 2 : 1 }) + stars.replace(' · ', ' і ');
+  sfx.fanfare(); buzz([60, 30, 90]); quake(); confetti(innerWidth / 2, innerHeight / 3, 120);
+  modal({ emoji: '🎁', title: 'Скриня дня!', text: `<b>+${money(v)}</b>, прибуток <b>×2 на 15 хвилин</b> і <b>${loot}</b>.<br>Серія: <b>${st.count} ${plural(st.count, 'день', 'дні', 'днів')}</b> (+${Math.min(st.count, 10) * 3}% до прибутку).${note}` });
+  renderList(); save();
+}
+
+// ================= OFFLINE BASKET =================
+function catchUp(seconds) {
+  ecoTick(Math.min(Math.max(0, seconds), offlineCapH() * 3600), true);
+  wiOffline(Math.max(0, seconds));
+  impTick(Math.min(Math.max(0, seconds), offlineCapH() * 3600), true);
+  if (seconds >= 30) { const st = starTick(Math.min(seconds, offlineCapH() * 3600), true); if (st >= 1) setTimeout(() => toast(`⭐ Поки тебе не було, Рада нарахувала +${Math.floor(st)}⭐ Зірок`), 4000); }
+  if (seconds < 30) { offlineCalc = true; tick(Math.max(0, seconds)); evTick(Math.max(0, seconds)); LAYERS.forEach(k => lTick(k, Math.max(0, seconds))); offlineCalc = false; return; }
+  const capped = Math.min(seconds, offlineCapH() * 3600);
+  offlineCalc = true; const got = tick(capped);
+  // The event world runs offline too, unless it ended while the player was away. Town and factory always do.
+  if (S.ev && S.ev.k === evKey()) evTick(capped);
+  LAYERS.forEach(k => lTick(k, capped));
+  offlineCalc = false;
+  if (evNotes.length) { const n = evNotes.splice(0).join(' '); setTimeout(() => toast(`${S.ev ? curW().e : '🎁'} Поки тебе не було, подія дала: ${n}`), 2500); }
+  if (!has(got)) return;
+  // Hold the money back; the player collects it with a few taps on the basket.
+  S.money = lsub(S.money, got); S.run = lsub(S.run, got); S.total = lsub(S.total, got);
+  S.pending = ladd(has(S.pending) ? S.pending : ZERO, got + Math.log10(1 + tl('lamp'))); S.pendingSec = capped; S.pendingCut = seconds > capped;
+  nightShift(capped);
+  save();
+}
+function showBasket() {
+  if (!has(S.pending) || !$('modal').hidden) return;
+  const need = 5; let n = 0;
+  const pips = h('div', { class: 'pips' }, Array.from({ length: need }, () => h('i')));
+  const label = h('p', { html: `Собаки-менеджери працювали ${dur(S.pendingSec || 0)} і назбирали <b>${money(S.pending)}</b>.${S.pendingCut ? `<br>Максимум — ${offlineCapH()} годин.` : ''}${tl('lamp') ? `<br>💡 Нічник: дохід ×${1 + tl('lamp')}.` : ''}` });
+  const basket = h('button', { class: 'basket', 'aria-label': 'Тапни кошик' }, '🧺');
+  basket.addEventListener('pointerdown', e => {
+    n++;
+    pips.children[n - 1].classList.add('on');
+    replay(basket, 'basket');
+    sfx.tap(n / need, false); buzz(12);
+    confetti(e.clientX, e.clientY, 14, ['#ffd23f', '#ffb400']);
+    if (n >= need) {
+      const v = S.pending; S.pending = ZERO; earn(v);
+      sfx.coins(); buzz([30, 40, 60]); confetti(innerWidth / 2, innerHeight / 2, 90);
+      $('modal').hidden = true; toast(`🧺 Зібрано ${money(v)}`); save();
+    }
+  });
+  modal({ emoji: null, title: 'Поки тебе не було…', node: h('div', null, label, basket, pips, h('p', null, 'Тапни кошик 5 разів, щоб зібрати')), actions: [], sticky: true });
+}

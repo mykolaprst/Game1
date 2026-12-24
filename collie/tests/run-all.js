@@ -15,7 +15,9 @@ async function runTests(tests, filters = []) {
   const browser = await lib.launch();
   fs.mkdirSync(lib.OUT, { recursive: true });
   const rows = [];
-  for (const T of tests) {
+  // Tests run JOBS at a time, each in its own browser context.
+  const queue = tests.slice(), JOBS = +(process.env.JOBS || 3);
+  const worker = async () => { for (let T; (T = queue.shift());) {
     if (filters.length && !filters.some(f => (T.file + ' ' + T.name).toLowerCase().includes(f.toLowerCase()))) continue;
     const games = [], notes = [];
     const t = {
@@ -41,7 +43,8 @@ async function runTests(tests, filters = []) {
     const row = { file: T.file, name: T.name, result, sec: ((Date.now() - t0) / 1000).toFixed(1), notes: [err, ...notes].filter(Boolean).join(' · ') };
     rows.push(row);
     console.log(`${result === 'PASS' ? 'ok  ' : 'FAIL'} ${T.file} › ${T.name} (${row.sec}s)${result === 'FAIL' ? '\n      ' + err : ''}`);
-  }
+  } };
+  await Promise.all(Array.from({ length: JOBS }, worker));
   await browser.close();
   printTable(rows);
   return rows;

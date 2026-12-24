@@ -1,0 +1,135 @@
+'use strict';
+// ================= SAVE (device + cloud) =================
+function save() {
+  S.saved = now(); store.set(SAVE, S);
+  const d = dayNum(); if (store.get(SAVE + '-day') !== d) { backup(); store.set(SAVE + '-day', d); }
+}
+// A spare copy of the save, kept before anything replaces it (cloud adopt, reset) and once a day.
+function backup() { try { localStorage.setItem(SAVE + '.bak', JSON.stringify(S)); } catch (e) {} }
+// Two cloud backends: the game's own server (Netlify, sync code) or, inside the Claude viewer, the artifact database.
+const SYNC_KEY = 'collie-sync-code';
+const cloud = { st: 'local', mode: null, ref: null, code: store.get(SYNC_KEY), ready: false, writing: false, last: '' };
+function setCloud(st) {
+  // Status rides on the settings button as a dot, so the header stays one row on phones.
+  cloud.st = st; const b = $('setBtn'); b.dataset.cloud = st;
+  b.title = { local: 'Налаштування', connecting: 'Налаштування · хмара підключається', waiting: 'Налаштування · хмара не відповідає', ok: 'Налаштування · прогрес у хмарі', error: 'Налаштування · хмара недоступна' }[st];
+}
+const isNewer = r => r && ((r.resetAt || 0) > (S.resetAt || 0) || ((r.resetAt || 0) === (S.resetAt || 0) && r.total > S.total + 4.3e-5));
+function considerRemote(saveDoc) {
+  if (!saveDoc || typeof saveDoc.json !== 'string') return false;
+  let remote = null;
+  try { remote = normalize(JSON.parse(saveDoc.json)); } catch (e) {}
+  // Newer reset wins; otherwise more lifetime earnings wins (it only ever grows).
+  if (isNewer(remote)) { adopt(remote); return true; }
+  return false;
+}
+async function cloudInit() {
+  const c = window.claude;
+  if (c && typeof c.use === 'function') return artifactInit(c);
+  if (/^https?:$/.test(location.protocol)) return serverInit();
+}
+async function artifactInit(c) {
+  setCloud('connecting');
+  let db = null, user = null, uid = null;
+  try { [db, user] = await Promise.all([c.use('db'), c.use('user')]); } catch (e) {}
+  if (!db || !user) return setCloud('local');
+  try { uid = await user.id(); } catch (e) {}
+  if (!uid) return setCloud('local');
+  try { cloud.ref = db.doc('data/users/' + uid + '/save'); } catch (e) { return setCloud('error'); }
+  cloud.mode = 'artifact';
+  const timer = setTimeout(() => { if (!cloud.ready) setCloud('waiting'); }, 10000);
+  cloud.ref.onSnapshot(snap => {
+    if (snap.metadata && (snap.metadata.fromCache || snap.metadata.hasPendingWrites)) return;
+    clearTimeout(timer);
+    if (snap.exists) considerRemote(snap.data());
+    const first = !cloud.ready; cloud.ready = true; setCloud('ok');
+    if (first) cloudSave();
+  }, () => { clearTimeout(timer); setCloud('error'); });
+}
+async function api(method, path, body, code) {
+  const r = await fetch('api/' + path, {
+    method, keepalive: method === 'PUT' && body && body.length < 60000,
+    headers: Object.assign({ 'content-type': 'application/json' }, code ? { 'x-sync-code': code } : {}),
+    body
+  });
+  let data = null; try { data = await r.json(); } catch (e) {}
+  return { status: r.status, data };
+}
+let serverRetry = null;
+async function serverInit() {
+  clearTimeout(serverRetry);
+  cloud.mode = 'server'; setCloud('connecting');
+  try {
+    if (!cloud.code) {
+      const r = await api('POST', 'new');
+      if (r.status !== 200 || !r.data || !r.data.code) throw new Error('new');
+      cloud.code = r.data.code; store.set(SYNC_KEY, cloud.code);
+    }
+    const r = await api('GET', 'save', null, cloud.code);
+    if (r.status === 404) { cloud.code = null; store.set(SYNC_KEY, null); return serverInit(); }
+    if (r.status !== 200) throw new Error('get');
+    considerRemote(r.data && r.data.save);
+    cloud.ready = true; setCloud('ok'); cloudSave();
+  } catch (e) {
+    setCloud('error');
+    serverRetry = setTimeout(serverInit, 60000);
+  }
+}
+// Switch this device to another device's sync code: load that save, then keep saving there.
+async function linkCode(raw) {
+  const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^(.{4})(.{4})(.{4})$/, '$1-$2-$3');
+  if (!/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) return 'Код має 12 символів, напр. ABCD-EFGH-JKLM';
+  let r;
+  try { r = await api('GET', 'save', null, code); } catch (e) { return 'Немає зв’язку з сервером'; }
+  if (r.status === 404 || r.status === 400) return 'Такого коду не знайдено';
+  if (r.status !== 200) return 'Сервер не відповів, спробуй пізніше';
+  const doc = r.data && r.data.save;
+  let remote = null;
+  try { remote = doc && normalize(JSON.parse(doc.json)); } catch (e) {}
+  cloud.code = code; store.set(SYNC_KEY, code); cloud.ready = true; cloud.last = '';
+  if (remote) adopt(remote); else cloudSave();
+  setCloud('ok');
+  return '';
+}
+function adopt(remote) {
+  backup();
+  S = remote; heat = 0; frenzyUntil = 0; race = null;
+  // The new save may not have the world the player is looking at; go back to the farm.
+  if (world !== 'main') { world = 'main'; ltab = 'biz'; delete scene.dataset.world; dogEl.firstChild.src = ART.hero; }
+  const away = (now() - (S.saved || now())) / 1000;
+  catchUp(away); save();
+  updatePhase(); renderTabs(); renderList(); renderEvents();
+  toast('☁️ Прогрес завантажено з хмари');
+  if (has(S.pending)) setTimeout(showBasket, 400);
+}
+async function cloudSave() {
+  if (!cloud.ready) return;
+  if (cloud.writing) { cloud.again = true; return; }
+  const json = JSON.stringify(S), cmp = json.replace(/"saved":\d+,?/, '');
+  if (cmp === cloud.last) return;
+  const doc = { json, total: Math.max(0, S.total), lt: 1, resetAt: S.resetAt || 0, savedAt: now() };
+  cloud.writing = true;
+  try {
+    if (cloud.mode === 'artifact' && cloud.ref) { await cloud.ref.set(doc); cloud.last = cmp; setCloud('ok'); }
+    else if (cloud.mode === 'server' && cloud.code) {
+      const r = await api('PUT', 'save', JSON.stringify(doc), cloud.code);
+      if (r.status === 200) { cloud.last = cmp; setCloud('ok'); }
+      else if (r.status === 409) { considerRemote(r.data && r.data.save); setCloud('ok'); }
+      else setCloud('error');
+    }
+  } catch (e) { setCloud('error'); }
+  finally { cloud.writing = false; if (cloud.again) { cloud.again = false; setTimeout(cloudSave, 1500); } }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { save(); cloudSave(); if (AC && AC.state === 'running') AC.suspend().catch(() => {}); }
+  else { if (AC && (SET.sound || SET.music)) AC.resume().catch(() => {}); catchUp((now() - S.saved) / 1000); save(); last = performance.now(); refresh(true); showBasket(); lastInput = performance.now(); schedule(); }
+});
+window.addEventListener('pagehide', () => { save(); cloudSave(); });
+setInterval(save, 5000);
+setInterval(() => { if (!document.hidden) cloudSave(); }, 45000);
+$('money').onclick = () => { SET.sci = !SET.sci; saveSettings(); sfx.tick(); toast(SET.sci ? '🔬 Числа як 1,23×10⁴⁵' : '🔤 Числа зі словами й буквами'); refresh(true); renderList(); };
+$('medalChip').onclick = () => setTab('glory');
+$('streakChip').onclick = () => setTab('goals');
+$('setBtn').onclick = openSettings;
+document.addEventListener('pointerdown', () => { if (SET.sound || SET.music) audio(); }, { once: true });
