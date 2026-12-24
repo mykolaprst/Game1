@@ -1,12 +1,8 @@
 // Prestige (retire for medals on the Glory tab).
 'use strict';
-const { assert, closeModals, badState, clickTab, tabNames, lateState } = require('./lib');
+const { assert, closeModals, badState, openTab, tabIds, lateState } = require('./lib');
 
-async function gloryTab(p) {
-  const names = await tabNames(p);
-  const i = names.findIndex(n => /Слава/.test(n)); assert(i >= 0, 'no Слава tab: ' + names.join('|'));
-  await clickTab(p, i);
-}
+const gloryTab = p => openTab(p, 'glory');
 
 module.exports = [
   {
@@ -17,11 +13,11 @@ module.exports = [
       const p = g.page; await closeModals(p);
       await gloryTab(p);
       const s0 = await g.E(() => { const S = window.__collie.S; return { medals: S.medals, resets: S.resets, town: S.town && S.town.biz.map(b => b.lvl).join(), lab: S.lab && S.lab.biz.map(b => b.lvl).join(), inf: S.mk.inf, crowns: S.wi.crowns, auto: S.auto.main.lv }; });
-      const btn = p.locator('#list .act.wide', { hasText: 'Отримати' });
+      const btn = p.locator('#list .act.wide', { hasText: 'Перезапуск' });
       assert(await btn.count() === 1, 'claim button not found (fixture should have medals to claim)');
       await btn.click(); await p.waitForTimeout(200);
-      assert(/пенсію/.test(await p.locator('#modal h2').textContent()), 'confirm modal missing');
-      await p.locator('#modal .m-actions .act', { hasText: 'Так' }).click(); await p.waitForTimeout(400);
+      assert(/нову імперію/.test(await p.locator('#modal h2').textContent()), 'confirm modal missing');
+      await p.locator('#modal .m-actions .act', { hasText: 'Почати' }).click(); await p.waitForTimeout(400);
       const h2 = await p.locator('#modal:not([hidden]) h2').textContent().catch(() => '');
       assert(/^\+/.test(h2.trim()), 'result modal should start with "+N медалей": ' + h2);
       await closeModals(p);
@@ -41,11 +37,8 @@ module.exports = [
     async run(t) {
       const g = await t.open({ state: null });
       const p = g.page; await closeModals(p);
-      await gloryTab(p);
-      const btn = p.locator('#list .act.wide').first();
-      assert(/Поки що медалей немає/.test(await btn.textContent()), 'claim button text for a new player: ' + await btn.textContent());
-      await btn.click({ force: true, timeout: 3000 }).catch(() => btn.dispatchEvent('click')); await p.waitForTimeout(200);
-      assert(!(await p.locator('#modal:not([hidden])').count()), 'confirm modal opened with nothing to claim');
+      assert(!(await tabIds(p)).includes('glory'), 'Слава is open before the first medal');
+      await g.E(() => window.__collie.retire()); await p.waitForTimeout(200);
       assert(await g.E(() => window.__collie.S.resets) === 0, 'resets changed');
     }
   }

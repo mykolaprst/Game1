@@ -9,7 +9,6 @@ const AUTO = {
   lab: { n: 'Лаборант Пробірка', done: 'став', hire: 50, open: () => !!S.lab, lock: () => 'Стане до роботи, коли відкриється Лабораторія' }
 };
 const AUTO_ART = { main: () => ART.steward, town: () => ART.toy.helmet, fab: () => ART.boatswain, port: () => ART.scientist, lab: () => ART.toy.flask };
-const AUTO_WHERE = { main: ['ферму', 'фермі'], town: ['Містечко', 'Містечку'], fab: ['Фабрику', 'Фабриці'], port: ['Порт', 'Порту'], lab: ['Лабораторію', 'Лабораторії'] };
 const autoLv = k => (S.auto && S.auto[k] && S.auto[k].lv) || 0;
 const autoStar = k => { const l = autoLv(k); return l ? Math.ceil(4 * Math.pow(1.04, l)) : AUTO[k].hire; }; // ⭐ for the next level
 const autoCan = k => AUTO[k].open() && S.stars >= autoStar(k);
@@ -117,7 +116,7 @@ function autoRun(dt) {
   // Lists with one row per purchase are rebuilt at most every 2 s, so the player's taps are not lost.
   if (autoDirty && performance.now() - autoDrawn > 2000) {
     autoDirty = false; autoDrawn = performance.now();
-    const listy = world === 'main' ? (tab === 'mgr' || (tab === 'upg' && upgView === 'money')) : isLayer(world) && world !== 'ev' && ltab !== 'links';
+    const listy = tab === 'biz' || tab === 'upg';
     if (listy && $('modal').hidden) renderList(); else refresh(true);
   }
 }

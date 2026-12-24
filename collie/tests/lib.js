@@ -137,22 +137,30 @@ async function badState(page) {
   });
 }
 
-// Worlds the loaded save can open, in nav order: main, town, fab, port, lab, ev, emp.
-const openWorlds = page => page.evaluate(() => [...document.querySelectorAll('#worlds button')].filter(b => !b.classList.contains('locked'))
-  .map(b => b.dataset.k || (b.classList.contains('wd-ev') ? 'ev' : b.classList.contains('wd-map') ? 'emp' : '?')));
-const tabNames = page => page.evaluate(() => [...document.querySelectorAll('#tabs button')].map(b => b.textContent.trim()));
+// Screens: five fixed tabs (biz, upg, goals, emp, glory); worlds are switched on biz and upg only.
+const tabIds = page => page.evaluate(() => [...document.querySelectorAll('#tabs button')].map(b => b.dataset.tab));
 // Clicks through the DOM: when a page overflows at 360 px the bottom bar can sit outside the visual viewport,
 // and a pointer click would hang; overflow itself is checked by layout.test.js.
-async function clickTab(page, i) { await page.evaluate(i => document.querySelectorAll('#tabs button')[i].click(), i); await page.waitForTimeout(250); }
+async function openTab(page, id) {
+  const ok = await page.evaluate(id => { const b = document.querySelector(`#tabs [data-tab="${id}"]`); if (b) b.click(); return !!b; }, id);
+  assert(ok, 'no tab ' + id);
+  await page.waitForTimeout(250);
+  const now = await page.evaluate(() => document.body.dataset.tab); assert(now === id, `tab ${id} opened ${now}`);
+}
+// Worlds the loaded save can open, in nav order.
+async function openWorlds(page) {
+  await openTab(page, 'biz');
+  const w = await page.evaluate(() => [...document.querySelectorAll('#worlds button')].filter(b => !b.classList.contains('locked')).map(b => b.dataset.k));
+  return w.length ? w : ['main'];
+}
 async function goWorld(page, k) {
-  if (k === 'emp') await page.locator('#worlds .wd-map').click();
-  else if (k === 'ev') await page.locator('#worlds .wd-ev').click();
-  else await page.locator(`#worlds button[data-k="${k}"]`).click();
-  await page.waitForTimeout(300);
+  if (!['biz', 'upg'].includes(await page.evaluate(() => document.body.dataset.tab))) await openTab(page, 'biz');
+  if (k !== 'main' || await page.locator('#worlds button[data-k="main"]').count()) await page.locator(`#worlds button[data-k="${k}"]`).click({ timeout: 5000 });
+  await page.waitForTimeout(250);
   return page.evaluate(() => window.__collie.world);
 }
 
 class AssertError extends Error {}
 function assert(cond, msg) { if (!cond) throw new AssertError(msg); }
 
-module.exports = { openWorlds, DIR, URL, INDEX, OUT, FIXTURE, SAVE_KEY, launch, open, closeModals, settle, overflow, badText, badState, tabNames, clickTab, goWorld, assert, readSave, lateState, lateSource, dayNum };
+module.exports = { openWorlds, DIR, URL, INDEX, OUT, FIXTURE, SAVE_KEY, launch, open, closeModals, settle, overflow, badText, badState, tabIds, openTab, goWorld, assert, readSave, lateState, lateSource, dayNum };

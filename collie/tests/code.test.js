@@ -1,7 +1,7 @@
 // Static checks of the code plus the first thing a new player must be able to do.
 'use strict';
 const fs = require('fs'), path = require('path');
-const { assert, closeModals, clickTab, DIR } = require('./lib');
+const { assert, closeModals, DIR } = require('./lib');
 
 module.exports = [
   {
@@ -20,8 +20,7 @@ module.exports = [
     async run(t) {
       const g = await t.open({}); await closeModals(g.page);
       await g.E(() => { window.__collie.S.money = 4; });
-      await clickTab(g.page, 1);
-      await g.E(() => document.querySelector('#list .item .act').click());
+      await g.E(() => document.querySelector('#list .biz .paw').click());
       assert(await g.E(() => window.__collie.S.biz[0].mgr), 'the hire button did not hire the manager');
     }
   }

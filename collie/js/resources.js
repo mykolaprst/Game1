@@ -83,26 +83,3 @@ function useTreat(kind, btn) {
   updateSceneBtns(); save();
   return true;
 }
-function openPantry() {
-  const cnt = h('b'), btns = [];
-  const sync = () => { cnt.textContent = `🍪 ${num(S.treats)}`; btns.forEach(b => setOff(b, S.treats < 1)); };
-  const rows = Object.entries(TREATS).map(([k, T]) => {
-    const btn = h('button', { class: 'act' }, '1 🍪');
-    btn.addEventListener('click', () => { useTreat(k, btn); sync(); });
-    btns.push(btn);
-    return h('div', { class: 'item', style: 'text-align:left' }, h('div', { class: 'pic' }, img(ART.t[k], 'icon')), h('div', null, h('h3', null, T.n), h('p', null, T.d)), btn);
-  });
-  sync();
-  modal({ emoji: null, title: '🎒 Ласощі', node: h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, h('div', { class: 'big' }, cnt), rows,
-    h('p', { style: 'font-size:12.5px;color:var(--dim)' }, 'Ласощі дають скриня дня, замовлення, ліги й нагороди світів. Бережи їх для моменту, коли застряг.')),
-    actions: [{ label: 'Закрити', primary: true }] });
-}
-function updateSceneBtns() {
-  const pb = $('pantryBtn'), n = S.treats;
-  if (n > 0) S.pantrySeen = 1;
-  pb.hidden = world !== 'main' || !S.pantrySeen;
-  if (!pb.hidden) { pb.innerHTML = ''; pb.append(img(ART.t.x2), num(n)); pb.classList.toggle('glow', n > 0 && goalWait() > 240); }
-  ensureLayers();
-  if (worldsSig() !== worldsKey) renderWorlds();
-  else if (evUnlocked()) { ensureEv(); const d = $('worlds').querySelector('.wd-ev .dot'); if (d) d.hidden = world === 'ev' || S.evSeen === S.ev.k; }
-}

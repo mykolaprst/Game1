@@ -34,22 +34,6 @@ function nearestGoalNow() {
 const etaL = (cost, have, rate) => has(rate) ? pw(lsub(cost, have) - rate) : Infinity;
 // Seconds to wait for the nearest goal: 0 = already affordable, Infinity = never at this income.
 function goalWait(g = nearestGoal()) { return !g || S.money >= g.cost ? 0 : etaL(g.cost, S.money, perSec()); }
-let goalKey = '';
-function renderGoal() {
-  const el = $('goalLine');
-  const g = world === 'main' && S.stats.taps > 30 ? nearestGoal() : null;
-  el.hidden = !g; if (!g) return;
-  const key = g.t;
-  if (key !== goalKey) {
-    goalKey = key; el.innerHTML = '';
-    el.append(h('div', { class: 'ge' }, g.a ? img(g.a, 'icon') : g.e), h('div', null, h('b', null, g.t), h('small', null, g.s)), h('div', { class: 'eta' }), h('div', { class: 'gb' }, h('i')));
-    el.onclick = () => { if (tab !== g.tab) setTab(g.tab); };
-  }
-  const ready = S.money >= g.cost, w = goalWait(g);
-  el.classList.toggle('ready', ready); el.classList.toggle('wall', !ready && w > 300);
-  setW(el.querySelector('.gb i'), Math.min(100, pw(S.money - g.cost) * 100) + '%');
-  setText(el.querySelector('.eta'), ready ? 'Можна!' : isFinite(w) && w < 365 * 86400 ? '≈ ' + durLong(w) : money(g.cost));
-}
 
 function tick(dt) {
   let got = ZERO;
@@ -82,11 +66,11 @@ function ensureDaily() {
   S.daily = { day, ids: pick, prog: [0, 0, 0], claimed: false };
   if (had && perk('pantry')) { const got = grant({ treats: perk('pantry') }); setTimeout(() => toast(`🍪 Комора: ${got}`), 1500); }
 }
+// All achievements reached since the last check come in one message, so an old save does not flood the player.
 function checkAch() {
-  for (const a of ACH) {
-    if (S.ach.includes(a.id) || !a.t()) continue;
-    S.ach.push(a.id); addStars(1);
-    celebrate(`${a.e} Досягнення: ${a.n} (+2% і 1⭐)`, 'fanfare');
-    return; // one per check so toasts don't overlap
-  }
+  const got = ACH.filter(a => !S.ach.includes(a.id) && a.t());
+  if (!got.length) return;
+  for (const a of got) S.ach.push(a.id);
+  addStars(got.length);
+  celebrate(got.length === 1 ? `${got[0].e} Досягнення: ${got[0].n} (+2% і 1⭐)` : `🏆 Нові досягнення: ${got.length} (+${got.length * 2}% і ${got.length}⭐)`, 'fanfare');
 }

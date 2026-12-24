@@ -1,10 +1,10 @@
 // Offline cache for the installed game. Bump VERSION on every release.
 const VERSION = 'collie-v5.0.0';
 const FILES = [
-  './', './index.html', './manifest.webmanifest', './css/game.css', './js/data.js', './js/util.js', './js/migrate.js', './js/state.js',
+  './', './index.html', './manifest.webmanifest', './css/game.css', './css/ui.css', './js/data.js', './js/util.js', './js/migrate.js', './js/state.js',
   './js/economy.js', './js/resources.js', './js/worlds.js', './js/autopilot.js', './js/progress.js', './js/actions.js', './js/tap.js',
-  './js/sheep.js', './js/quests.js', './js/sound.js', './js/fx.js', './js/nav.js', './js/lists.js', './js/markets.js', './js/empire.js',
-  './js/hq.js', './js/council.js', './js/story.js', './js/goals-glory.js', './js/refresh.js', './js/modal.js', './js/loop.js', './js/save.js',
+  './js/sheep.js', './js/quests.js', './js/sound.js', './js/fx.js', './js/markets.js',
+  './js/hq.js', './js/council.js', './js/story.js', './js/modal.js', './js/ui-shell.js', './js/ui-screens.js', './js/loop.js', './js/save.js',
   './js/debug.js', './js/boot.js', './icon.svg', './icon-192.png', './icon-512.png', './icon-180.png',
   './art/b0.webp', './art/b1.webp', './art/b2.webp', './art/b3.webp', './art/b4.webp', './art/b5.webp', './art/b6.webp', './art/b7.webp',
   './art/b8.webp', './art/b9.webp', './art/ball.webp', './art/bg-fab.webp', './art/bg-lab.webp', './art/bg-morning.webp', './art/bg-night.webp',

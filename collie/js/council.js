@@ -158,7 +158,7 @@ function rivalMoves(tn) {
     n = { t: `${rivalSay(R, st)} · +${pctTxt(d)} частки їм`, riv: R.id };
   }
   n.at = tn; n.id = id; S.mk.news.unshift(n); if (S.mk.news.length > 8) S.mk.news.length = 8;
-  toast(n.t + (n.deal || n.fix ? ' · Імперія' : ''), n.deal || n.fix ? () => toEmp('mk') : null); if (n.bad) sfx.error(); else sfx.sparkle();
+  toast(n.t + (n.deal || n.fix ? ' · Імперія' : ''), n.deal || n.fix ? () => toEmp() : null); if (n.bad) sfx.error(); else sfx.sparkle();
   mapLive(true);
 }
 // What ⭐ buy in the Council: lobbying. The price climbs with every use and resets each day (S.wi.uses).
@@ -172,42 +172,4 @@ function wiOp(O, btn) {
   const r0 = wiRank(), before = incL('main'), t = O.go(), r1 = wiRank();
   if (r1 < r0) burst('main', before, `Ти піднявся на #${r1} у Світовій раді!`, 'overtake'); else { toast(`${O.e} ${t}`); sfx.coins(); }
   save(); openMap(true);
-}
-function renderWorld(node, upd) {
-  const W = S.wi; wiSeason();
-  const big = h('div', { class: 'big' }), sub = h('small'), dom = h('div', { class: 'ol-note' });
-  node.append(h('div', { class: 'mk-top' }, h('div', null, h('small', null, 'Твоя частка Світової ради'), big, sub)), dom);
-  const end = () => { const d = new Date(); const ms = (dayNum() + 1) * 864e5 + d.getTimezoneOffset() * 60000 - d.getTime(); return ms; };
-  upd.push(() => {
-    const r = wiRank();
-    setText(big, `🌍 ${pctTxt(wiSh(W.me))} · #${r}`);
-    setText(sub, `пасивно +${num(Math.round((W.rate || wiPassive()) * 60))}🌍/хв · день закриється через ${durLong(end() / 1000)}`);
-    setText(dom, `Бонус за місце: усі світи ×${xN(lWorld() - W.crowns * L2)}${W.crowns ? ` · корони 👑×${W.crowns}: ще ×${xN(W.crowns * L2)}` : ''}. Опівночі: перше місце 30⭐, друге 10⭐, третє 5⭐. Перше місце в неділю — корона 👑 (×2 назавжди) і 20⭐.`);
-  });
-  // Rival moves you can answer right now (the same ones as in the news feed).
-  const tn = now(), live = S.mk.news.filter(n => n.riv && (n.deal || n.fix) && !n.done && n.until > tn);
-  if (live.length) node.append(h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, '⚔️ Ходи суперників'),
-    h('div', { class: 'riv-live' }, live.map(n => { const when = h('small'), row = h('div', { class: n.bad ? 'bad' : '' }, h('div', null, h('span', null, n.t), when)); row.append(newsAct(n, row, when, upd)); return row; }))));
-  // Leaderboard.
-  const board = h('div', { class: 'wi-board' }), pie = h('div', { class: 'wi-pie' }), monoNote = h('div', { class: 'ol-note' });
-  upd.push(() => { const sh = wiSh(W.me); monoNote.hidden = sh <= WI_CAP; if (sh > WI_CAP) setText(monoNote, `⚖️ Антимонопольний комітет: поки твоя частка понад ${pctTxt(WI_CAP)}, суперникам щохвилини переходить ${pctTxt(WI_DRIFT * (sh - WI_CAP))}`); });
-  const draw = () => {
-    const B = wiBoard(), T = Math.max(1, wiTot()), max = Math.max(1, B[0].v), key = B.map(x => x.id + Math.round(x.v / T * 1000)).join();
-    if (board.dataset.k === key) return; board.dataset.k = key; board.innerHTML = '';
-    pie.innerHTML = ''; B.forEach(x => pie.append(h('i', { style: `width:${(x.v / T * 100).toFixed(2)}%;background:${WI_COL[x.id]}`, title: `${x.n}: ${pctTxt(x.v / T)}` })));
-    B.forEach((x, i) => board.append(h('div', { class: 'wi-row' + (x.me ? ' me' : '') },
-      h('span', { class: 'wi-pl' }, i === 0 ? '👑' : '#' + (i + 1)), h('span', { class: 'wi-n' }, `${x.e} ${x.n}`), h('b', null, pctTxt(x.v / T)),
-      h('div', { class: 'wi-bar' }, h('i', { style: `width:${Math.max(2, x.v / max * 100)}%;background:${WI_COL[x.id]}` })))));
-  };
-  draw(); upd.push(draw);
-  node.append(h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, '🌍 Рейтинг дня'), h('small', null, 'Шість імперій ділять 100% впливу Ради: що забереш ти, втратять суперники. Що більша твоя частка, то менше дають дії'), pie, monoNote, board));
-  // Lobbying.
-  const O = WI_OPS[0], u = W.uses[O.id] || 0, c = O.cost(u), lb = h('button', { class: 'act sm' }, `${num(c)}⭐`);
-  lb.addEventListener('click', () => wiOp(O, lb)); refsCost(lb, () => S.stars >= c);
-  const pas = h('div', { class: 'ol-note' });
-  upd.push(() => setText(pas, `Щосекунди: +${num(Math.round(wiPassive() * 10) / 10)}🌍 від доріг, досягнень і корон. Ще вплив дають нові рекорди ⭐, ажіотаж, контракти, альянси й відбиті атаки суперників.`));
-  node.append(h('div', { class: 'mk-sec' }, h('div', { class: 'mk-sk' }, h('b', null, '🏛️ Лобі у Світовій раді'),
-    h('small', null, `+${pctTxt(wiEff(LOBBY_SH, 'me'))} частки Ради${u ? ` · сьогодні вже ${u} ${plural(u, 'раз', 'рази', 'разів')}, наступний дорожчий` : ''}`), lb), pas));
-  if (W.hist.length) node.append(h('div', { class: 'mk-sec' }, h('div', { class: 'sec-h', style: 'margin:0' }, '📜 Минулі дні'),
-    h('div', { class: 'mk-tags' }, W.hist.map(x => h('span', { class: 'mk-tag' }, `${x.crown ? '👑' : '#' + x.r} · ${x.s != null ? pctTxt(x.s) : num(x.v) + '🌍'}${x.held ? ' · пауза' : ''}`)))));
 }

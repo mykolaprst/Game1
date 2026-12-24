@@ -40,7 +40,6 @@ const money = a => '₴' + numL(a);
 // Elements written through setText must not be written any other way.
 const setText = (el, s) => { s = '' + s; if (el && el.__t !== s) { el.__t = s; el.textContent = s; } };
 const setHid = (el, v) => { v = !!v; if (el && el.hidden !== v) el.hidden = v; };
-const setHTML = (el, s) => { if (el && el.__h !== s) { el.__h = s; el.innerHTML = s; } };
 // Costs in log form: price of n levels starting from level L.
 const lvlCost = (B, L, n) => B.lc + (L + n) * B.lk + Math.log10(1 - Math.pow(10, -n * B.lk)) - Math.log10(B.coef - 1);
 const lvlAfford = (B, L, m) => Math.max(0, Math.floor(ladd(m - B.lc - L * B.lk + Math.log10(B.coef - 1), 0) / B.lk + 1e-9));

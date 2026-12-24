@@ -1,6 +1,6 @@
 // A brand-new player: welcome, first taps, first purchases, every farm tab.
 'use strict';
-const { assert, closeModals, badText, clickTab, tabNames } = require('./lib');
+const { assert, closeModals, badText, openTab, tabIds } = require('./lib');
 
 module.exports = [
   {
@@ -42,17 +42,17 @@ module.exports = [
     }
   },
   {
-    name: 'every farm tab renders',
+    name: 'tabs unlock step by step and render',
     async run(t) {
       const g = await t.open({ state: null });
       const p = g.page; await closeModals(p);
-      const names = await tabNames(p);
-      assert(names.length === 5, 'expected 5 farm tabs, got ' + names.join('|'));
-      for (let i = 0; i < names.length; i++) {
-        await clickTab(p, i);
-        const r = await g.E(() => ({ title: document.getElementById('tabTitle').textContent, n: document.getElementById('list').children.length }));
-        assert(r.title && r.n > 0, `tab ${names[i]}: title "${r.title}", ${r.n} items`);
-        const bad = await badText(p); assert(!bad, `tab ${names[i]} shows broken number: ${bad}`);
+      assert((await tabIds(p)).join() === 'biz,upg', 'a new player should see two tabs, got ' + await tabIds(p));
+      await g.E(() => { window.__collie.S.stats.taps = 40; }); await p.waitForTimeout(700);
+      const ids = await tabIds(p); assert(ids.join() === 'biz,upg,goals', 'after 40 taps: ' + ids);
+      for (const id of ids) {
+        await openTab(p, id);
+        assert(await g.E(() => document.getElementById('list').children.length) > 0, id + ' is empty');
+        const bad = await badText(p); assert(!bad, `tab ${id} shows broken number: ${bad}`);
       }
       await p.click('#setBtn'); await p.waitForTimeout(200);
       assert(/Налаштування/.test(await p.locator('#modal h2').textContent()), 'settings modal did not open');

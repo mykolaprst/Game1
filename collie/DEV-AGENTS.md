@@ -29,16 +29,19 @@
 
 ## Технічні факти (для всіх)
 
-- Уся гра в одному файлі `collie/index.html` (ванільний JS, без збірки). Арт лежить у `collie/art/*.webp`.
+- Гра v5 розбита на файли (ванільний JS, без збірки, працює і через file://): `index.html` лише розмітка й порядок `<script>`, `css/game.css` (основа) і `css/ui.css` (екрани), `js/*.js` у спільній області видимості. Одне ім'я оголошуємо лише в одному файлі (перевіряє `tests/code.test.js`).
+- Де що: `data` числа й таблиці · `state`/`migrate`/`save` стан, перехід зі старих сейвів, збереження · `economy`/`worlds`/`autopilot`/`resources` формули й покупки · `council`/`story`/`quests`/`sheep`/`tap` системи · `ui-shell` шапка, вкладки, оновлення · `ui-screens` п'ять екранів.
+- Ресурсів чотири: ₴ (каса світу), 🏅 медалі, ⭐ зірки (усе постійне), 🍪 ласощі. Нову валюту не додаємо.
+- П'ять сталих вкладок у кожному світі: Світ, Розвиток, Цілі, Імперія, Слава. Арт лежить у `collie/art/*.webp`.
 - Гроші зберігаються як **log10**. Помічники: `ZERO`, `ladd`, `lsub`, `lsum`, `pw`, `has`, `numL`, `money`, `lMoney`, `num`, `xN`. Ніколи не складай гроші звичайним `+`.
 - Хук доходу: `lMk(k)` = дороги + ринок + `lEco(k)` + `lStake()` + `lWorld()`. Він множить дохід кожного світу.
 - Світи: `main` (ферма) та шари `LD`: `town`, `fab`, `port`, `lab`, `ev`. Окремий екран `emp` (Імперія) має вкладки `mapView`: `mk`, `olig`, `world`, `auto`.
 - Налагодження: відкрий `index.html#debug`, у консолі буде `window.__collie` (стан `S` і ключові функції).
 - Перевірка синтаксису (з папки `collie/`):
-  `node -e "const s=require('fs').readFileSync('index.html','utf8');new Function(s.match(/<script>([\s\S]*)<\/script>/)[1])"`
-- Збірка артефакту в один файл: `python3 collie/tools/build.py <out_dir> collie`. Кожен шлях `art/x.webp` має траплятися в index.html рівно один раз.
+  `for f in collie/js/*.js; do node --check $f; done`
+- Збірка артефакту в один файл: `python3 collie/tools/build.py <out_dir> collie`. Кожен шлях `art/x.webp` має траплятися в js/css рівно один раз.
 - Playwright і Chromium уже встановлені: `require('playwright')`, `chromium.launch()`.
-- Після кожного релізу підніми `VERSION` у `collie/sw.js`.
+- Після кожного релізу підніми `VERSION` у `collie/sw.js` і онови там список FILES, якщо додав файл css чи js.
 
 ## Правила продукту
 

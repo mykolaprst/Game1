@@ -1,38 +1,30 @@
 // 360 px phone layout: no horizontal page scroll on any world/tab (light and dark), header fits.
 'use strict';
-const { assert, closeModals, overflow, tabNames, clickTab, goWorld, lateState, openWorlds } = require('./lib');
-
-const WORLDS = ['main', 'town', 'fab', 'port', 'lab', 'ev', 'emp'];
+const { assert, closeModals, overflow, tabIds, openTab, goWorld, lateState, openWorlds } = require('./lib');
 
 // Small tap targets are reported as a note, not a failure (product rule: at least 40 px).
 const smallTargets = p => p.evaluate(() => [...document.querySelectorAll('#list button, #tabs button, #worlds button, header button')]
   .filter(b => { const r = b.getBoundingClientRect(); return r.width && r.height && (r.height < 32 || r.width < 32) && getComputedStyle(b).visibility !== 'hidden'; })
   .map(b => (b.className || b.tagName) + ' ' + Math.round(b.getBoundingClientRect().width) + 'x' + Math.round(b.getBoundingClientRect().height)));
 
-async function sweep(t, g, worlds) {
+async function sweep(t, g) {
   const p = g.page, bad = [], small = new Set();
   let n = 0;
-  const open = await openWorlds(p);
-  for (const k of worlds.filter(w => w === 'main' || open.includes(w))) {
-    if (k === 'main') { if (await p.locator('#worlds button[data-k="main"]').count()) { await p.locator('#worlds button[data-k="main"]').click(); await p.waitForTimeout(200); } }
-    else assert(await goWorld(p, k) === k, 'could not open ' + k);
-    const names = await tabNames(p);
-    for (let i = 0; i < names.length; i++) {
-      await clickTab(p, i); await closeModals(p);
-      if (k === 'emp' && /Олігархат/.test(names[i]) && !(await g.E(() => window.__collie.S.eco.on))) {
-        await g.E(() => window.__collie.startOlig()); await closeModals(p);
-        if (await g.E(() => window.__collie.world) !== 'emp') await goWorld(p, 'emp');
-        await clickTab(p, i); await closeModals(p);
-      }
+  const ids = await tabIds(p);
+  for (const k of await openWorlds(p)) {
+    assert(await goWorld(p, k) === k, 'could not open ' + k);
+    // Goals, Empire and Glory do not depend on the world: sweep them once.
+    for (const id of ids.filter(x => k === 'main' || x === 'biz' || x === 'upg')) {
+      await openTab(p, id); await closeModals(p);
       const o = await overflow(p); n++;
       // The goal line under the scene is a grid: long goal names push the ETA out of it.
       const gl = await p.evaluate(() => { const e = document.getElementById('goalLine'); if (e.hidden) return null; const r = e.getBoundingClientRect(); const c = [...e.children].map(x => x.getBoundingClientRect().right); return Math.max(...c) > r.right + 1 ? `${e.innerText.replace(/\n/g, ' | ')} (child right ${Math.round(Math.max(...c))} > ${Math.round(r.right)})` : null; });
-      if (gl) bad.push(`${k}/${names[i]}: goal line overflows: ${gl}`);
-      if (o.dx > 0) bad.push(`${k}/${names[i].replace(/\s+/g, ' ')}: +${o.dx}px [${o.off.slice(0, 3).join('; ')}]`);
+      if (gl) bad.push(`${k}/${id}: goal line overflows: ${gl}`);
+      if (o.dx > 0) bad.push(`${k}/${id}: +${o.dx}px [${o.off.slice(0, 3).join('; ')}]`);
       (await smallTargets(p)).forEach(s => small.add(k + ':' + s));
       // Header: the money line must not run under the chips.
       const hd = await p.evaluate(() => { const m = document.getElementById('money').getBoundingClientRect(), c = document.querySelector('.top-r').getBoundingClientRect(); return { m: Math.round(m.right), c: Math.round(c.left) }; });
-      if (hd.m > hd.c + 1) bad.push(`${k}/${names[i]}: money text (right ${hd.m}) overlaps the chips (left ${hd.c})`);
+      if (hd.m > hd.c + 1) bad.push(`${k}/${id}: money text (right ${hd.m}) overlaps the chips (left ${hd.c})`);
     }
   }
   if (small.size) t.note(`${small.size} buttons under 32 px: ${[...small].slice(0, 4).join(', ')}`);
@@ -46,7 +38,7 @@ module.exports = [
     async run(t) {
       const g = await t.open({ state: null, width: 360, height: 780, mobile: true });
       await closeModals(g.page);
-      await sweep(t, g, ['main']);
+      await sweep(t, g);
     }
   },
   {
@@ -54,7 +46,7 @@ module.exports = [
     async run(t) {
       const g = await t.open({ state: lateState(), width: 360, height: 780, mobile: true, scheme: 'light' });
       await closeModals(g.page);
-      await sweep(t, g, WORLDS);
+      await sweep(t, g);
     }
   },
   {
@@ -62,7 +54,7 @@ module.exports = [
     async run(t) {
       const g = await t.open({ state: lateState(), width: 360, height: 780, mobile: true, scheme: 'dark' });
       await closeModals(g.page);
-      await sweep(t, g, WORLDS);
+      await sweep(t, g);
     }
   },
   {
@@ -70,7 +62,19 @@ module.exports = [
     async run(t) {
       const g = await t.open({ state: lateState(), width: 400, height: 860, mobile: true, scheme: 'dark' });
       await closeModals(g.page);
-      await sweep(t, g, WORLDS);
+      await sweep(t, g);
+    }
+  },
+  {
+    // The core of the 5.0 screen: businesses are visible without scrolling.
+    name: '360x740: two businesses fit on the first screen',
+    async run(t) {
+      for (const state of [null, lateState()]) {
+        const g = await t.open({ state, width: 360, height: 740, mobile: true }); await closeModals(g.page);
+        await g.E(() => { const C = window.__collie; if (!C.S.biz[1].lvl) { C.S.biz[0].lvl = 20; C.S.biz[1].lvl = 1; C.S.stats.taps = 50; C.renderList(); } }); await g.page.waitForTimeout(400);
+        const n = await g.E(() => { const top = document.getElementById('tabs').getBoundingClientRect().top; return [...document.querySelectorAll('#list .biz')].filter(b => b.getBoundingClientRect().bottom <= top).length; });
+        assert(n >= 2, `${state ? 'late' : 'fresh'}: ${n} businesses visible`); t.note(`${state ? 'late' : 'fresh'} ${n}`);
+      }
     }
   },
   {

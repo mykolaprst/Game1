@@ -70,7 +70,7 @@ function farmBreakdown() {
   return { biz: BIZ[bi].name, total: perSec(), parts, ...balanceA() };
 }
 if (location.hash === '#debug') window.__collie = {
-  get S() { return S; }, get world() { return world; }, get ltab() { return ltab; }, get lastTap() { return lastTap; }, get rankSeen() { return rankSeen; }, get cloud() { return cloud; },
+  get S() { return S; }, get world() { return world; }, get tab() { return tab; }, uiRetire, get lastTap() { return lastTap; }, get rankSeen() { return rankSeen; }, get cloud() { return cloud; },
   // economy
   LD, LAYERS, SHOP, PERKS, BIZ, STORY, AUTO, sl, perkCostL, itemCost, incL, perSec, tapBase, tapLc, upgAt, openUpg, lOpenUpg, resLv, resCost, lMk, lAuto, lLegacy, lRoad, routeLv, routeCost, lWorld, lRadaSh, autoT,
   balanceK, balanceA, specRad, paybackBest, fitGrowth, farmBreakdown, impKappa, gamma3, impStall, impMin, impTick, fireImp,
@@ -81,5 +81,5 @@ if (location.hash === '#debug') window.__collie = {
   wiTick, wiRank, wiBoard, wiSeason, wiPassive, wiOffline, wiAdvance, wiTake, wiDayReward, wiRankChange, wiGain, WI_OPS, wiOp, wiSh, takeDeal, fixNews, rivalMoves, rankDrama, weekDay,
   // flow
   freshLayer, LAB_BIZ, ensureEv, ensureLayers, lTick, catchUp, normalize, isNewer, considerRemote, cloudSave, retire, checkAch, spawnGold, spawnLayerGold, spawnEscape, startFrenzy, nearestGoal, goalWait, showMigration,
-  switchWorld, setTab, setLTab, setETab, renderList, openMap, openAuto, toEmp, openChronicle, storyCheck
+  switchWorld, setTab, renderList, openMap, openAuto, toEmp, openChronicle, storyCheck
 };

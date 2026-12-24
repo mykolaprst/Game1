@@ -102,12 +102,12 @@ function normalize(o) {
   return o;
 }
 let S = loadState() || fresh();
-let tab = 'biz', ltab = 'biz', buyN = 1;
+let tab = 'biz', buyN = 1;
 
 // Runtime-only state (not saved).
 let lastInput = performance.now(); // last user input, for the battery-friendly frame rate
 let beatOn = true, autoSq = 0, heat = 0, lastTap = 0, frenzyUntil = 0, offlineCalc = false;
 let nextGold = now() + rand(40, 70) * 1000, gold = null;
 let nextEscape = now() + rand(100, 160) * 1000, escape = null;
-let world = 'main', autoUntil = 0, autoAcc = 0, upgView = 'money';
+let world = 'main', autoUntil = 0, autoAcc = 0;
 const evNotes = [];

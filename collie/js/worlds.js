@@ -162,7 +162,6 @@ function switchWorld(w) {
   if (UNLOCK[w] && !UNLOCK[w]()) return;
   ensureLayers();
   if (isLayer(w) && w !== 'ev' && !LD[w].st()) return;
-  if (w !== world) ltab = 'biz';
   if (escape) endEscape();
   if (gold) { gold.remove(); gold = null; }
   world = w;

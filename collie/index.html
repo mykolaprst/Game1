@@ -13,18 +13,18 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Колі Тайкун">
 <link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/ui.css">
 </head>
 <body>
 <div id="app">
   <header class="top">
-    <div>
-      <div class="brand">🐾 Колі Тайкун</div>
-      <div class="money" id="money">₴0</div>
-      <div class="rate" id="rate">+₴0/с</div>
-    </div>
+    <button class="till" id="till" aria-label="Каса світу: змінити вигляд чисел">
+      <span class="money" id="money">₴0</span>
+      <span class="rate" id="rate">+₴0/с</span>
+    </button>
     <div class="top-r">
-      <button class="chip" id="streakChip" title="Серія днів" aria-label="Серія днів">🔥 <span id="streakCount">0</span></button>
-      <button class="chip" id="medalChip" title="Медалі чемпіонів" aria-label="Медалі чемпіонів">🏅 <span id="medalCount">0</span></button>
+      <button class="chip" id="starChip" aria-label="Зірки: звідки й на що" hidden>⭐ <span id="starCount">0</span></button>
+      <button class="chip" id="medalChip" aria-label="Медалі чемпіонів" hidden>🏅 <span id="medalCount">0</span></button>
       <button class="chip" id="setBtn" aria-label="Налаштування">⚙️</button>
     </div>
   </header>
@@ -42,17 +42,12 @@
     <div class="heat"><i id="heatFill"></i></div>
     <button class="scene-btn" id="pantryBtn" hidden aria-label="Ласощі"></button>
     <button class="scene-btn imp-btn" id="impBtn" hidden aria-label="Імпульс"><span class="imp-e">⚡</span><span id="impL"></span></button>
+    <!-- Boost pills sit on the scene, so nothing below moves when a boost starts or ends. -->
+    <div class="events" id="events"></div>
   </section>
-  <!-- Boosts sit under the scene, so the tap area never moves under the finger. -->
-  <div class="events" id="events"></div>
-
   <button class="goal-line" id="goalLine" hidden></button>
-  <button class="goal-line story-line" id="storyLine" hidden></button>
-
-  <div class="row-head" id="listHead">
-    <h2 id="tabTitle">Бізнеси</h2>
-    <div class="seg" id="buySeg"></div>
-  </div>
+  <div class="strip" id="strip" hidden></div>
+  <div class="seg full" id="buySeg" role="group" aria-label="Скільки рівнів купувати" hidden></div>
   <main class="list" id="list"></main>
 </div>
 
@@ -75,16 +70,13 @@
 <script src="js/quests.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/fx.js"></script>
-<script src="js/nav.js"></script>
-<script src="js/lists.js"></script>
 <script src="js/markets.js"></script>
-<script src="js/empire.js"></script>
 <script src="js/hq.js"></script>
 <script src="js/council.js"></script>
 <script src="js/story.js"></script>
-<script src="js/goals-glory.js"></script>
-<script src="js/refresh.js"></script>
 <script src="js/modal.js"></script>
+<script src="js/ui-shell.js"></script>
+<script src="js/ui-screens.js"></script>
 <script src="js/loop.js"></script>
 <script src="js/save.js"></script>
 <script src="js/debug.js"></script>

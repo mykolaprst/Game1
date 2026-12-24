@@ -68,7 +68,7 @@ function mkNews() {
     n = { t: `📰 Газета написала про твою імперію: +${g}⭐`, good: 1 };
   }
   n.at = tn; n.id = id; M.news.unshift(n); if (M.news.length > 8) M.news.length = 8;
-  toast(n.t + (n.deal || n.fix ? ' · Імперія' : ''), n.deal || n.fix ? () => toEmp('mk') : null);
+  toast(n.t + (n.deal || n.fix ? ' · Імперія' : ''), n.deal || n.fix ? () => toEmp() : null);
   if (n.bad) sfx.error(); else sfx.sparkle();
   mapLive(true);
 }
@@ -119,7 +119,6 @@ function buyTower(btn) {
   if (!spendStars(towerCost(l), btn)) return;
   S.star.tw = l + 1; celebrate(`🗼 Зоряна вежа ${roman(l + 1)}: +1⭐ щохвилини (тепер +${starRate().toFixed(1)}/хв)`, 'fanfare'); save(); openMap(true);
 }
-const MK_ACC = { town: 'Містечко', fab: 'Фабрику', port: 'Порт', lab: 'Лабораторію' };
 const MK_GEN = { main: 'Ферми', town: 'Містечка', fab: 'Фабрики', port: 'Порту', lab: 'Лабораторії' };
 function buyRoute(k, btn) {
   const l = routeLv(k), c = routeCost(l);

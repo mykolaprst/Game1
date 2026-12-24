@@ -135,11 +135,11 @@ let rankSeen = { s: -1, r: 0, ids: [] }, rankAt = 0, rankDownAt = -1e9;
 // A rank change in the Rada is a moment: who you passed (with their sore-loser line) or who passed you.
 function rankDrama(ids, r, up) {
   const R = RIVALS.find(x => x.id === ids[ids.length - 1]); if (!R || !$('modal').hidden) return;
-  const onWorld = world === 'emp' && mapView === 'world', T = RIV_TXT[R.id] || { v: 'в', lose: '' };
-  if (up) { toast(`${R.e} ${R.n} позаду, ти #${r}! «${T.lose}»`, onWorld ? null : () => toEmp('world'), 4200, 1); return; }
+  const onWorld = tab === 'emp', T = RIV_TXT[R.id] || { v: 'в', lose: '' };
+  if (up) { toast(`${R.e} ${R.n} позаду, ти #${r}! «${T.lose}»`, onWorld ? null : () => toEmp(), 4200, 1); return; }
   const t = performance.now(); if (t - rankDownAt < 45000) return; rankDownAt = t;
   sfx.overtaken();
-  toast(`${R.e} ${R.n} обігна${T.v} тебе, ти #${r}.${onWorld ? '' : ' Відповісти: Світ →'}`, onWorld ? null : () => toEmp('world'), 4200, 1);
+  toast(`${R.e} ${R.n} обігна${T.v} тебе, ти #${r}.${onWorld ? '' : ' Відповісти: Імперія →'}`, onWorld ? null : () => toEmp(), 4200, 1);
 }
 function rankWatch() {
   const t = performance.now(); if (t - rankAt < 2000) return; rankAt = t;
