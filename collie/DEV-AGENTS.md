@@ -43,6 +43,8 @@
 - Playwright і Chromium уже встановлені: `require('playwright')`, `chromium.launch()`.
 - Після кожного релізу підніми `VERSION` у `collie/sw.js` і онови там список FILES, якщо додав файл css чи js.
 
+Критерії якості й визначення успіху: `collie/QUALITY.md`; заміри: `node collie/tests/audit.js`.
+
 ## Правила продукту
 
 - Мова інтерфейсу українська, звертання на «ти».
