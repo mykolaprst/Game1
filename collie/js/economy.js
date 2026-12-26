@@ -57,7 +57,7 @@ function potentialRate() {
 const incomeFor = sec => Math.max(Math.log10(25), potentialRate() + Math.log10(sec));
 const costFor = (i, n) => lvlCost(BIZ[i], S.biz[i].lvl, n);
 const maxAfford = i => lvlAfford(BIZ[i], S.biz[i].lvl, S.money);
-const nextMs = lvl => MILESTONES.find(m => m > lvl) || 2000 + 100 * (deep(lvl) + 1);
+const nextMs = lvl => S.oldMs && lvl < 2000 ? 25 * (Math.floor(lvl / 25) + 1) : MILESTONES.find(m => m > lvl) || 2000 + 100 * (deep(lvl) + 1);
 const toNext = lvl => lvl ? nextMs(lvl) - lvl : 1;
 const buyCount = i => buyN === 'max' ? Math.max(1, maxAfford(i)) : buyN === 'next' ? toNext(S.biz[i].lvl) : buyN;
 // Medals: √(lifetime / 1e10), whole medals while the numbers are small.

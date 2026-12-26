@@ -29,8 +29,7 @@ module.exports = [
       const castes = [[0.01, 1200], [0.02, 340], [0.03, 77], [0.05, 20], [0.1, 3]].reduce((a, [b, c]) => a + Math.log10(1 + b * c), 0);
       // levels past max: frisbee 3, lamp 2, larder 2, pack 2, nose 2, an 1, brk 2, turbo 1, agent up 2 = 17
       const base = 14 * Math.log10(3) + castes + 17 * Math.log10(1.25) + Math.log10(1.7);
-      // 5.2 also pays back the milestones it removed (at most 64 of them)
-      assert(s.legacy > base && s.legacy < base + 3 + 64 * Math.log10(2), `legacy ${s.legacy}, base ${base}`);
+      assert(s.legacy > base && s.legacy < base + 3, `legacy ${s.legacy}, base ${base}`);
       assert(s.shop.frisbee === 10 && s.shop.squeak === 34 && s.shop.larder === 5 && s.shop.fleece === 9 && s.perks.pack === 10 && s.ap.turbo === 40, 'levels: ' + JSON.stringify([s.shop, s.perks, s.ap]));
       assert(JSON.stringify(s.mk.route) === JSON.stringify(st.mk.route) && s.auto.main.lv === st.auto.main.lv && s.wi.crowns === st.wi.crowns, 'roads, managers or crowns changed');
       for (const k of ['inv', 'balls', 'plat', 'toyLv', 'platLv', 'eco', 'rada', 'week']) assert(!(k in s), k + ' is still in the save');

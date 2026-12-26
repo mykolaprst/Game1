@@ -51,7 +51,7 @@ function uiBizRow(W, i) {
       setText(lvl, b.lvl);
       const ct = W.cyc(i);
       setText(txt, hint ? '👈 Тисни: ' + money(W.rev(i)) : b.mgr ? `${money(W.rev(i) - Math.log10(ct))}/с` : b.running ? `${money(W.rev(i))} · ${dur((1 - b.prog) * ct)}` : `${money(W.rev(i))} за ${dur(ct)}`);
-      const next = nextMs(b.lvl), prev = b.lvl < 2000 ? MILESTONES[msCount(b.lvl) - 1] || 0 : 2000 + 100 * deep(b.lvl);
+      const next = nextMs(b.lvl), prev = b.lvl < 2000 ? S.oldMs ? next - 25 : MILESTONES[msCount(b.lvl) - 1] || 0 : 2000 + 100 * deep(b.lvl);
       setW(ms, uiPct((b.lvl - prev) / (next - prev)));
       const t = `Ще ${levelsW(next - b.lvl)}, і бізнес ${b.lvl < 2000 ? 'працюватиме вдвічі швидше' : 'зароблятиме вдвічі більше'}`; if (ms.parentNode.title !== t) ms.parentNode.title = t;
     } else setText(txt, `${money(W.first(i))} за ${dur(W.cyc(i))}`);

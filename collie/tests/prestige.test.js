@@ -48,17 +48,15 @@ module.exports = [
     }
   },
   {
-    name: 'fewer milestones in 5.2: an older save loses no income in any world',
+    name: 'fewer milestones in 5.2: an older save keeps its own, also after a new empire',
     async run(t) {
       const g = await t.open({ state: null }); await closeModals(g.page);
       const r = await g.E(raw => {
-        const o = JSON.parse(raw); delete o.runT; delete o.style; const cnt = l => Math.min(80, Math.floor(l / 25)), out = [];
-        const lost = Object.fromEntries(['main', ...LAYERS].map(k => [k, (k === 'main' ? o.biz : o[k].biz).map(b => (cnt(b.lvl) - msCount(b.lvl)) * L2)])), l0 = o.legacy || 0;
-        S = normalize(o); const again = normalize(JSON.parse(JSON.stringify(S))).legacy === S.legacy;
-        for (const k in lost) out.push([k, Math.max(...lost[k]) - (S.legacy - l0)]);
-        return { out, again, form: packForm() };
+        const o = JSON.parse(raw); delete o.runT; delete o.style; delete o.oldMs; const l0 = o.legacy || 0;
+        const fresh0 = [24, 25, 75, 100, 2500].map(msCount); S = normalize(o); const a = [msCount(75), nextMs(60), toNext(75), packForm(), S.legacy - l0];
+        retire('flock'); S = normalize(JSON.parse(JSON.stringify(S))); return { fresh0, a, b: [msCount(75), msCount(9999)] };
       }, JSON.stringify(lateState()));
-      assert(r.out.every(x => x[1] <= 1e-9), 'not paid back: ' + JSON.stringify(r.out)); assert(r.again && r.form === 1, 'paid twice, or the form was reset');
+      assert(r.fresh0.join() === '0,1,2,3,22', 'new game: ' + r.fresh0); assert(r.a.join() === '3,75,25,1,0', 'older save: ' + r.a); assert(r.b.join() === '3,80', 'after a new empire: ' + r.b);
     }
   },
   {

@@ -9,7 +9,7 @@ function newOrder() {
   const reward = Math.round(rand(120, 300));
   if (type === 'lvl') {
     const i = owned[Math.floor(Math.random() * owned.length)], l = S.biz[i].lvl;
-    return { type, i, need: MILESTONES.find(m => m > l) || l + 25, reward };
+    return { type, i, need: l < 2000 ? nextMs(l) : l + 25, reward };
   }
   if (type === 'earn') return { type, base: S.total, got: ZERO, need: Math.max(Math.log10(200), potentialRate() + Math.log10(rand(90, 200))), reward };
   if (type === 'taps') return { type, base: S.stats.taps, need: Math.round(rand(6, 15)) * 10, reward };
