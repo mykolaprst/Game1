@@ -108,6 +108,7 @@ module.exports = [
     name: 'broken fields fall back to safe values',
     async run(t) {
       const st = lateState();
+      st.saved = Date.now(); // no offline income: it would look like an unrepaired ⭐ balance
       st.money = 'abc'; st.total = null; st.biz[0].lvl = NaN; st.biz[1].lvl = -5; st.town.biz = st.town.biz.slice(0, 3);
       st.mk = 5; st.wi = 'x'; st.stars = 'багато'; st.treats = -3; st.legacy = NaN; st.legacySh = 9; st.shop = { squeak: 1e9, frisbee: 99, nope: 4 }; st.ap = { turbo: 'fast' }; st.orders = 'nope'; st.upg = [1, 1, 'x', -2, 3.5];
       for (const k of Object.keys(st.auto)) st.auto[k].on = false; // else the farm autopilot buys upgrades right away
