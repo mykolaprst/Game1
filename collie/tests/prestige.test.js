@@ -6,6 +6,23 @@ const gloryTab = p => openTab(p, 'glory');
 
 module.exports = [
   {
+    name: 'leagues: ×10 steps up to the eighth, then longer; an old save keeps its league and income',
+    async run(t) {
+      const g = await t.open({ state: null }); await closeModals(g.page);
+      const r = await g.E(() => {
+        const at = [1, 2, 8, 9, 10, 11].map(leagueAt), bad = [], steps = [];
+        for (let i = 1; i < 60; i++) if (leagueFor(leagueAt(i)) !== i || leagueFor(leagueAt(i) - 0.01) !== i - 1) bad.push(i);
+        const o = fresh(); delete o.lg0; o.medalsEarned = o.medals = 2737.06; o.league = 2736;
+        const N = normalize(JSON.parse(JSON.stringify(o))), again = normalize(JSON.parse(JSON.stringify(N))); S = N;
+        const old = [N.league, N.lg0, again.lg0, leagueFor(N.medalsEarned)]; for (const k of [1, 2, 3]) steps.push(+(leagueAt(2736 + k) - leagueAt(2735 + k)).toFixed(6));
+        for (let i = 2700; i < 2760; i++) if (leagueFor(leagueAt(i)) !== i) bad.push(i);
+        return { d: at.slice(1).map((x, i) => +(x - at[i]).toFixed(6)), bad, old, steps };
+      });
+      assert(r.d.join() === '1,6,2,3,4', 'steps: ' + r.d); assert(!r.bad.length, 'leagueFor and leagueAt disagree at ' + r.bad);
+      assert(r.old.join() === '2736,2736,2736,2736' && r.steps.join() === '2,3,4', 'old save: ' + JSON.stringify(r));
+    }
+  },
+  {
     name: 'retire: medals up, farm reset, other worlds kept',
     async run(t) {
       const st = lateState(); for (const k of Object.keys(st.auto)) st.auto[k].on = false;

@@ -18,7 +18,7 @@ function mergeBoosts(list) {
 const W5 = ['main', 'town', 'fab', 'port', 'lab']; // the farm and the four permanent worlds
 function fresh() {
   return {
-    v: 4, money: ZERO, run: ZERO, total: ZERO, medals: ZERO, medalsEarned: ZERO, league: 0,
+    v: 4, money: ZERO, run: ZERO, total: ZERO, medals: ZERO, medalsEarned: ZERO, league: 0, lg0: 8, // lg0: the last league on the short ×10 steps
     stars: 0, starsEarned: 0, treats: 0,
     legacy: 0, legacySh: 0, // «Спадок» of a pre-5.0 save: flat log and share of a world's own log, for all worlds
     biz: BIZ.map((_, i) => ({ lvl: i === 0 ? 1 : 0, prog: 0, running: false, mgr: false })),
@@ -43,12 +43,15 @@ function normalize(o) {
   if ((o.v || 2) < 3) toLogs(o);
   if (o.v < 4) toV4(o);
   for (const k of V3_KEYS) delete o[k]; // an old client may have written them back
+  const oldLg = o.lg0 === undefined;
   const f = fresh(), fin = v => typeof v === 'number' && isFinite(v), isObj = v => v && typeof v === 'object' && !Array.isArray(v);
   for (const k of Object.keys(f)) if (o[k] === undefined) o[k] = f[k];
   // Broken numbers (NaN, null, strings) would poison every sum: fall back to safe values.
   const nums = (x, keys) => keys.forEach(k => { if (!fin(x[k]) || x[k] < 0) x[k] = 0; });
   for (const k of ['money', 'run', 'total', 'pending', 'medals', 'medalsEarned']) if (!fin(o[k])) o[k] = ZERO;
   nums(o, ['tap', 'resets', 'league', 'stars', 'starsEarned', 'treats', 'legacy', 'legacySh', 'resetAt']);
+  // A save from before the longer league steps keeps every league it had earned; only the next ones are farther apart.
+  o.league = Math.floor(o.league); o.lg0 = oldLg ? Math.max(8, o.league, Math.floor(o.medalsEarned - Math.log10(25)) + 1) : fin(o.lg0) ? Math.max(8, Math.floor(o.lg0)) : 8;
   o.treats = Math.floor(o.treats); o.legacySh = Math.min(0.03, o.legacySh);
   // Nested objects: missing keys come from fresh(), wrong types are replaced.
   for (const k of ['stats', 'streak', 'mk', 'ap', 'wi', 'star', 'imp', 'story']) o[k] = Object.assign(f[k], isObj(o[k]) ? o[k] : {});

@@ -164,11 +164,17 @@ const perkCostL = (P, l) => { if (P.max && l >= P.max) return null; const e = P.
 // Leagues: the long-term ladder. Climb by lifetime medals; each league doubles all income for good and opens new skills.
 const LEAGUE_NAMES = [['Аматорська ліга', '🐾'], ['Районна ліга', '🥉'], ['Обласна ліга', '🥈'], ['Національна ліга', '🥇'], ['Європейська ліга', '🏆'],
   ['Світова ліга', '🌍'], ['Ліга легенд', '👑'], ['Зал слави', '🌟'], ['Безсмертні', '🚀']];
-const leagueAt = i => i ? Math.log10(25) + i - 1 : ZERO; // log of lifetime medals
+// Up to S.lg0 (8, or where an older save already stood) a league takes ×10 medals; after that the step grows by one more
+// order each time (×100, ×1000, …), so leagues grow like the square root of the medal log and never run away.
+const lgBase = () => Math.log10(25) + S.lg0 - 1;
+const leagueAt = i => { if (!i) return ZERO; const k = i - S.lg0; return k <= 0 ? Math.log10(25) + i - 1 : lgBase() + k * (k + 3) / 2; }; // log of lifetime medals
 const leagueName = i => i < LEAGUE_NAMES.length ? LEAGUE_NAMES[i][0] : `Безсмертні ${roman(i - LEAGUE_NAMES.length + 2)}`;
 const leagueIcon = i => LEAGUE_NAMES[Math.min(i, LEAGUE_NAMES.length - 1)][1];
 const leagueReward = i => ({ stars: i <= 10 ? 5 : 2, treats: 1 });
-const leagueFor = m => m >= leagueAt(1) ? Math.floor(m - leagueAt(1) + 1e-9) + 1 : 0;
+const leagueFor = m => {
+  const d = m - lgBase() + 1e-9; if (d >= 0) return S.lg0 + Math.floor((Math.sqrt(9 + 8 * d) - 3) / 2);
+  return Math.max(0, Math.floor(m - Math.log10(25) + 1e-9) + 1);
+};
 const lLeague = () => (S.league || 0) * L2;
 
 // Event worlds: a parallel economy for 3 days, then the next world. The farm keeps running meanwhile.

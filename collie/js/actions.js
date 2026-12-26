@@ -64,7 +64,7 @@ function checkLeague() {
   const txt = grant(got);
   const opened = PERKS.filter(P => P.league > from && P.league <= to).map(P => `«${P.n}»`);
   sfx.fanfare(); confetti(innerWidth / 2, innerHeight / 3, 140);
-  modal({ emoji: leagueIcon(to), title: leagueName(to) + '!', text: `Твоя зграя піднялась ${to - from > 1 ? `на ${to - from} ліги` : 'в нову лігу'}. Весь дохід тепер <b>×${numL(lLeague())}</b> назавжди.<br>Нагорода: <b>${txt}</b>${opened.length ? `<br>Нова навичка: <b>${opened.join(', ')}</b> на вкладці «Слава».` : ''}`,
+  modal({ emoji: leagueIcon(to), title: leagueName(to) + '!', text: `Твоя зграя піднялась ${to - from > 1 ? `на ${to - from} ${plural(to - from, 'лігу', 'ліги', 'ліг')}` : 'в нову лігу'}. Весь дохід тепер <b>×${numL(lLeague())}</b> назавжди.<br>Нагорода: <b>${txt}</b>${opened.length ? `<br>Нова навичка: <b>${opened.join(', ')}</b> на вкладці «Слава».` : ''}`,
     actions: [{ label: 'Гав!', primary: true }] });
   renderList(); save();
 }
