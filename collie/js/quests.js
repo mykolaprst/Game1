@@ -35,7 +35,7 @@ function claimOrder(k, btn) {
   sfx.coins(); buzz([20, 30, 40]);
   const r = btn.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top, 40, ['#ffd23f', '#2e9b4f', '#ffffff']);
   const extra = Math.random() < 0.3 ? `, ${grant({ treats: 1 })}` : '';
-  toast(`📦 Замовлення виконано: +${money(v)}${extra}${addStars(1)}`);
+  pop(btn, `+${money(v)}${extra}${addStars(1)}`);
   renderOrders(); save();
 }
 
@@ -64,7 +64,7 @@ function catchUp(seconds) {
   S.runT += Math.max(0, seconds);
   wiOffline(Math.max(0, seconds));
   impTick(Math.min(Math.max(0, seconds), offlineCapH() * 3600), true);
-  if (seconds >= 30) { const st = starTick(Math.min(seconds, offlineCapH() * 3600), true); if (st >= 1) setTimeout(() => toast(`⭐ Поки тебе не було, назбиралось ${starsW(Math.floor(st))}`), 4000); }
+  if (seconds >= 30) { const st = starTick(Math.min(seconds, offlineCapH() * 3600), true); if (st >= 1) away(`⭐ Поки тебе не було, назбиралось ${starsW(Math.floor(st))}`); }
   if (seconds < 30) { offlineCalc = true; tick(Math.max(0, seconds)); lTick('ev', Math.max(0, seconds)); LAYERS.forEach(k => lTick(k, Math.max(0, seconds))); offlineCalc = false; return; }
   const capped = Math.min(seconds, offlineCapH() * 3600);
   offlineCalc = true; const got = tick(capped);
@@ -72,7 +72,7 @@ function catchUp(seconds) {
   if (S.ev && S.ev.k === evKey()) lTick('ev', capped);
   LAYERS.forEach(k => lTick(k, capped));
   offlineCalc = false;
-  if (evNotes.length) { const n = evNotes.splice(0).join(' '); setTimeout(() => toast(`${S.ev ? curW().e : '🎁'} Поки тебе не було, ти отримуєш за подію: ${n}`), 2500); }
+  if (evNotes.length) { const n = evNotes.splice(0).join(' '); away(`${S.ev ? curW().e : '🎁'} Поки тебе не було, ти отримуєш за подію: ${n}`); }
   if (!has(got)) return;
   // Hold the money back; the player collects it with a few taps on the basket.
   S.money = lsub(S.money, got); S.run = lsub(S.run, got); S.total = lsub(S.total, got);
@@ -84,7 +84,7 @@ function showBasket() {
   if (!has(S.pending) || !$('modal').hidden) return;
   const need = 5; let n = 0;
   const pips = h('div', { class: 'pips' }, Array.from({ length: need }, () => h('i')));
-  const label = h('p', { html: `Собаки-менеджери працювали ${durW(S.pendingSec || 0)} і назбирали <b>${money(S.pending)}</b>.${S.pendingCut ? `<br>Довше ніж ${offlineCapH()} годин без тебе вони не працюють.` : ''}${sl('lamp') ? `<br>💡 Завдяки Нічнику вийшло ${times(1 + sl('lamp'))} більше.` : ''}` });
+  const label = h('p', { html: `Собаки-менеджери працювали ${durW(S.pendingSec || 0)} і назбирали <b>${money(S.pending)}</b>.${awayN.splice(0).map(x => '<br>' + x.replace('Поки тебе не було, ', '') + '.').join('')}${S.pendingCut ? `<br>Довше ніж ${offlineCapH()} годин без тебе вони не працюють.` : ''}${sl('lamp') ? `<br>💡 Завдяки Нічнику вийшло ${times(1 + sl('lamp'))} більше.` : ''}` });
   const basket = h('button', { class: 'basket', 'aria-label': 'Натисни на кошик' }, '🧺');
   basket.addEventListener('pointerdown', e => {
     n++;
@@ -95,7 +95,7 @@ function showBasket() {
     if (n >= need) {
       const v = S.pending; S.pending = ZERO; earn(v);
       sfx.coins(); buzz([30, 40, 60]); confetti(innerWidth / 2, innerHeight / 2, 90);
-      $('modal').hidden = true; toast(`🧺 Зібрано ${money(v)}`); save();
+      $('modal').hidden = true; save();
     }
   });
   modal({ emoji: null, title: 'Поки тебе не було…', node: h('div', null, label, basket, pips, h('p', null, 'Натисни на кошик 5 разів, щоб забрати гроші')), actions: [], sticky: true });

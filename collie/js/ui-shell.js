@@ -91,12 +91,13 @@ const UI_DOT = {
 
 // ---- New rows never jump in under a tapping finger ----
 // In the first empire a row that has just been earned waits for a second without input (8 s at most).
-const uiShown = {};
+const uiShown = {}; let uiRevAt = -1e9;
 function uiReveal(id, ok) {
   const t = performance.now(), r = uiShown[id];
   if (!ok) { delete uiShown[id]; return false; }
   if (r === true) return true;
-  if (S.resets > 0 || !uiDrawn || t - lastInput > 1000 || (r && t - r > 8000)) return uiShown[id] = true;
+  if (S.resets > 0 || !uiDrawn) return uiShown[id] = true;
+  if (t - uiRevAt > 12000 && (t - lastInput > 1000 || (r && t - r > 8000))) { uiRevAt = t; return uiShown[id] = true; } // one new row at a time
   if (!r) uiShown[id] = t;
   return false;
 }
@@ -245,7 +246,7 @@ function uiSync(now_) {
 }
 function renderList() { uiSync(true); refresh(true); }
 
-let lastSlow = 0, lastMoneyT = 0;
+let lastSlow = 0, lastMoneyT = 0, starPopAt = 0;
 function refresh(force) {
   const t = performance.now(), idle = t - lastInput > 4000, lay = world !== 'main';
   if (force || t - lastMoneyT > (idle ? 250 : 80)) {
@@ -255,6 +256,7 @@ function refresh(force) {
   for (const f of uiBars) f();
   if (!force && t - lastSlow <= (idle ? 400 : 150)) return;
   lastSlow = t; slowN++;
+  if (starGain >= 1 && t - starPopAt > 10000) { starPopAt = t; pop($('starChip'), `+${num(Math.floor(starGain))} ⭐`); starGain = 0; }
   uiSync(false);
   for (const f of uiRefs) f();
   const fz = Math.log10(now() < frenzyUntil ? 5 : 1);

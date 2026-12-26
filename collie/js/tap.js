@@ -63,7 +63,7 @@ function doTap(e) {
     scene.append(sh); setTimeout(() => sh.remove(), 2100);
   }
   if (S.stats.taps % 25 === 0) { const b = h('div', { class: 'bark' }, 'Гав!'); scene.append(b); setTimeout(() => b.remove(), 900); sfx.bark(); }
-  if (S.stats.taps === 40) toast('🥁 Торкайся собаки, коли кільце стискається: так дотик дає втричі більше');
+  if (S.stats.taps === 40) news('🥁 Торкайся собаки, коли кільце стискається: так дотик дає втричі більше', null, 4500, 2);
   { const th = $('tapHint'), hid = S.stats.taps > 30; if (th.hidden !== hid) th.hidden = hid; }
 }
 // ===== ⚡ Імпульс: the impulsive part of the growth model =====
@@ -135,8 +135,8 @@ function impUi() {
 function startFrenzy() {
   frenzyUntil = now() + frenzyMs(); heat = 0; track('frenzy');
   scene.classList.add('frenzy');
-  sfx.frenzy(); buzz([40, 30, 40, 30, 80]); quake();
-  toast(`🔥 Азарт! ${durW(frenzyMs() / 1000)} кожен дотик дає у 5 разів більше`);
+  sfx.frenzy(); buzz([40, 30, 40, 30, 80]);
+  if (S.stats.frenzy <= 1) toast(`🔥 Азарт! ${durW(frenzyMs() / 1000)} кожен дотик дає у 5 разів більше`);
 }
 scene.addEventListener('pointerdown', e => {
   if (e.target.closest('.gold-sheep, .runaway')) return;

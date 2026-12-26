@@ -105,7 +105,7 @@ function lEarn(k, v) {
   while ((T = LD[k].tier(L.tier)) && L.total >= T.p) {
     L.tier++; const txt = grant(T.r);
     if (offlineCalc) evNotes.push(txt);
-    else { celebrate(`${LD[k].e()} Нагорода: ${txt}`, 'fanfare'); if (world === k) renderList(); }
+    else if (world === k) { sfx.coins(); renderList(); pop($('strip'), txt); }
   }
 }
 function lTick(k, dt) {
@@ -125,8 +125,8 @@ function lBuy(k, i, btn) {
   if (L.money < c) return deny(btn);
   const before = msCount(b.lvl), wasZero = !b.lvl;
   L.money = lsub(L.money, c); b.lvl += n; track('levels', n);
-  if (wasZero) { celebrate(`${D.e()} Відкрито: ${D.names()[i]}!`, 'fanfare'); if (i === 4) openNextWorld(); renderList(); }
-  else if (msCount(b.lvl) > before) { sfx.milestone(); buzz([30, 40, 60]); quake(); toast(`${D.names()[i]}: працює вдвічі швидше!`); }
+  if (wasZero) { cheer(btn, 'Відкрито!', 'fanfare'); if (i === 4) openNextWorld(); renderList(); }
+  else if (msCount(b.lvl) > before) { sfx.milestone(); buzz([30, 40, 60]); pop(btn, 'Працює вдвічі швидше!'); }
   else { sfx.buy(); buzz(18); }
   replay(btn, 'ping');
   refresh(true); save();
@@ -136,7 +136,7 @@ function lHire(k, i, btn) {
   if (b.mgr) return;
   if (!b.lvl || L.money < D.biz[i].lm) return deny(btn);
   L.money = lsub(L.money, D.biz[i].lm); b.mgr = true;
-  sfx.bark(); buzz([20, 60, 20]); toast(`${D.mgrs()[i]} тепер керує: ${D.names()[i]}`);
+  sfx.bark(); buzz([20, 60, 20]); pop(btn, `${D.mgrs()[i]} береться до роботи!`);
   renderList(); save();
 }
 function lBuyUpg(k, u, btn, bulk) {

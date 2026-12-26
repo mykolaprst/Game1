@@ -76,8 +76,8 @@ function frameStep(t) {
 }
 function events(tn) {
   if (autoUntil && tn > autoUntil) { autoUntil = 0; renderEvents(); }
-  if (ensureEv()) { if (world === 'ev') { switchWorld('main'); toast('🎉 Подія завершилась, уже почалась нова!'); } else updateSceneBtns(); }
-  ensureLayers(); mkEvents(tn);
+  if (ensureEv()) { if (world === 'ev') { switchWorld('main'); news('🎉 Подія завершилась, уже почалась нова!', null, 0, 2); } else updateSceneBtns(); }
+  ensureLayers(); mkEvents(tn); newsTick(tn);
   // A chapter never lands right on top of another modal: it waits ~4 s after the last one closes.
   if (document.hidden || !$('modal').hidden) { storyAt = tn + 2500; return; }
   if (leagueFor(S.medalsEarned) > (S.league || 0)) return checkLeague();
@@ -86,7 +86,7 @@ function events(tn) {
     if (!gold && !escape && tn > nextGold) { spawnGold(); nextGold = tn + rand(60, 180) * 1000 / goldFreq(); }
     if (!escape && !gold && tn > nextEscape && S.stats.taps > 20) spawnEscape();
   } else if (isLayer(world) && world !== 'ev' && LD[world].st() && !gold && tn > nextGold) { spawnLayerGold(world); nextGold = tn + rand(60, 180) * 1000 / goldFreq(); }
-  autoReport(); dayGrowth();
+  dayGrowth();
   let ordersChanged = false;
   S.orders.forEach((o, k) => { if (!o && tn >= S.orderAt[k]) { S.orders[k] = newOrder(); ordersChanged = true; } });
   if (ordersChanged) renderOrders();

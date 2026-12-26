@@ -1,5 +1,5 @@
 // Offline cache for the installed game. Bump VERSION on every release.
-const VERSION = 'collie-v5.3.2';
+const VERSION = 'collie-v5.4.0';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/game.css', './css/ui.css', './js/data.js', './js/util.js', './js/migrate.js', './js/state.js',
   './js/economy.js', './js/resources.js', './js/worlds.js', './js/autopilot.js', './js/progress.js', './js/actions.js', './js/tap.js',

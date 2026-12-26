@@ -17,12 +17,12 @@ function buyBiz(i, btn) {
   const before = milestonesHit(i), wasZero = !S.biz[i].lvl;
   S.money = lsub(S.money, c); S.biz[i].lvl += n; track('levels', n);
   if (wasZero) {
-    celebrate(`${BIZ[i].e} Відкрито: ${BIZ[i].name}!`, 'fanfare');
+    cheer(btn, 'Відкрито!', 'fanfare');
     updatePhase();
   } else if (milestonesHit(i) > before) {
-    sfx.milestone(); buzz([30, 40, 60]); quake();
+    sfx.milestone(); buzz([30, 40, 60]);
     const r = btn.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top, 40);
-    toast(`${BIZ[i].e} ${BIZ[i].name}: працює вдвічі швидше!`);
+    pop(btn, 'Працює вдвічі швидше!');
   } else { sfx.buy(); buzz(18); }
   replay(btn, 'ping');
   refresh(true); save();
@@ -33,7 +33,8 @@ function hire(i, btn) {
   S.money = lsub(S.money, LG(MANAGERS[i].cost)); S.biz[i].mgr = true;
   sfx.bark(); buzz([20, 60, 20]);
   const r = btn.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top, 50);
-  toast(`${MANAGERS[i].name} тепер керує: ${BIZ[i].name}`);
+  if (!S.resets && S.biz.filter(b => b.mgr).length === 1) toast(`🐕 ${MANAGERS[i].name} тепер сам керує бізнесом «${BIZ[i].name}», навіть коли тебе немає`, null, 4500);
+  else pop(btn, `${MANAGERS[i].name} береться до роботи!`);
   renderList(); save();
 }
 // bulk: part of «Купити всі доступні», which plays one sound and re-renders once at the end.

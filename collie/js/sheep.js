@@ -18,10 +18,10 @@ function spawnGold() {
   g.addEventListener('pointerdown', e => {
     const [x, y] = catchGold(e, g);
     confetti(e.clientX, e.clientY, 60, plat ? ['#e8e8ff', '#c9c9e8', '#ffffff'] : ['#ffd23f', '#ffb400', '#fff3c4']);
-    if (plat) { addStars(10); quake(); floatText(x, y, '+10⭐', 'big'); celebrate('⭐ Платинова вівця! +10 зірок', 'fanfare'); return; }
+    if (plat) { addStars(10); floatText(x, y, '+10⭐', 'big'); sfx.fanfare(); pop(scene, 'Платинова вівця: +10 зірок!'); return; }
     addStars(1);
-    if (Math.random() < 0.5) { const v = incomeFor(120); earn(v); floatText(x, y, '+' + money(v), 'big'); toast(`✨ Золота вівця: ${money(v)}, +1 зірка`); }
-    else { addBoost(7, 30, 'Золото'); floatText(x, y, 'у 7 разів більше!', 'big'); toast('✨ Золота вівця: 30 секунд Ферма заробляє у 7 разів більше, +1 зірка'); }
+    if (Math.random() < 0.5) { const v = incomeFor(120); earn(v); floatText(x, y, '+' + money(v), 'big'); }
+    else { addBoost(7, 30, 'Золото'); floatText(x, y, 'у 7 разів більше!', 'big'); }
   });
   releaseGold(g);
 }
@@ -34,7 +34,7 @@ function spawnLayerGold(k) {
     confetti(e.clientX, e.clientY, 60, ['#ffd23f', '#ffb400', '#fff3c4']);
     const v = Math.max(ladd(lPerSec(k), 0) + Math.log10(120), L.biz[0].lvl ? lUpgAt(k, 0).lc - 1 : 0);
     lEarn(k, v); addStars(1);
-    floatText(x, y, '+' + money(v), 'big'); toast(`✨ Золота вівця: ${money(v)}, +1 зірка`);
+    floatText(x, y, '+' + money(v), 'big');
   });
   releaseGold(g);
 }
@@ -73,8 +73,8 @@ function endEscape() {
     const v = incomeFor(60 * rewardMult()); earn(v); track('herd');
     sfx.milestone(); buzz([30, 40, 60]);
     const r = scene.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + 60, 50);
-    toast(`🐑 Усі вдома! +${money(v)}`);
-  } else if (got) { const v = incomeFor(15 * got * rewardMult()); earn(v); toast(`🐑 Повернулось ${got} з ${total}: +${money(v)}`); }
-  else toast('🐑 Вівці втекли. Наступного разу пощастить!');
+    pop(scene, `Усі вдома! +${money(v)}`);
+  } else if (got) { const v = incomeFor(15 * got * rewardMult()); earn(v); pop(scene, `Повернулось ${got} з ${total}: +${money(v)}`); }
+  else pop(scene, 'Вівці втекли. Наступного разу пощастить!');
   nextEscape = now() + rand(150, 300) * 1000;
 }

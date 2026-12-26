@@ -1,6 +1,6 @@
 // 360 px phone layout: no horizontal page scroll on any world/tab (light and dark), header fits.
 'use strict';
-const { assert, closeModals, overflow, tabIds, openTab, goWorld, lateState, openWorlds } = require('./lib');
+const { assert, closeModals, calmStats, overflow, tabIds, openTab, goWorld, lateState, openWorlds } = require('./lib');
 
 // Small tap targets are reported as a note, not a failure (product rule: at least 40 px).
 const smallTargets = p => p.evaluate(() => [...document.querySelectorAll('#list button, #tabs button, #worlds button, header button')]
@@ -63,6 +63,36 @@ module.exports = [
       const g = await t.open({ state: lateState(), width: 400, height: 860, mobile: true, scheme: 'dark' });
       await closeModals(g.page);
       await sweep(t, g);
+    }
+  },
+  ...['light', 'dark'].map(scheme => ({
+    // Criterion 9: at most 3 yellow buttons on a screen (whole page), words of 12 px and more, contrast of 4.5 and more.
+    name: `calm screen: yellow, text size, contrast (${scheme})`,
+    async run(t) {
+      const bad = []; let most = 0;
+      for (const kind of ['new', 'late']) {
+        const g = await t.open({ state: kind === 'late' ? lateState() : null, width: 360, height: 780, mobile: true, scheme }), p = g.page; await closeModals(p);
+        if (kind === 'new') await g.E(() => { const S = window.__collie.S; S.total = S.run = S.money = 5; S.biz.slice(0, 4).forEach((x, i) => { x.lvl = 40 - i * 9; x.mgr = i < 2; }); S.stats.taps = 900; renderTabs(); renderList(); });
+        for (const id of await tabIds(p)) {
+          await openTab(p, id); await p.waitForTimeout(400); await closeModals(p); const r = await calmStats(p); most = Math.max(most, r.yellow.length);
+          if (r.yellow.length > 3) bad.push(`${kind}/${id}: ${r.yellow.length} yellow buttons: ${r.yellow.join(' | ')}`);
+          for (const [k, v] of [...Object.entries(r.small), ...Object.entries(r.low)]) bad.push(`${kind}/${id}: ${k} ${v}`);
+        }
+      }
+      t.note('most yellow ' + most); assert(!bad.length, 'the screen is not calm:\n  ' + bad.slice(0, 20).join('\n  '));
+    }
+  })),
+  {
+    // Criterion 9: at most 2 messages a minute that the player did not ask for.
+    name: 'calm screen: messages wait for their turn',
+    async run(t) {
+      const g = await t.open({ state: lateState(), width: 360, height: 780, mobile: true }), p = g.page; await closeModals(p);
+      const n = await p.evaluate(async () => {
+        let n = 0; const o = new MutationObserver(m => m.forEach(r => r.addedNodes.forEach(x => { if (x.classList && (x.classList.contains('toast') || x.classList.contains('burst'))) n++; }))); o.observe(document.body, { childList: true });
+        for (let i = 0; i < 40; i++) { mkNews(); news('Подія ' + i); await new Promise(r => setTimeout(r, 400)); document.getElementById('modal').hidden = true; }
+        o.disconnect(); return n;
+      });
+      t.note(n + ' in 16 s'); assert(n <= 1, n + ' messages in 16 s, at most one is allowed');
     }
   },
   {

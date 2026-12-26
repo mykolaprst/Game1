@@ -163,4 +163,27 @@ async function goWorld(page, k) {
 class AssertError extends Error {}
 function assert(cond, msg) { if (!cond) throw new AssertError(msg); }
 
-module.exports = { openWorlds, DIR, URL, INDEX, OUT, FIXTURE, SAVE_KEY, launch, open, closeModals, settle, overflow, badText, badState, tabIds, openTab, goWorld, assert, readSave, lateState, lateSource, dayNum };
+// The calm screen in numbers: yellow action buttons, text under 12 px, contrast under 4.5 (words only, whole page).
+const calmStats = p => p.evaluate(() => {
+  const rgb = c => { const m = c.match(/[\d.]+/g); if (!m) return null; const v = m.map(Number); return c.startsWith('color(') ? [v[0] * 255, v[1] * 255, v[2] * 255, v[3] ?? 1] : [v[0], v[1], v[2], v[3] ?? 1]; };
+  const mix = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
+  const lum = c => { const f = c.slice(0, 3).map(v => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
+  const root = document.querySelector('#modal:not([hidden])') || document.body, small = {}, low = {};
+  const name = e => (e.closest('[class]') || e).className.toString().slice(0, 24) + ' «' + e.textContent.trim().slice(0, 24) + '»';
+  const seen = e => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== 'hidden'; };
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) {
+    const e = n.parentElement; if (!/[\p{L}\d]/u.test(n.data) || !e || e.closest('.scene .float, .pop, .toast, script, style') || !seen(e)) continue;
+    const cs = getComputedStyle(e); if (parseFloat(cs.fontSize) < 11.99) small[name(e)] = cs.fontSize;
+    let op = 1, bg = null, skip = false; const st = [];
+    for (let x = e; x; x = x.parentElement) { const c = getComputedStyle(x); op *= +c.opacity; if (bg) continue; if (c.backgroundImage !== 'none') { skip = true; break; } const b = rgb(c.backgroundColor); if (b && b[3] > 0) { st.push(b); if (b[3] === 1) bg = b; } }
+    if (skip || !bg || e.closest('.scene, .bar')) continue;
+    const back = st.reduceRight((a, b) => mix(b, a), bg), fg = rgb(cs.color); fg[3] *= op; const f = mix(fg, back), a = lum(f), b = lum(back), k = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    if (k < 4.5) low[name(e)] = k.toFixed(2);
+  }
+  const yellow = [...root.querySelectorAll('button')].filter(b => { if (!seen(b)) return false; const c = rgb(getComputedStyle(b).backgroundColor); return c && c[3] === 1 && c[0] > 235 && c[1] > 150 && c[1] < 215 && c[2] < 90; }).map(b => b.textContent.trim().slice(0, 28));
+  const clip = [...root.querySelectorAll('#list *, .tabs *, .worlds *, #strip *, .m-card *')].filter(e => e.scrollWidth > e.clientWidth + 1 && e.clientWidth && getComputedStyle(e).overflowX !== 'visible').map(name);
+  return { yellow, small, low, clip };
+});
+
+module.exports = { calmStats, openWorlds, DIR, URL, INDEX, OUT, FIXTURE, SAVE_KEY, launch, open, closeModals, settle, overflow, badText, badState, tabIds, openTab, goWorld, assert, readSave, lateState, lateSource, dayNum };

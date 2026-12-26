@@ -67,7 +67,8 @@ function grant(r) {
   return resWords(r);
 }
 // Every ⭐ comes through here, so the lifetime count stays right. Returns the text to add to a toast.
-function addStars(n) { if (!(n > 0)) return ''; S.stars += n; S.starsEarned += n; return `, +${n} ${plural(n, ...RES_W.stars)}`; }
+let starGain = 0; // shown as one «+N» at the ⭐ chip
+function addStars(n) { if (!(n > 0)) return ''; S.stars += n; S.starsEarned += n; starGain += n; return `, +${n} ${plural(n, ...RES_W.stars)}`; }
 function spendStars(c, btn) {
   if (S.stars >= c) { S.stars -= c; return true; }
   if (btn) deny(btn);

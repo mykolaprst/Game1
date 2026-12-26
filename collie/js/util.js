@@ -71,7 +71,7 @@ function durW(s) {
   if (s < 172800) { const x = Math.round(s / 3600); return `${x} ${plural(x, 'годину', 'години', 'годин')}`; }
   const d = Math.round(s / 86400); return `${d} ${plural(d, 'день', 'дні', 'днів')}`;
 }
-const starsW = n => `${num(n)} ${plural(Math.floor(n), 'зірка', 'зірки', 'зірок')}`;
+const starsW = n => `${num(n)} ${n >= 1000 ? 'зірок' : plural(Math.floor(n), 'зірка', 'зірки', 'зірок')}`;
 const levelsW = n => `${num(n)} ${plural(n, 'рівень', 'рівні', 'рівнів')}`;
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);

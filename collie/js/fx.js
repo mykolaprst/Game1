@@ -28,7 +28,7 @@ function drawFx(dt) {
     fxc.fillStyle = p.c; fxc.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); fxc.restore();
   }
 }
-function quake() { replay($('app'), 'quake'); }
+function quake() { replay(scene, 'quake'); }
 // One-shot animations through the Web Animations API: restarting a CSS class needed a forced
 // reflow (offsetWidth) every time. Same keyframes and timing as the CSS versions they replace.
 function anims() {

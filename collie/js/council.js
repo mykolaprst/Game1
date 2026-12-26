@@ -159,7 +159,7 @@ function rivalMoves(tn) {
     n = { t: `${rivalSay(R, st)} Їм +${pctTxt(d)} голосів у Раді`, riv: R.id };
   }
   n.at = tn; n.id = id; S.mk.news.unshift(n); if (S.mk.news.length > 8) S.mk.news.length = 8;
-  toast(n.t + (n.deal || n.fix ? '. Натисни, щоб вирішити' : ''), n.deal || n.fix ? () => toEmp() : null); if (n.bad) sfx.error(); else sfx.sparkle();
+  if (n.deal || n.fix) news(n.t + '. Натисни, щоб вирішити', () => toEmp(), 5000, 2); else news(n.t); if (n.bad) sfx.error();
   mapLive(true);
 }
 // What ⭐ buy in the Council: lobbying. The price climbs with every use and resets each day (S.wi.uses).
@@ -171,6 +171,6 @@ function wiOp(O, btn) {
   const u = S.wi.uses[O.id] || 0; if (!spendStars(O.cost(u), btn)) return;
   S.wi.uses[O.id] = u + 1;
   const r0 = wiRank(), before = incL('main'), t = O.go(), r1 = wiRank();
-  if (r1 < r0) burst('main', before, `Тепер у тебе ${r1} місце у Світовій раді!`, 'overtake'); else { toast(`${O.e} ${t}`); sfx.coins(); }
+  if (r1 < r0) burst('main', before, `Тепер у тебе ${r1} місце у Світовій раді!`, 'overtake'); else { pop(btn, t); sfx.coins(); }
   save(); openMap(true);
 }

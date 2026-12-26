@@ -24,7 +24,7 @@ const xN = l => l < 3 ? num(Math.round(Math.pow(10, l) * 100) / 100) : numL(l);
 const mkInt = (a, b) => Math.floor(rand(a, b + 1));
 const mkPick = a => a[Math.floor(Math.random() * a.length)];
 const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-let mkNextNews = now() + rand(90, 200) * 1000, mkMagToast = 0;
+let mkNextNews = now() + rand(90, 200) * 1000;
 // +1⭐ for every new power of ten in any world, from the town on (before that the marks only follow along).
 // A token bucket keeps a sudden jump from paying hundreds: at most MAG_H records an hour are rewarded.
 const MAG_H = 60;
@@ -43,8 +43,6 @@ function mkMags() {
   gain = Math.min(gain, Math.floor(magBank));
   if (!gain) return;
   magBank -= gain; addStars(gain); wiTake(0.003 * gain, 'me');
-  const tn = now();
-  if (tn - mkMagToast > 15000 && !document.hidden) { mkMagToast = tn; toast(`⭐ Рекорд! ${MK_W[best.k].n}: ще більше грошей за весь час: +${starsW(gain)}`); sfx.magnitude(); }
   mapLive();
 }
 const NEWS_UP = ['🎪 Ярмарок', '🚢 Іноземні купці скуповують усе', '📱 Блогерка зняла ролик, біля каси черги', '🌾 Свято врожаю', '🎉 Місто гуляє', '🏆 Твій товар переміг на виставці'];
@@ -54,10 +52,9 @@ function mkNews() {
   const id = tn.toString(36) + mkInt(0, 999);
   let n;
   if (r < 0.5) {
-    const m = mkPick([3, 4, 5, 8]), sec = mkInt(120, 240), before = incL(k);
+    const m = mkPick([3, 4, 5, 8]), sec = mkInt(120, 240);
     M.ev.push({ k, l: Math.log10(m), until: tn + sec * 1000 });
     n = { t: `${mkPick(NEWS_UP)}: ${W.e} ${W.n} ${durW(sec)} заробляє ${times(m)} більше`, k, good: 1 };
-    if (world === k && $('modal').hidden) setTimeout(() => burst(k, before, 'Добра новина!'), 300);
   } else if (r < 0.68) {
     n = { t: `🤝 Купець пропонує угоду за 2 зірки: ${W.e} ${W.n} 3 хвилини зароблятиме ${times(DEAL_X)} більше`, k, deal: { c: 2, m: DEAL_X, sec: 180 }, until: tn + 150000 };
   } else if (r < 0.84) {
@@ -68,8 +65,8 @@ function mkNews() {
     n = { t: `📰 Газета написала про твою імперію: +${starsW(g)}`, good: 1 };
   }
   n.at = tn; n.id = id; M.news.unshift(n); if (M.news.length > 8) M.news.length = 8;
-  toast(n.t + (n.deal || n.fix ? '. Натисни, щоб вирішити' : ''), n.deal || n.fix ? () => toEmp() : null);
-  if (n.bad) sfx.error(); else sfx.sparkle();
+  if (n.deal || n.fix) news(n.t + '. Натисни, щоб вирішити', () => toEmp(), 5000, 2); else news(n.t);
+  if (n.bad) sfx.error();
   mapLive(true);
 }
 function mkEvents(tn) {
@@ -117,7 +114,7 @@ function buyTower(btn) {
   const l = S.star.tw;
   if (!townUnlocked()) { deny(btn); return toast('🗼 Зоряна вежа відкриється разом із Містечком'); }
   if (!spendStars(towerCost(l), btn)) return;
-  S.star.tw = l + 1; celebrate(`🗼 Зоряна вежа стала вищою: тепер +${starRateTxt()} зірок щохвилини`, 'fanfare'); save(); openMap(true);
+  S.star.tw = l + 1; cheer(btn, `Тепер +${starRateTxt()} зірок щохвилини`, 'fanfare'); save(); openMap(true);
 }
 const MK_GEN = { main: 'Ферми', town: 'Містечка', fab: 'Фабрики', port: 'Порту', lab: 'Лабораторії' };
 function buyRoute(k, btn) {

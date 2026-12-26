@@ -77,7 +77,7 @@ if (location.hash === '#debug') window.__collie = {
   // stars, treats, shop
   grant, addStars, spendStars, useTreat, buyItem, openPantry, starParts, starRate, starTick, buyTower, towerCost, claimDaily, claimOrder,
   // autopilots, news, Council
-  autoStar, buyAuto, autoRun, autoRateOf, autoPick, autoReport, nightShift, buyApUp, AP_UP, mkNews, mkMags, buyRoute, hype, burst,
+  autoStar, buyAuto, autoRun, autoRateOf, autoPick, nightShift, buyApUp, AP_UP, mkNews, mkMags, buyRoute, hype, burst,
   wiTick, wiRank, wiBoard, wiSeason, wiPassive, wiOffline, wiAdvance, wiTake, wiDayReward, wiRankChange, wiGain, WI_OPS, wiOp, wiSh, takeDeal, fixNews, rivalMoves, rankDrama, weekDay,
   // flow
   freshLayer, LAB_BIZ, ensureEv, ensureLayers, lTick, catchUp, normalize, isNewer, considerRemote, cloudSave, retire, checkAch, spawnGold, spawnLayerGold, spawnEscape, startFrenzy, nearestGoal, goalWait, showMigration,

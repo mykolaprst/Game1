@@ -64,7 +64,7 @@ function ensureDaily() {
   while (pick.length < 3) { seed = (seed * 9301 + 49297) % 233280; pick.push(pool.splice(Math.floor(seed / 233280 * pool.length), 1)[0]); }
   const had = !!S.daily;
   S.daily = { day, ids: pick, prog: [0, 0, 0], claimed: false };
-  if (had && perk('pantry')) { const got = grant({ treats: perk('pantry') }); setTimeout(() => toast(`🍪 Подарунок із Комори: ${got}`), 1500); }
+  if (had && perk('pantry')) { const got = grant({ treats: perk('pantry') }); away(`🍪 Подарунок із Комори: ${got}`); }
 }
 // All achievements reached since the last check come in one message, so an old save does not flood the player.
 function checkAch() {
@@ -72,5 +72,5 @@ function checkAch() {
   if (!got.length) return;
   for (const a of got) S.ach.push(a.id);
   addStars(got.length);
-  celebrate(got.length === 1 ? `${got[0].e} Досягнення: ${got[0].n} (дохід +2%, +1 зірка)` : `🏆 Нові досягнення: ${got.length} (дохід +${got.length * 2}%, +${starsW(got.length)})`, 'fanfare');
+  sfx.milestone(); news(got.length === 1 ? `${got[0].e} Досягнення: ${got[0].n} (дохід +2%, +1 зірка)` : `🏆 Нові досягнення: ${got.length} (дохід +${got.length * 2}%, +${starsW(got.length)})`, null, 0, 1);
 }

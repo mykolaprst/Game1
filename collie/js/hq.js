@@ -17,12 +17,12 @@ function nightShift(sec) {
     const cap = Math.min(120 * l, Math.floor(sec * autoRateOf(k) / 20));
     for (let n = 0; n < cap && autoBuyOne(k); n++) total++;
   }
-  if (total) { S.autoBuys = (S.autoBuys || 0) + total; setTimeout(() => toast(`🌙 Поки тебе не було, управителі зробили ${num(total)} ${plural(total, 'покупку', 'покупки', 'покупок')}`), 3200); }
+  if (total) { S.autoBuys = (S.autoBuys || 0) + total; away(`🌙 Поки тебе не було, управителі зробили ${num(total)} ${plural(total, 'покупку', 'покупки', 'покупок')}`); }
 }
 function buyApUp(U, btn) {
   const l = apLv(U.id), c = apCost(U);
   if (c == null || !spendStars(c, btn)) return;
   S.ap[U.id] = l + 1;
-  celebrate(`${U.e} ${U.n} ${roman(l + 1)}: ${U.d(l + 1)}`, 'fanfare');
+  cheer(btn, 'Куплено!', 'fanfare');
   save(); openAuto(true);
 }

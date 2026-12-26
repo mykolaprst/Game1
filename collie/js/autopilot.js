@@ -28,7 +28,7 @@ function buyAuto(k, btn) {
   const lv = ++S.auto[k].lv; S.auto[k].on = true;
   if (lv === 1) celebrate(`\uE006 ${AUTO[k].n} ${AUTO[k].done} до роботи!`, 'fanfare');
   else if (lv % AUTO_MS === 0) burst(k, before, `${AUTO[k].n}: ${lv} рівень. ${MK_W[k].n} заробляє в 10 разів більше!`, 'fanfare');
-  else { sfx.buy(); toast(`${AUTO[k].n}: ${lv} рівень. ${MK_W[k].n} заробляє ${timesL(lAuto(k))} більше`); }
+  else { sfx.buy(); pop(btn, `${lv} рівень`); }
   renderList(); save();
 }
 // Candidate purchases. Each is {cost, go(), g(T)}: g is the gain as a share of the world's income T
@@ -87,19 +87,8 @@ function autoBuyOne(k) {
   return true;
 }
 const autoAccs = { main: 0, town: 0, fab: 0, port: 0, lab: 0 };
-let autoDirty = false, autoDrawn = 0, autoLog = {}, autoReportAt = now() + 60000;
+let autoDirty = false, autoDrawn = 0;
 const AUTO_EMO = { main: '🏡', town: '🏘', fab: '🏭', port: '\uE009', lab: '🧪' };
-// Once a minute: what the autopilots bought.
-function autoReport() {
-  const tn = now(); if (tn < autoReportAt) return;
-  autoReportAt = tn + 60000;
-  const parts = Object.keys(autoLog).filter(k => autoLog[k] > 0), sum = parts.reduce((a, k) => a + autoLog[k], 0);
-  autoLog = {};
-  if (!sum) return;
-  S.autoBuys = (S.autoBuys || 0) + sum;
-  if (document.hidden || !$('modal').hidden || offlineCalc) return;
-  toast(`🐕 За хвилину управителі зробили ${sum} ${plural(sum, 'покупку', 'покупки', 'покупок')} ${parts.map(k => AUTO_EMO[k]).join('')}`);
-}
 function autoRun(dt) {
   for (const k of W5) {
     const r = autoRateOf(k);
@@ -109,7 +98,7 @@ function autoRun(dt) {
     while (autoAccs[k] >= 1) {
       autoAccs[k]--;
       if (!autoBuyOne(k)) { autoAccs[k] = 0; break; }
-      bought++; autoLog[k] = (autoLog[k] || 0) + 1;
+      bought++; S.autoBuys = (S.autoBuys || 0) + 1;
     }
     if (bought && world === k) autoDirty = true;
   }

@@ -67,11 +67,11 @@ function storyCheck(tn) {
   const C = STORY[top], skip = top - from - 1;
   // A save that already went far (first look at the chronicle, or several chapters at once) catches up quietly:
   // a tappable toast with the newest chapter and the rewards, no modal over whatever the player is doing.
-  if (skip > 0) { toast(`📜 Історія: розділ ${chNum(top)} «${C.n}». ${gift}`, openChronicle, 5000); sfx.magnitude(); storyLive(); return; }
+  if (skip > 0) { news(`📜 Історія: розділ ${chNum(top)} «${C.n}». ${gift}`, openChronicle, 5000, 3); sfx.magnitude(); storyLive(); return; }
   sfx[C.snd || 'fanfare'](); buzz([30, 40, 60]);
   // A window only on the farm screen and not within five minutes of another one; otherwise a line to tap.
   if (tab === 'biz' && tn - modalAt > 300000) openChapter(top, gift);
-  else { storyNew = tab !== 'goals'; toast(`${C.e} Розділ ${chNum(top)}: «${C.n}». ${gift}`, () => { storyNew = false; openChapter(top, gift); }, 5000, 1); }
+  else { storyNew = tab !== 'goals'; news(`${C.e} Розділ ${chNum(top)}: «${C.n}». ${gift}`, () => { storyNew = false; openChapter(top, gift); }, 5000, 3); }
   storyLive();
 }
 let storyNew = false; // an unread chapter: a dot on Цілі

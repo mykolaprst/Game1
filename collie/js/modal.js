@@ -4,7 +4,7 @@ let modalAt = 0; // when the last window opened: chapters wait for a quiet momen
 function modal({ emoji, title, text, node, actions = [{ label: 'Добре', primary: true }], sticky }) {
   const m = $('modal'); modalAt = now(); m.innerHTML = ''; m.className = ''; delete m.dataset.shop;
   const acts = h('div', { class: 'm-actions' });
-  for (const a of actions) acts.append(h('button', { class: a.primary ? 'act' : 'btn-ghost', onclick: () => { m.hidden = true; sfx.tick(); a.on && a.on(); } }, a.label));
+  for (const a of actions) acts.append(h('button', { class: a.primary ? 'act prime' : 'btn-ghost', onclick: () => { m.hidden = true; sfx.tick(); a.on && a.on(); } }, a.label));
   m.append(h('div', { class: 'm-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
     emoji ? h('div', { class: 'm-emoji' }, emoji) : null, h('h2', null, title), text ? h('p', { html: text }) : null, node || null, actions.length ? acts : null));
   m.hidden = false;
@@ -14,7 +14,7 @@ function modal({ emoji, title, text, node, actions = [{ label: 'Добре', pri
 // the newest two. prio (a rank change in the Rada) goes first.
 let toastT = 0, toastQ = [], toastEl = null, toastTo = 0;
 function toast(msg, on, ms, prio) {
-  const x = { msg, on, ms: ms || (on ? 3600 : 2600) };
+  const x = { msg, on, ms: ms || (on ? 3600 : 2600) }; newsAt = now();
   if (prio) toastQ.unshift(x); else { toastQ = toastQ.filter(q => q.msg !== msg); toastQ.push(x); }
   if (toastQ.length > 2) toastQ.splice(prio ? 1 : 0, toastQ.length - 2);
   // A waiting message lets the current one stay for 1.4 s at least.
@@ -28,6 +28,31 @@ function toastNext() {
   if (x.on) t.addEventListener('click', () => { if (toastEl === t) toastNext(); sfx.tick(); x.on(); });
   toastT = setTimeout(toastNext, toastQ.length ? 1400 : x.ms);
 }
+// ---- What the game says on its own: one line in 40 s at most, the most important one of those that wait ----
+// rank: 0 talk, 1 an achievement, 2 needs an answer, 3 a chapter. Answers to the player's own taps go through toast or pop.
+const NEWS_GAP = 40000;
+let newsQ = null, newsAt = -1e15;
+function news(msg, on, ms, rank = 0) {
+  if (offlineCalc) return;
+  if (!newsQ || rank >= newsQ.rank) newsQ = { msg, on, ms, rank, at: now() };
+  newsTick(now());
+}
+function newsTick(tn) {
+  if (!newsQ || tn - newsAt < NEWS_GAP || toastEl || document.hidden || !$('modal').hidden) return;
+  const x = newsQ; newsQ = null;
+  if (tn - x.at < 60000) { newsAt = tn; toast(x.msg, x.on, x.ms); }
+}
+// What happened while the player was away: lines in the basket window, or one message when there is no basket.
+let awayN = [], awayT = 0;
+function away(msg) { awayN.push(msg); clearTimeout(awayT); awayT = setTimeout(() => { if (awayN.length) toast(awayN.splice(0).join('. '), null, 5000); }, 6000); }
+// The result of a tap, shown where the finger is.
+function pop(el, text) {
+  const r = el && el.getBoundingClientRect(); if (!r || !r.width || document.hidden) return;
+  const p = h('div', { class: 'pop', role: 'status' }, text); document.body.append(p);
+  const w = p.offsetWidth, x = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2));
+  p.style.left = x + 'px'; p.style.top = Math.max(6, r.top - 14) + 'px'; setTimeout(() => p.remove(), 1300);
+}
+function cheer(el, text, sound) { sfx[sound || 'milestone'](); buzz([30, 40, 60]); pop(el, text); }
 function openSettings() {
   const row = (key, title, sub) => {
     const sw = h('button', { class: 'switch' + (SET[key] ? ' on' : ''), role: 'switch', 'aria-checked': String(!!SET[key]), 'aria-label': title });
@@ -64,7 +89,7 @@ function openSettings() {
     row('sound', 'Звуки', 'Гавкіт, монети, фанфари'),
     row('music', 'Музика', 'Тиха мелодія на фоні'),
     row('vib', 'Вібрація', vibNote),
-    row('calm', 'Менше руху', 'Без конфеті, тремтіння екрана й анімацій'),
+    row('calm', 'Менше руху', 'Без конфеті й анімацій'),
     row('saver', 'Економія батареї', 'Простіша картинка. Вмикається сама, коли заряду менше ніж 20%'),
     syncBox),
     actions: [{ label: 'Готово', primary: true }] });

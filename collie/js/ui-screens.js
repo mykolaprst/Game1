@@ -24,6 +24,20 @@ function uiW(k) {
 // Businesses shown: the open ones and the next closed one.
 const uiBizN = k => { const W = uiW(k); let n = 0; while (n < W.n && W.b(n).lvl) n++; return Math.min(W.n, n + 1); };
 
+// The one purchase worth making now: it alone is yellow. A new business, then a manager, then the best payback.
+let uiTopM = null, uiTopAt = 0, uiTopK = '';
+function uiTopBuy(W) {
+  const t = performance.now(), key = world + buyN + S.resets; if (key === uiTopK && t - uiTopAt < 900) return uiTopM;
+  uiTopK = key; uiTopAt = t; const have = W.have(); let hire = null, best = null, bv = Infinity;
+  for (let i = 0; i < W.n; i++) {
+    const b = W.b(i); if (!b.lvl) return uiTopM = W.cost(i, 1) <= have ? 'b' + i : hire || best;
+    if (!b.mgr) { if (!hire && W.mc(i) <= have) hire = 'p' + i; if (i) continue; }
+    const n = W.cnt(i), c = W.cost(i, n), v = c - W.rev(i) + Math.log10(W.cyc(i)) - Math.log10(n / b.lvl);
+    if (c <= have && v < bv) { bv = v; best = 'b' + i; }
+  }
+  return uiTopM = hire || best;
+}
+
 function uiBizRow(W, i) {
   const b0 = W.b(i), open = b0.lvl > 0, needMgr = open && !b0.mgr;
   const lvl = h('span', { class: 'lvl' }), fill = h('div', { class: 'fill' }), txt = h('span'), ms = h('i');
@@ -35,7 +49,7 @@ function uiBizRow(W, i) {
   if (needMgr) {
     paw = h('button', { class: 'act paw', 'aria-label': `Найняти: ${W.mgr(i)}, ${money(W.mc(i))}`, title: `Найняти: ${W.mgr(i)}` }, h('small', null, 'Найняти'), h('span', { class: 'bc' }, money(W.mc(i))));
     paw.addEventListener('click', () => { if (W.have() < W.mc(i)) { deny(paw); toast(`🐕 ${W.mgr(i)} коштує ${money(W.mc(i))}. Цей собака сам керуватиме бізнесом, навіть коли тебе немає`); return; } W.hire(i, paw); renderList(); });
-    uiLive(() => setOff(paw, W.have() < W.mc(i)));
+    uiLive(() => { const off = W.have() < W.mc(i); setOff(paw, off); setCls(paw, 'prime', !off && uiTopBuy(W) === 'p' + i); });
   }
   const row = h('div', { class: 'biz' + (open ? '' : ' locked') + (paw ? ' has-paw' : ''), 'data-i': i }, icon,
     h('div', { class: 'biz-main' }, h('b', { class: 'bn' }, W.name(i)), h('div', { class: 'bar' }, open ? fill : null, txt), open ? h('div', { class: 'ms' }, ms) : null), paw, buy);
@@ -56,7 +70,7 @@ function uiBizRow(W, i) {
       setW(ms, uiPct((b.lvl - prev) / (next - prev)));
       const t = `Ще ${levelsW(next - b.lvl)}, і бізнес ${b.lvl < 2000 ? 'працюватиме вдвічі швидше' : 'зароблятиме вдвічі більше'}`; if (ms.parentNode.title !== t) ms.parentNode.title = t;
     } else setText(txt, `${money(W.first(i))} за ${dur(W.cyc(i))}`);
-    setText(bL, open ? `+${levelsW(n)}` : 'Відкрити'); setText(bC, money(c)); setOff(buy, W.have() < c);
+    setText(bL, open ? `+${levelsW(n)}` : 'Відкрити'); setText(bC, money(c)); setOff(buy, W.have() < c); setCls(buy, 'prime', W.have() >= c && uiTopBuy(W) === 'b' + i);
   });
   return row;
 }
@@ -109,7 +123,7 @@ function uiCanBuy(items, have) { let s = ZERO, n = 0; for (const x of items) { c
 function uiUpgList(k) {
   const items = uiUpgItems(k), have = uiW(k).have;
   if (!items.length) return [uiH('Покращення'), h('div', { class: 'empty' }, 'Усі покращення цього світу куплено!')];
-  const all = h('button', { class: 'act wide' }), bar = h('div', { class: 'bulk-bar' }, all);
+  const all = h('button', { class: 'act wide prime' }), bar = h('div', { class: 'bulk-bar' }, all);
   all.addEventListener('click', () => {
     const n = uiCanBuy(items, have()); if (!n) return deny(all);
     const before = incL(k); let got = 0; for (const x of items.slice(0, n)) if (x.buy(null, true)) got++;
@@ -142,7 +156,7 @@ function uiResearch() {
 }
 function uiBuyRes(R, btn) {
   const l = resLv(R.id), c = resCost(R, l); if (S.lab.money < c) return deny(btn);
-  S.lab.money = lsub(S.lab.money, c); S.lab.res[R.id] = l + 1; sfx.buy(); buzz(22); toast(`💡 ${R.n}: ${R.d} вдвічі більше`); renderList(); save();
+  S.lab.money = lsub(S.lab.money, c); S.lab.res[R.id] = l + 1; sfx.buy(); buzz(22); pop(btn, `${R.d}: вдвічі більше`); renderList(); save();
 }
 // Every link between the worlds: [from, to, what it does, value (log), shown when]
 const UI_LINKS = [
@@ -165,15 +179,15 @@ function uiNowCard() {
   if (!G) {
     const g = nearestGoal(); if (!g) return null;
     const bar = h('i'); uiLive(() => setW(bar, uiPct(pw(S.money - g.cost))));
-    return h('div', { class: 'card now' }, h('small', { class: 'k' }, 'Зараз'), h('b', { class: 'now-t' }, g.t), h('p', null, `Навіщо: ${g.s}. Коштує ${money(g.cost)}`), h('div', { class: 'gb' }, bar), h('button', { class: 'act wide', onclick: () => { if (world !== 'main') switchWorld('main'); setTab('biz'); } }, 'До ферми'));
+    return h('div', { class: 'card now' }, h('small', { class: 'k' }, 'Зараз'), h('b', { class: 'now-t' }, g.t), h('p', null, `Навіщо: ${g.s}. Коштує ${money(g.cost)}`), h('div', { class: 'gb' }, bar), h('button', { class: 'act wide prime', onclick: () => { if (world !== 'main') switchWorld('main'); setTab('biz'); } }, 'До ферми'));
   }
   const bar = h('i'); uiLive(() => setW(bar, uiPct(uiTry(G.p, 0))));
   return h('div', { class: 'card now' }, h('button', { class: 'now-h', 'aria-label': 'Відкрити історію', onclick: () => { sfx.tick(); openChronicle(); } }, h('small', { class: 'k' }, `Розділ ${chNum(ch)}: «${C.n}»`), h('span', null, 'Уся історія ›')),
-    h('b', { class: 'now-t' }, G.t), uiTxt('p', () => uiTry(G.s, '')), h('div', { class: 'gb' }, bar), h('button', { class: 'act wide', onclick: () => { sfx.tick(); G.go(); } }, 'Показати де'));
+    h('b', { class: 'now-t' }, G.t), uiTxt('p', () => uiTry(G.s, '')), h('div', { class: 'gb' }, bar), h('button', { class: 'act wide prime', onclick: () => { sfx.tick(); G.go(); } }, 'Показати де'));
 }
 function uiDaily() {
   const st = S.streak, T = uiTasks(), d = S.daily, today = dayNum();
-  const chest = uiAct('wide', b => { claimDaily(b); renderList(); }, uiChestReady, uiTxt('span', () => S.daily.claimed ? 'Відкрито. Нова скриня завтра' : uiChestReady() ? '🎁 Відкрити скриню' : T.length ? 'Виконай усі завдання, щоб відкрити' : 'З’явиться, коли відкриєш третій бізнес'));
+  const chest = uiAct('wide prime', b => { claimDaily(b); renderList(); }, uiChestReady, uiTxt('span', () => S.daily.claimed ? 'Відкрито. Нова скриня завтра' : uiChestReady() ? '🎁 Відкрити скриню' : T.length ? 'Виконай усі завдання, щоб відкрити' : 'З’явиться, коли відкриєш третій бізнес'));
   return h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('b', null, '🎁 Скриня дня'), h('span', { class: 'tagc', title: 'Що більше днів поспіль, то більший дохід' }, st.count ? `Днів поспіль: ${st.count}. Дохід +${Math.min(st.count, 10) * 3}%` : 'Відкривай щодня')),
     ...T.map(t => { const fill = h('i'); uiLive(() => setW(fill, uiPct(d.prog[t.j] / t.D.n))); return h('div', { class: 'ch' }, h('div', { class: 'ce' }, t.D.e), h('div', null, h('b', null, t.D.t), h('div', { class: 'ob' }, fill)), uiTxt('small', () => `${Math.floor(d.prog[t.j])}/${t.D.n}`)); }),
     h('div', { class: 'days', 'aria-hidden': 'true' }, Array.from({ length: 7 }, (_, i) => h('i', { class: (st.days || []).includes(today - 6 + i) ? 'on' : '' }))), chest);
@@ -195,16 +209,19 @@ function uiAch() {
 const uiNews = () => { const t = now(); return S.mk.news.filter(n => (n.deal || n.fix) && !n.done && n.until > t); };
 function uiNewsCards() {
   return uiNews().map(n => h('div', { class: 'card news' + (n.bad ? ' bad' : '') }, h('p', null, n.t),
-    h('div', { class: 'news-b' }, uiTxt('small', () => 'ще ' + mmss(n.until - now())), uiAct('', b => { n.deal ? takeDeal(n, b) : fixNews(n, b); renderList(); }, () => S.stars >= (n.deal ? n.deal.c : FIX_C), n.deal ? `Погодитись: ${n.deal.c}⭐` : `${n.riv ? 'Відігнати' : 'Виправити'}: ${FIX_C}⭐`))));
+    h('div', { class: 'news-b' }, uiTxt('small', () => 'ще ' + mmss(n.until - now())), uiAct('prime', b => { n.deal ? takeDeal(n, b) : fixNews(n, b); renderList(); }, () => S.stars >= (n.deal ? n.deal.c : FIX_C), n.deal ? `Погодитись: ${n.deal.c}⭐` : `${n.riv ? 'Відігнати' : 'Виправити'}: ${FIX_C}⭐`))));
 }
+// Of all the ⭐ buttons only the cheapest lasting one is yellow, and none while a deal waits for an answer.
+let uiEmpB = [];
+function uiEmpTop() { const B = uiEmpB, any = uiNews().length; let m = null, c = Infinity; for (const [b, f] of B) { const v = f(); if (v < c) { c = v; m = b; } } B.forEach(([b]) => setCls(b, 'prime', !any && b === m && S.stars >= c)); }
 function uiEmpRow(k) {
   const W = MK_W[k], pic = k === 'main' ? ART.b[0] : k === 'town' ? ART.town[0] : k === 'fab' ? ART.fab[1] : k === 'port' ? ART.port[2] : ART.lab[0], A = AUTO[k];
-  const act = (e, top, cost, on, ok, label) => { const b = uiAct('duo', on, ok, h('span', { class: 'dt' }, e, ' ', top), cost); b.setAttribute('aria-label', label); return b; };
+  const act = (e, top, cost, on, ok, label, price) => { const b = uiAct('duo', on, ok, h('span', { class: 'dt' }, e, ' ', top), cost); b.setAttribute('aria-label', label); if (price) uiEmpB.push([b, price]); return b; };
   const hot = () => S.mk.ev.find(e => e.k === k && e.hype && e.until > now());
   return h('div', { class: 'card emp-w' }, h('button', { class: 'emp-h', 'aria-label': 'Перейти: ' + W.n, onclick: () => { switchWorld(k); setTab('biz'); } }, uiImg(pic), h('b', null, W.n), uiTxt('span', () => `+${money(incL(k))}/с`, 'inc'), h('span', { class: 'go' }, '›')),
     h('div', { class: 'emp-a' },
-      A.open() ? act('🐕', uiTxt('span', () => 'Управитель'), uiTxt('b', () => num(autoStar(k)) + '⭐'), b => { buyAuto(k, b); refresh(true); }, () => S.stars >= autoStar(k), 'Управитель: ' + A.n) : h('div', { class: 'duo off lockd' }, h('span', { class: 'dt' }, '🐕 Управитель'), h('b', null, '🔒')),
-      act('🛣', uiTxt('span', () => routeLv(k) ? 'Дорога ' + routeLv(k) : 'Дорога'), uiTxt('b', () => `${num(routeCost(routeLv(k)))}⭐`), b => { buyRoute(k, b); refresh(true); }, () => S.stars >= routeCost(routeLv(k)), 'Дорога: світ назавжди заробляє втричі більше'),
+      A.open() ? act('🐕', uiTxt('span', () => 'Управитель'), uiTxt('b', () => num(autoStar(k)) + '⭐'), b => { buyAuto(k, b); refresh(true); }, () => S.stars >= autoStar(k), 'Управитель: ' + A.n, () => autoStar(k)) : h('div', { class: 'duo off lockd' }, h('span', { class: 'dt' }, '🐕 Управитель'), h('b', null, '🔒')),
+      act('🛣', uiTxt('span', () => routeLv(k) ? 'Дорога ' + routeLv(k) : 'Дорога'), uiTxt('b', () => `${num(routeCost(routeLv(k)))}⭐`), b => { buyRoute(k, b); refresh(true); }, () => S.stars >= routeCost(routeLv(k)), 'Дорога: світ назавжди заробляє втричі більше', () => routeCost(routeLv(k))),
       act('🔥', uiTxt('span', () => hot() ? mmss(hot().until - now()) : 'Ажіотаж'), h('b', null, `${HYPE_C}⭐`), b => { hype(k, b); refresh(true); }, () => S.stars >= HYPE_C, `Ажіотаж: 3 хвилини світ заробляє ${times(HYPE_X)} більше`)));
 }
 function uiCouncil() {
@@ -250,7 +267,7 @@ function uiRetireCard() {
   });
   const go = uiAct('wide', b => { if (!uiRetire().ok) return deny(b); uiStyleSheet(); }, () => uiRetire().ok, uiTxt('span', () => { const R = uiRetire(); return R.ok ? `Почати нову імперію: +${numL(R.add)} 🏅` : 'Нових медалей поки немає'; }));
   const X = styleOf();
-  uiLive(() => setCls(go, 'calm', !uiRetireNow()));
+  uiLive(() => setCls(go, 'prime', uiRetireNow()));
   return h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('b', null, 'Нова імперія'), h('span', { class: 'tagc' }, uiTxt('span', () => `🏅 ${numL(S.medals)}`))), rec, go,
     S.resets < 3 ? h('p', null, 'Ферма почнеться з нуля, зате медалі назавжди збільшать дохід.') : null,
     X ? uiTxt('p', () => `Бонус імперії: ${X.e} ${X.n}. ${lStyle() > 0.004 ? `Дохід більший ${timesL(lStyle())}` : X.id === 'drive' ? 'Тисни на собаку, щоб він запрацював' : 'Поки ще не діє'}`) : null,
@@ -281,7 +298,7 @@ function uiPerks() {
 function uiBuyPerk(P, btn) {
   const l = S.perks[P.id] || 0, c = perkCostL(P, l);
   if (c == null || (P.league || 0) > (S.league || 0) || S.medals < c) return deny(btn);
-  S.medals = lsub(S.medals, c); S.perks[P.id] = l + 1; celebrate(`${P.e} ${P.n}${uiLv(l + 1)}: ${P.d(l + 1)}`, 'fanfare'); renderList(); save();
+  S.medals = lsub(S.medals, c); S.perks[P.id] = l + 1; cheer(btn, 'Куплено!', 'fanfare'); renderList(); save();
 }
 function uiShopRows() {
   return SHOP.map(X => {
@@ -295,7 +312,7 @@ function buyItem(X, btn) {
   const l = S.shop[X.id] || 0, c = itemCost(X, l);
   if (c == null || (X.need && !X.need())) return deny(btn);
   if (!spendStars(c, btn)) return;
-  S.shop[X.id] = l + 1; celebrate(`${X.n}${uiLv(l + 1)}: ${X.d(l + 1)}`, 'fanfare');
+  S.shop[X.id] = l + 1; cheer(btn, 'Куплено!', 'fanfare');
   renderList(); save(); if (!$('modal').hidden && $('modal').dataset.shop) openShop();
 }
 let uiShopTab = 'perks';
@@ -329,7 +346,7 @@ const UI_SCREENS = {
   goals: { sig: () => [S.story.ch, STORY[S.story.ch] ? '' : (nearestGoal() || {}).t, S.daily.day, S.daily.claimed, S.streak.count, S.ev && S.ev.k, evUnlocked()].join(), draw: () => (storyNew = false, [uiNowCard(), uiDaily(), uiEvent(), uiAch()]) },
   emp: {
     sig: () => [uiNews().map(n => n.id || n.at).join(), W5U.filter(uiHasWorld).join(), W5U.map(k => AUTO[k].open() ? 1 : 0).join(''), S.wi.riv.length, S.wi.hist.length].join('/'),
-    draw: () => [...uiNewsCards(), h('div', { class: 'star-l' }, uiTxt('b', () => `⭐ ${num(Math.floor(S.stars))}`), uiTxt('span', () => `+${starRateTxt()} за хвилину`)), ...W5U.filter(uiHasWorld).map(uiEmpRow), uiCouncil(), ...uiBoosts()]
+    draw: () => [...uiNewsCards(), h('div', { class: 'star-l' }, uiTxt('b', () => `⭐ ${num(Math.floor(S.stars))}`), uiTxt('span', () => `+${starRateTxt()} за хвилину`)), ...(uiEmpB = [], W5U.filter(uiHasWorld).map(uiEmpRow)), (uiLive(uiEmpTop), uiCouncil()), ...uiBoosts()]
   },
   glory: { sig: () => [uiShopTab, S.league, LAYERS.filter(uiHasWorld).length].join(), draw: () => [uiRetireCard(), uiLeague(), uiShopSeg(), ...(uiShopTab === 'shop' ? uiShopRows() : uiPerks()), uiStats()] }
 };
