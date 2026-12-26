@@ -11,6 +11,39 @@ const RIVALS = [
   { id: 'shep', e: '🐶', n: 'Коргі-Королівство', r: 0.55 }
 ];
 // Rival voices: two brags while they lead you, one sore-loser line once you are ahead. v = past-tense ending.
+// Tuned with 30-day bots (QUALITY.md, 5.5). off: rivals' pace while the game is closed (the first 24 h; then your place is held);
+// form: how much a rival's pace differs from day to day; week: extra pace of the rival of the week; rec: votes for a ⭐ record,
+// the first recN of a day only, so a second visit does not decide the day by itself.
+const WI_T = { off: 0.8, form: 0.2, week: 1.1, rec: 0.003, recN: 45 };
+// ---- Chapter of the week: one rival is stronger from Monday to Sunday ----
+// 3 / 2 / 1 points for a day in 1st / 2nd / 3rd place, the five best days count, so two missed days cost nothing.
+const WEEK_CH = {
+  cat: { n: 'Парад на тисячу лап', t: 'Доберман-Імперія марширує столицею й забирає всю увагу Ради.' },
+  husky: { n: 'Велике виття', t: 'Хаскі-Холдинг виє в прямому ефірі, і Рада слухає тільки їх.' },
+  poodle: { n: 'Тиждень моди', t: 'Пудель-Корпорація переконує Раду, що кучері важливіші за вовну.' },
+  dachs: { n: 'Таємний тунель', t: 'Такса-Трест риє тунель просто під залою Ради.' },
+  shep: { n: 'Королівське чаювання', t: 'Коргі-Королівство запросило всю Раду на чай. Тебе теж, але без печива.' }
+};
+const WEEK_PTS = [5, 9, 13], WEEK_ST = [10, 20, 20];
+const DECREES = [
+  { id: 'chest', e: '🎁', n: 'Щедра скриня', t: 'У кожній скрині дня ще 5 зірок і 2 смаколики' },
+  { id: 'event', e: '🎉', n: 'Велике свято', t: 'Нагороди події вдвічі більші' },
+  { id: 'lobby', e: '🤝', n: 'Друзі в Раді', t: 'Кожне переконування Ради дає в півтора раза більше голосів' }
+];
+const decreeOn = id => { const D = S.wi && S.wi.decree; return !!D && D.id === id && dayNum() < D.to; };
+const weekOf = d => Math.floor((d + 3) / 7), weekRival = d => RIVALS[weekOf(d) % RIVALS.length];
+const weekSum = () => S.wi.week ? S.wi.week.pts.slice().sort((a, b) => b - a).slice(0, 5).reduce((a, b) => a + b, 0) : 0;
+function weekClose() { // pays for the finished week; returns a line for the window
+  const n = weekSum(), g = WEEK_PTS.filter(p => n >= p).length; S.wi.week = null; if (!g) return '';
+  addStars(WEEK_ST[g - 1]); if (g === 3) S.wi.pick = 1;
+  return `<br>Глава тижня закінчилась, у тебе ${n} ${plural(n, 'бал', 'бали', 'балів')}: <b>+${starsW(WEEK_ST[g - 1])}</b>${g === 3 ? ' і право видати <b>указ</b> на 7 днів. Обери його на екрані «Світи»' : ''}.`;
+}
+function weekDayPts(day, r) {
+  const W = S.wi, k = weekOf(day); let s = ''; if (W.week && W.week.k !== k) s = weekClose();
+  if (!W.week) W.week = { k, pts: [] };
+  W.week.pts.push(r <= 3 ? 4 - r : 0); return s;
+}
+function takeDecree(D) { S.wi.pick = 0; S.wi.decree = { id: D.id, to: dayNum() + 7 }; sfx.crown(); buzz([30, 40, 60]); save(); renderList(); }
 const RIV_TXT = {
   cat: { v: 'ла', brag: ['Парад на тисячу лап. Рада аплодує стоячи.', 'Колі? Та, що бігає за вівцями? Мило.'], lose: 'Це тимчасово. Доберман-Імперія не програє, вона перегруповується.' },
   husky: { v: 'в', brag: ['Хаскі виють у прямому ефірі третю годину. Рейтинги ростуть.', 'Аууу! Ми тягнемо сани, а ти — овець. Відчуваєш різницю?'], lose: 'Хаскі-Холдинг виє від образи. Сусіди скаржаться.' },
@@ -54,6 +87,7 @@ function wiTake(d, id) {
 // News rewards: new items store share points (< 1); older ones stored flat 🌍 (≥ 1).
 const newsSh = v => !v ? 0 : v < 1 ? v : v / 8000;
 function wiNews(n) { if (n.riv) { wiTake(newsSh(n.wi), 'me'); if (n.rwi) wiTake(newsSh(n.rwi), n.riv); } else wiTake(n.deal ? 0.015 : 0.005, 'me'); }
+function wiRecord(n) { if (!S.wi) return; const u = S.wi.uses, k = Math.min(n, WI_T.recN - (u.rec || 0)); if (k > 0) { u.rec = (u.rec || 0) + k; wiTake(WI_T.rec * k, 'me'); } }
 // Passive influence per second.
 const wiPassive = () => 1 + 0.1 * roadsSum() + 0.02 * S.ach.length + 0.2 * S.wi.crowns;
 const ME_ROW = { id: 'me', e: '🐾', n: 'Імперія К’юті Патуті', me: 1 };
@@ -86,18 +120,20 @@ function wiSeason() {
     const r = order.indexOf('me') + 1, days = [W.season];
     // Days you missed are scored at the place you held (at most a week back).
     for (let x = Math.max(W.season + 1, d - 7); x < d; x++) days.push(x);
-    let stars = 0, crowns = 0;
+    let stars = 0, crowns = 0, weekT = '';
     days.forEach((day, i) => {
       const g = wiDayReward(r, day); stars += g.stars; crowns += g.crown || 0;
+      weekT += weekDayPts(day, r);
       W.hist.unshift({ d: day, r, v: Math.round(W.me), s: wiSh(W.me), held: i ? 1 : 0, crown: g.crown || 0 });
     });
     W.hist.length = Math.min(W.hist.length, 10);
+    if (W.week && W.week.k !== weekOf(d)) weekT += weekClose();
     addStars(stars); W.crowns += crowns;
     const n = days.length, rw = [crowns ? `${crowns > 1 ? crowns + ' ' : ''}👑 (усі світи назавжди заробляють ${times(Math.pow(2, crowns))} більше)` : '', stars ? starsW(stars) : ''].filter(Boolean).join(' і ');
     const text = `Імперія К’юті Патуті отримала <b>${pctTxt(wiSh(W.me))}</b> голосів і посіла <b>${r} місце</b> з ${RIVALS.length + 1}.`
       + (n > 1 ? `<br>Поки тебе не було, минуло ще ${n - 1} ${plural(n - 1, 'день', 'дні', 'днів')}. Твоє місце збереглось, нагорода за кожен день теж.` : '')
       + (rw ? `<br>Нагорода: <b>${rw}</b>.` : '')
-      + (crowns ? '' : `<br>Хто буде першим у неділю опівночі, той отримає корону 👑.`);
+      + (crowns ? '' : r > 1 ? '<br>Поки гру закрито, суперники теж збирають голоси. Переконай Раду перед тим, як вийти, і втримаєш місце.' : '<br>Хто буде першим у неділю опівночі, той отримає корону 👑.') + weekT;
     const show = () => $('modal').hidden && !S.mig ? win() : setTimeout(show, 700), win = () => (sfx[crowns ? 'crown' : r <= 3 ? 'podium' : 'coins'](), buzz(r === 1 ? [60, 40, 60, 40, 160] : [30, 40, 60]),
       modal({ emoji: crowns ? '👑' : r <= 3 ? '🏅' : '🌍', title: crowns ? 'Корона Світової ради твоя!' : `Світова рада: ${r} місце`, text }));
     setTimeout(show, 1500);
@@ -106,6 +142,7 @@ function wiSeason() {
   W.season = d; W.uses = {}; W.par = Math.max(1, wiPassive()); const P = W.par;
   if (order) { const v = id => (order.length - 1 - order.indexOf(id)) * P * 30 + rand(0, 10) * P; W.me = v('me'); W.riv = RIVALS.map(x => ({ id: x.id, v: v(x.id) })); }
   else { W.me = 0; W.riv = RIVALS.map(x => ({ id: x.id, v: Math.round(rand(0, 60) * x.r * P) })); }
+  W.riv.forEach(r => { r.f = 1 + rand(-WI_T.form, WI_T.form); });
   wiCacheT = -1e9;
 }
 function wiTick(dt, off) {
@@ -113,18 +150,23 @@ function wiTick(dt, off) {
   wiSeason(); wiAdvance(dt, off);
 }
 // Rivals race at their pace × the season's par, slowed when far ahead of you and sped up when far behind,
-// so a gap is always closable. Offline nobody passes you: rivals behind grow at most 0,95× your pace,
-// rivals ahead at most your pace ("Рада тримала твоє місце").
+// so a gap is always closable. The first 24 h of an absence they keep racing (a bit slower), so a place can be lost
+// overnight; after that nobody passes you: rivals behind grow at most 0,95× your pace, rivals ahead at most your pace.
+let wiRace = 0; // seconds of this absence that are still a race
 function wiAdvance(dt, off) {
+  if (off && wiRace > 0) { for (let left = Math.min(dt, wiRace); left > 0; left -= 600) { const x = Math.min(600, left); wiStep(x, 2); dt -= x; wiRace -= x; } if (!(dt > 1)) return; }
+  wiStep(dt, off ? 1 : 0);
+}
+const rivPace = r => { const R = RIVALS.find(x => x.id === r.id); return R ? R.r * (r.f || 1) * (weekRival(S.wi.season).id === r.id ? WI_T.week : 1) : 0; };
+function wiStep(dt, off) { // off: 0 playing, 1 away for long (places are held), 2 away
   const W = S.wi, pas = wiPassive();
   if (!(W.par > 0)) W.par = Math.max(1, pas);
   W.me += pas * dt; W.total += pas * dt;
   if (!off) { wiT += dt; if (wiT >= 10) { W.rate = 0.85 * W.rate + 0.15 * (wiAcc / wiT + pas); wiAcc = 0; wiT = 0; } }
   const P = W.par, c = P * 600, me0 = W.me - pas * dt;
   W.riv.forEach(r => {
-    const R = RIVALS.find(x => x.id === r.id); if (!R) return;
-    let v = R.r * P * Math.min(1.2, Math.max(0.6, 1.3 * (me0 + c) / (r.v + c)));
-    if (off) v = Math.min(v, (r.v > me0 ? 1 : 0.95) * pas); else v *= rand(0.7, 1.3);
+    let v = rivPace(r) * P * Math.min(1.2, Math.max(0.6, 1.3 * (me0 + c) / (r.v + c)));
+    if (off === 1) v = Math.min(v, (r.v > me0 ? 1 : 0.95) * pas); else v *= rand(0.7, 1.3) * (off ? WI_T.off : 1);
     r.v += dt * v;
   });
   wiDrift(dt);
@@ -133,7 +175,7 @@ function wiAdvance(dt, off) {
 // Offline: the part of the absence before midnight belongs to the old season, which then closes.
 function wiOffline(sec) {
   if (!S.wi || !townUnlocked() || !(sec > 0)) return;
-  const W = S.wi, d = dayNum();
+  const W = S.wi, d = dayNum(), same = W.season === d && W.riv.length, r0 = same ? wiRank() : 0; wiRace = 86400;
   if (W.season > 0 && W.season < d && W.riv.length) {
     const pre = Math.min(sec, Math.max(0, (dayStart(W.season + 1) - (now() - sec * 1000)) / 1000));
     if (pre > 0) wiAdvance(Math.min(pre, 86400), true);
@@ -141,6 +183,7 @@ function wiOffline(sec) {
     const today = Math.min(sec - pre, (now() - dayStart(d)) / 1000);
     if (today > 0) wiAdvance(today, true);
   } else wiTick(Math.min(sec, 86400), true);
+  if (same && wiRank() > r0) away(`🌍 Поки тебе не було, суперники обігнали тебе: тепер у тебе ${wiRank()} місце у Світовій раді`);
 }
 // Rivals act on your markets: hostile buyouts you can repel, alliances you can sign, bragging.
 function rivalMoves(tn) {
@@ -163,9 +206,9 @@ function rivalMoves(tn) {
   mapLive(true);
 }
 // What ⭐ buy in the Council: lobbying. The price climbs with every use and resets each day (S.wi.uses).
-const LOBBY_SH = 0.03;
+const lobbySh = () => 0.03 * (decreeOn('lobby') ? 1.5 : 1);
 const WI_OPS = [
-  { id: 'council', e: '🏛️', n: 'Голоси у Світовій раді', d: () => `+${pctTxt(wiEff(LOBBY_SH, 'me'))} голосів у Раді`, go: () => `+${pctTxt(wiTake(LOBBY_SH, 'me'))} голосів у Раді`, cost: u => Math.ceil(2 * Math.pow(1.5, u)) }
+  { id: 'council', e: '🏛️', n: 'Голоси у Світовій раді', d: () => `+${pctTxt(wiEff(lobbySh(), 'me'))} голосів у Раді`, go: () => `+${pctTxt(wiTake(lobbySh(), 'me'))} голосів у Раді`, cost: u => Math.ceil(2 * Math.pow(1.5, u)) }
 ];
 function wiOp(O, btn) {
   const u = S.wi.uses[O.id] || 0; if (!spendStars(O.cost(u), btn)) return;

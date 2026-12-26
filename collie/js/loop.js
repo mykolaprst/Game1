@@ -76,7 +76,7 @@ function frameStep(t) {
 }
 function events(tn) {
   if (autoUntil && tn > autoUntil) { autoUntil = 0; renderEvents(); }
-  if (ensureEv()) { if (world === 'ev') { switchWorld('main'); news('🎉 Подія завершилась, уже почалась нова!', null, 0, 2); } else updateSceneBtns(); }
+  if (ensureEv()) { if (world === 'ev') { switchWorld('main'); news(`${curW().e} Почалась нова подія «${curW().name}». Її правило: ${evRule().t}`, null, 0, 2); } else updateSceneBtns(); }
   ensureLayers(); mkEvents(tn); newsTick(tn);
   // A chapter never lands right on top of another modal: it waits ~4 s after the last one closes.
   if (document.hidden || !$('modal').hidden) { storyAt = tn + 2500; return; }

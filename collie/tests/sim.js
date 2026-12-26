@@ -84,7 +84,7 @@ const PLAY = ([hours, off, O]) => {
       ensureLayers();
       for (const k of LAYERS) if (S[k]) stamp(k);
       const add = claimable();
-      if (has(add) && !O.noret && (O.advice ? uiRetire().l >= L2 && packForm() >= 1 : O.retP ? ladd(S.medals,add)-S.medals>=Math.max(L2,O.retP*S.medals) : add >= Math.max(1, S.medalsEarned + Math.log10(O.ret||1))) && now() - lastRet > (O.minrun||120)*1e3) { lastRet = now(); retire(O.style || 'flock'); stamp('retire'); nRet++; lastBuy = now(); }
+      if (has(add) && !O.noret && (O.advice ? uiRetireNow() : O.retP ? ladd(S.medals,add)-S.medals>=Math.max(L2,O.retP*S.medals) : add >= Math.max(1, S.medalsEarned + Math.log10(O.ret||1))) && now() - lastRet > (O.minrun||120)*1e3) { lastRet = now(); retire(O.style || 'flock'); stamp('retire'); nRet++; lastBuy = now(); }
     }
     if (window.__min && n % 120 === 0 && n / 120 <= window.__min) __log.push([n / 120, +S.total.toFixed(2), +perSec().toFixed(2), S.biz.filter(b => b.lvl).length, S.resets, +S.medals.toFixed(1), Math.round(S.starsEarned)].join(' '));
     if ((n + 1) % (3600 / DT) === 0) { hoursLog.push({ h: hoursLog.length + 1, earned: Math.round(S.starsEarned - eLast), spent: Math.round(spent - sLast), total: +S.total.toFixed(1), league: S.league, retires: nRet, town: S.town ? +S.town.total.toFixed(1) : '', fab: S.fab ? +S.fab.total.toFixed(1) : '', port: S.port ? +S.port.total.toFixed(1) : '', lab: S.lab ? +S.lab.total.toFixed(1) : '', a: +balanceA().aEff.toFixed(2) }); eLast = S.starsEarned; sLast = spent; }

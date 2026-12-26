@@ -220,3 +220,5 @@ small { font-size: max(12px, 0.85em); }
 .biz:not(.has-paw) .bn { line-height: 1.05; }
 /* Over an open window a message goes to the top: the buttons of the window are at the bottom. */
 body:has(#modal:not([hidden])) .toast { top: calc(8px + env(safe-area-inset-top, 0px)); bottom: auto; }
+.wk { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--card-2); } .wk .item.slim { background: var(--card); box-shadow: none; } .wk .card-h > b { font-size: 14px; }
+.wi-top > b { flex: none; white-space: nowrap; }

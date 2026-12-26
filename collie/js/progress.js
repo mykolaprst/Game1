@@ -54,7 +54,9 @@ function tick(dt) {
 function track(k, n = 1) {
   S.stats[k] = (S.stats[k] || 0) + n;
   const d = S.daily;
-  if (d && !d.claimed) d.ids.forEach((id, j) => { if (DAILY[id].k === k) d.prog[j] = Math.min(DAILY[id].n, d.prog[j] + n); });
+  if (!d) return;
+  d.ids.forEach((id, j) => { if (DAILY[id].k === k) d.prog[j] = Math.min(DAILY[id].n, d.prog[j] + n); });
+  if (!d.extra && dailyDone() === 3) { d.extra = 1; news(`Виконано всі три завдання дня: +${grant({ treats: 1 })}`, null, 0, 1); }
 }
 function ensureDaily() {
   const day = dayNum();
@@ -62,6 +64,8 @@ function ensureDaily() {
   // Same three challenges for the whole day, picked from the date.
   let seed = day * 9301 + 49297; const pick = [], pool = DAILY.map((_, i) => i);
   while (pick.length < 3) { seed = (seed * 9301 + 49297) % 233280; pick.push(pool.splice(Math.floor(seed / 233280 * pool.length), 1)[0]); }
+  // Gold sheep and runaways both need waiting: never two such tasks on one day.
+  const g = pick.findIndex(i => DAILY[i].k === 'gold'), r = pick.findIndex(i => DAILY[i].k === 'herd'); if (g >= 0 && r >= 0) pick[r] = pool.find(i => DAILY[i].k !== 'gold' && DAILY[i].k !== 'herd');
   const had = !!S.daily;
   S.daily = { day, ids: pick, prog: [0, 0, 0], claimed: false };
   if (had && perk('pantry')) { const got = grant({ treats: perk('pantry') }); away(`🍪 Подарунок із Комори: ${got}`); }

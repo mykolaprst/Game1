@@ -150,17 +150,17 @@ module.exports = [
     }
   },
   {
-    name: 'daily: three tasks open the chest once',
+    name: 'daily: two tasks of three open the chest once, the third gives a treat',
     async run(t) {
       const g = await t.open({ state: null }); await closeModals(g.page);
       const r = await g.E(() => {
         const C = window.__collie, S = C.S, b = document.createElement('button'), d = S.daily; d.ids = [0, 4, 5]; d.prog = [0, 0, 0];
-        C.claimDaily(b); const early = d.claimed; track('taps', 1000); track('levels', 50); track('orders', 2); C.claimDaily(b); const part = d.claimed;
-        track('orders'); const s0 = S.stars, t0 = S.treats; C.claimDaily(b); const s1 = S.stars; C.claimDaily(b);
+        C.claimDaily(b); const early = d.claimed; track('taps', 1000); track('levels', 49); track('orders', 2); C.claimDaily(b); const part = d.claimed;
+        track('levels'); const s0 = S.stars, t0 = S.treats; C.claimDaily(b); const s1 = S.stars; C.claimDaily(b); track('orders'); track('orders');
         return { early, part, prog: d.prog, claimed: d.claimed, stars: s1 - s0, treats: S.treats - t0, twice: S.stars !== s1 };
       });
-      assert(!r.early && !r.part, 'the chest opened before all three were done'); assert(r.prog.join() === '300,50,3', 'progress: ' + r.prog);
-      assert(r.claimed && r.stars === 6 && r.treats === 2 && !r.twice, 'chest reward: ' + JSON.stringify(r));
+      assert(!r.early && !r.part, 'the chest opened before two were done'); assert(r.prog.join() === '300,50,3', 'progress: ' + r.prog);
+      assert(r.claimed && r.stars === 6 && r.treats === 3 && !r.twice, 'chest reward: ' + JSON.stringify(r));
     }
   },
   {

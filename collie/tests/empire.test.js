@@ -123,6 +123,46 @@ module.exports = [
     }
   },
   {
+    name: 'council: a place can be lost overnight, never after 24 hours',
+    async run(t) {
+      const g = await openEmp(t);
+      const r = await g.E(() => {
+        const W = S.wi, P = W.par, set = () => { W.me = 5000 * P; W.riv.forEach((x, i) => { x.v = (4600 - i * 500) * P; x.f = 1; }); W.uses = {}; };
+        set(); wiRace = 86400; wiAdvance(12 * 3600, true); wiCacheT = -1e9; const night = wiRank();
+        set(); wiRace = 0; wiAdvance(12 * 3600, true); wiCacheT = -1e9; const held = wiRank();
+        const m0 = W.me; wiRecord(WI_T.recN); const m1 = W.me; wiRecord(50); return { night, held, rec: m1 > m0, more: W.me > m1 };
+      });
+      assert(r.night > 1 && r.held === 1, 'overnight race: ' + JSON.stringify(r)); assert(r.rec && !r.more, 'daily limit of records: ' + JSON.stringify(r));
+    }
+  },
+  {
+    name: 'council: the chapter of the week pays and gives a decree',
+    async run(t) {
+      const g = await openEmp(t);
+      const r = await g.E(() => {
+        window.addStars = window.__addStars; const W = S.wi, mon = weekOf(dayNum()) * 7 - 3; W.week = null; W.pick = 0; W.decree = null;
+        for (let i = 0; i < 7; i++) weekDayPts(mon + i, i < 5 ? 1 : 6); const sum = weekSum(), s0 = S.stars, txt = weekDayPts(mon + 7, 2), pay = S.stars - s0, next = weekSum();
+        setTab('emp'); renderList(); const b = [...document.querySelectorAll('.wk .item .act')]; const n = b.length; b[2].click(); const on = decreeOn('lobby'), sh = lobbySh(), left = document.querySelectorAll('.wk .item').length;
+        W.decree.to = dayNum(); return { sum, pay, txt, next, n, on, sh, left, off: !decreeOn('lobby') };
+      });
+      assert(r.sum === 15 && r.pay === 20 && /указ/.test(r.txt) && r.next === 2, 'week: ' + JSON.stringify(r)); assert(r.n === 3 && r.on && Math.abs(r.sh - 0.045) < 1e-9 && r.left === 0 && r.off, 'decree: ' + JSON.stringify(r));
+    }
+  },
+  {
+    name: 'events: four rules in turn, each one works',
+    async run(t) {
+      const g = await openEmp(t);
+      const r = await g.E(() => {
+        const k0 = evKey(), o = {}, S0 = evKey; const at = i => { window.evKey = () => i; };
+        const ids = []; const orig = EV_RULES.slice(); const only = id => { EV_RULES.fill(orig.find(x => x.id === id)); };
+        for (let i = 0; i < 4; i++) ids.push(EV_RULES[(k0 + i) % 4].id);
+        only('night'); const tap = lTapBase('ev'), mgr = lMgrCost('ev', 1), gold = goldFreq(); offlineCalc = true; const nt = lRevenue('ev', 0); only('tap'); const day = lRevenue('ev', 0); offlineCalc = false;
+        o.tap = lTapBase('ev') - tap; only('cheap'); o.mgr = mgr - lMgrCost('ev', 1); o.town = lMgrCost('town', 1) === TOWN_BIZ[1].lm; only('gold'); o.gold = goldFreq() / gold; o.night = nt - day; o.ids = new Set(ids).size; orig.forEach((x, i) => { EV_RULES[i] = x; }); return o;
+      });
+      assert(r.ids === 4 && Math.abs(r.tap - Math.log10(3)) < 0.01 && Math.abs(r.mgr - 1) < 1e-9 && r.town && Math.abs(r.gold - 2) < 1e-9 && Math.abs(r.night - Math.log10(2)) < 1e-9, JSON.stringify(r));
+    }
+  },
+  {
     name: 'council: crown only for first place on Sunday',
     async run(t) {
       const g = await openEmp(t);

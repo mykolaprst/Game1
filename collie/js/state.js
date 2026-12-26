@@ -31,7 +31,7 @@ function fresh() {
     ev: null, town: null, fab: null, port: null, lab: null, seen: {},
     mk: { mag: {}, route: {}, ev: [], news: [], hypes: 0 }, // mag = last rewarded power of ten, route = road levels
     ap: { turbo: 0, night: 0 },
-    wi: { season: -1, me: 0, rate: 0, riv: [], crowns: 0, uses: {}, hist: [], total: 0, par: 0 },
+    wi: { season: -1, me: 0, rate: 0, riv: [], crowns: 0, uses: {}, hist: [], total: 0, par: 0, week: null, decree: null, pick: 0 },
     story: { ch: -1 },
     imp: { q: 0, n: 0, sig: 0, r: 1, log: [] }, tel: [], // ⚡ Імпульс: q = charge 0..1, n = fired, sig = mean stall while charging
     star: { tw: 0, got: 0 }, // tw = levels of the 🗼 Зоряна вежа, got = ⭐ from the steady income (stats)
@@ -102,6 +102,8 @@ function normalize(o) {
   for (const k of ['ev', 'news']) o.mk[k] = Array.isArray(o.mk[k]) ? o.mk[k].filter(x => x && typeof x === 'object').slice(0, 12) : [];
   nums(o.mk, ['hypes']);
   nums(o.wi, ['me', 'rate', 'crowns', 'total', 'par']); if (!fin(o.wi.season)) o.wi.season = -1;
+  if (!isObj(o.wi.week) || !fin(o.wi.week.k) || !Array.isArray(o.wi.week.pts)) o.wi.week = null; else o.wi.week.pts = o.wi.week.pts.filter(fin);
+  if (!isObj(o.wi.decree) || !fin(o.wi.decree.to)) o.wi.decree = null;
   o.wi.riv = Array.isArray(o.wi.riv) ? o.wi.riv.filter(r => r && fin(r.v)) : []; if (!isObj(o.wi.uses)) o.wi.uses = {};
   o.wi.hist = Array.isArray(o.wi.hist) ? o.wi.hist.filter(isObj).slice(0, 10) : [];
   nums(o.star, ['tw', 'got']); o.star.tw = Math.floor(o.star.tw);
@@ -118,4 +120,4 @@ let beatOn = true, autoSq = 0, heat = 0, lastTap = 0, frenzyUntil = 0, offlineCa
 let nextGold = now() + rand(40, 70) * 1000, gold = null;
 let nextEscape = now() + rand(100, 160) * 1000, escape = null;
 let world = 'main', autoUntil = 0, autoAcc = 0;
-const evNotes = [];
+let evNotes = {};

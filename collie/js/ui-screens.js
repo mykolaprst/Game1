@@ -16,7 +16,7 @@ function uiW(k) {
   const D = LD[k], b = i => D.st().biz[i];
   return {
     n: D.biz.length, b, name: i => D.names()[i], art: i => D.art(i), rev: i => lRevenue(k, i), cyc: i => lCycle(k, i), have: () => D.st().money,
-    cnt: i => lBuyCount(k, i), cost: (i, n) => lCostFor(k, i, n), buy: (i, el) => lBuy(k, i, el), mgr: i => D.mgrs()[i], mc: i => D.biz[i].lm, hire: (i, el) => lHire(k, i, el),
+    cnt: i => lBuyCount(k, i), cost: (i, n) => lCostFor(k, i, n), buy: (i, el) => lBuy(k, i, el), mgr: i => D.mgrs()[i], mc: i => lMgrCost(k, i), hire: (i, el) => lHire(k, i, el),
     start: (i, el) => { const x = b(i); if (!x.lvl) return deny(el); if (!x.running && !x.mgr) { x.running = true; x.prog = 0; track('starts'); sfx.tick(); buzz(6); } },
     first: i => D.biz[i].lr + lUpgL(k, i) + D.mult()
   };
@@ -173,7 +173,7 @@ function uiLinks(k) {
 
 // ---- Goals ----
 const uiTasks = () => S.daily && Array.isArray(S.daily.ids) && typeof DAILY !== 'undefined' ? S.daily.ids.map((id, j) => ({ D: DAILY[id], j })) : [];
-const uiChestReady = () => typeof dailyReady === 'function' ? dailyReady() : !!S.daily && !S.daily.claimed && uiTasks().every(t => S.daily.prog[t.j] >= t.D.n);
+const uiChestReady = () => dailyReady();
 function uiNowCard() {
   const ch = S.story.ch, C = STORY[ch], G = C && C.g;
   if (!G) {
@@ -187,17 +187,19 @@ function uiNowCard() {
 }
 function uiDaily() {
   const st = S.streak, T = uiTasks(), d = S.daily, today = dayNum();
-  const chest = uiAct('wide prime', b => { claimDaily(b); renderList(); }, uiChestReady, uiTxt('span', () => S.daily.claimed ? 'Відкрито. Нова скриня завтра' : uiChestReady() ? '🎁 Відкрити скриню' : T.length ? 'Виконай усі завдання, щоб відкрити' : 'З’явиться, коли відкриєш третій бізнес'));
+  const chest = uiAct('wide prime', b => { claimDaily(b); renderList(); }, uiChestReady, uiTxt('span', () => S.daily.claimed ? 'Відкрито. Нова скриня завтра' : uiChestReady() ? '🎁 Відкрити скриню' : T.length ? 'Виконай будь-які 2 завдання, щоб відкрити' : 'З’явиться, коли відкриєш третій бізнес'));
   return h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('b', null, '🎁 Скриня дня'), h('span', { class: 'tagc', title: 'Що більше днів поспіль, то більший дохід' }, st.count ? `Днів поспіль: ${st.count}. Дохід +${Math.min(st.count, 10) * 3}%` : 'Відкривай щодня')),
     ...T.map(t => { const fill = h('i'); uiLive(() => setW(fill, uiPct(d.prog[t.j] / t.D.n))); return h('div', { class: 'ch' }, h('div', { class: 'ce' }, t.D.e), h('div', null, h('b', null, t.D.t), h('div', { class: 'ob' }, fill)), uiTxt('small', () => `${Math.floor(d.prog[t.j])}/${t.D.n}`)); }),
-    h('div', { class: 'days', 'aria-hidden': 'true' }, Array.from({ length: 7 }, (_, i) => h('i', { class: (st.days || []).includes(today - 6 + i) ? 'on' : '' }))), chest);
+    h('div', { class: 'days', 'aria-hidden': 'true' }, Array.from({ length: 7 }, (_, i) => h('i', { class: (st.days || []).includes(today - 6 + i) ? 'on' : '' }))), chest,
+    T.length ? uiTxt('p', () => d.extra ? 'Усі три завдання виконано, смаколик уже в тебе' : 'За третє завдання отримаєш ще 1 смаколик') : null);
 }
 function uiEvent() {
   if (!evUnlocked()) return null; ensureEv();
   const W = curW(), E = S.ev;
   return h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('b', null, `${W.e} ${W.name}`), h('span', { class: 'tagc' }, uiTxt('span', () => 'ще ' + durPill(Math.max(0, (evEndMs() - now()) / 1000))))),
-    h('div', { class: 'track' }, EV_TIERS.map((T, j) => { const c = h('div', null, h('b', null, resText(T.r)), h('small', null, money(LG(T.p)))); uiLive(() => { setCls(c, 'on', E.tier > j); setCls(c, 'cur', E.tier === j); }); return c; })),
+    h('div', { class: 'track' }, EV_TIERS.map((T, j) => { const c = h('div', null, h('b', null, resText(evGift(T.r))), h('small', null, money(LG(T.p)))); uiLive(() => { setCls(c, 'on', E.tier > j); setCls(c, 'cur', E.tier === j); }); return c; })),
     uiTxt('p', () => { const T = EV_TIERS[E.tier]; return T ? `До наступної нагороди зароблено ${money(E.total)} з ${money(LG(T.p))}` : 'Усі нагороди події зібрано'; }),
+    h('p', null, h('b', null, `${evRule().e} Правило цієї події: `), evRule().t),
     h('button', { class: 'btn-ghost', onclick: () => { switchWorld('ev'); setTab('biz'); } }, 'Перейти до події'));
 }
 function uiAch() {
@@ -224,6 +226,17 @@ function uiEmpRow(k) {
       act('🛣', uiTxt('span', () => routeLv(k) ? 'Дорога ' + routeLv(k) : 'Дорога'), uiTxt('b', () => `${num(routeCost(routeLv(k)))}⭐`), b => { buyRoute(k, b); refresh(true); }, () => S.stars >= routeCost(routeLv(k)), 'Дорога: світ назавжди заробляє втричі більше', () => routeCost(routeLv(k))),
       act('🔥', uiTxt('span', () => hot() ? mmss(hot().until - now()) : 'Ажіотаж'), h('b', null, `${HYPE_C}⭐`), b => { hype(k, b); refresh(true); }, () => S.stars >= HYPE_C, `Ажіотаж: 3 хвилини світ заробляє ${times(HYPE_X)} більше`)));
 }
+// The chapter of the week: who is strong now, how many points are collected and what they give.
+function uiWeek() {
+  const d = dayNum(), R = weekRival(d), C = WEEK_CH[R.id], left = 7 - weekDay(d), n = S.wi.week && S.wi.week.k === weekOf(d) ? weekSum() : 0, max = WEEK_PTS[2], next = WEEK_PTS.findIndex(p => n < p), D = S.wi.decree, live = D && d < D.to && DECREES.find(x => x.id === D.id);
+  const bar = h('div', { class: 'gb' }, h('i', { style: `width:${Math.min(100, n / max * 100)}%` })), days = x => `${x} ${plural(x, 'день', 'дні', 'днів')}`;
+  return [h('div', { class: 'wk' }, h('div', { class: 'card-h' }, h('b', null, `${R.e} Глава тижня: «${C.n}»`), h('span', { class: 'tagc' }, left > 1 ? `ще ${days(left)}` : 'останній день')),
+    h('p', null, `${C.t} Цього тижня суперник збирає голоси швидше.`), bar,
+    h('p', null, next < 0 ? `У тебе ${n} ${plural(n, 'бал', 'бали', 'балів')}. У понеділок отримаєш ${starsW(WEEK_ST[2])} і видаси указ.`
+      : `У тебе ${n} ${plural(n, 'бал', 'бали', 'балів')}. Збери ${WEEK_PTS[next]}, і в понеділок отримаєш ${starsW(WEEK_ST[next])}${next === 2 ? ' і право видати указ' : ''}.`),
+    live ? h('p', null, h('b', null, `${live.e} Діє указ «${live.n}»: `), `${live.t.charAt(0).toLowerCase()}${live.t.slice(1)}. Ще ${days(D.to - d)}.`) : null),
+    S.wi.pick ? h('div', { class: 'wk' }, h('b', null, '📜 Видай указ на 7 днів'), DECREES.map(x => h('div', { class: 'item slim' }, uiPic(null, x.e), h('div', null, h('h3', null, x.n), h('p', null, x.t)), h('button', { class: 'act', onclick: () => takeDecree(x) }, 'Видати')))) : null];
+}
 function uiCouncil() {
   if (!S.wi || !S.wi.riv.length) return null;
   const O = WI_OPS.find(o => o.id === 'council') || WI_OPS[0], cost = () => O.cost(S.wi.uses[O.id] || 0), tot = () => Math.max(1, wiBoard().reduce((a, x) => a + x.v, 0));
@@ -233,9 +246,9 @@ function uiCouncil() {
   const rows = ids.map((_, i) => { const n = h('span', { class: 'wi-n' }), v = h('b'), r = h('div', { class: 'wi-row' }, h('i', { class: 'wd-c' }), n, v); uiLive(() => { const x = wiBoard()[i], T = tot(); if (!x) return; setCls(r, 'me', x.me); setText(n, `${i + 1}. ${x.n}`); setText(v, pctTxt(x.v / T)); if (r.dataset.id !== x.id) { r.dataset.id = x.id; r.firstChild.style.background = WI_COL[x.id]; } }); return r; });
   const end = () => (dayNum() + 1) * 864e5 + new Date().getTimezoneOffset() * 60000 - now();
   return h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('b', null, '🌍 Світова рада'), h('span', { class: 'tagc' }, uiTxt('span', () => 'ще ' + durPill(Math.max(0, end() / 1000))))),
-    h('div', { class: 'wi-top' }, uiTxt('b', () => `${wiRank()} місце`), uiTxt('span', () => `Твоїх голосів ${pctTxt(wiSh(S.wi.me))}. Завдяки Раді всі світи заробляють ${timesL(lWorld())} більше${S.wi.crowns ? `. Корон 👑 ${S.wi.crowns}` : ''}`)), pie,
-    uiAct('wide', b => { wiOp(O, b); refresh(true); }, () => S.stars >= cost(), uiTxt('span', () => `Переконати Раду: +${String(Math.max(0.1, Math.round(wiEff(0.03, 'me') * 1000) / 10)).replace('.', ',')}% голосів за ${num(cost())}⭐`)),
-    uiFold('council', 'Усі місця й минулі дні', ...rows, h('p', { class: 'note' }, 'Щоночі опівночі Рада роздає зірки: що вище твоє місце, то їх більше. Хто перший у неділю, отримує корону 👑, і всі світи назавжди заробляють удвічі більше.'),
+    h('div', { class: 'wi-top' }, uiTxt('b', () => `${wiRank()} місце`), uiTxt('span', () => `Твоїх голосів ${pctTxt(wiSh(S.wi.me))}. Завдяки Раді всі світи заробляють ${timesL(lWorld())} більше${S.wi.crowns ? `. Корон 👑 ${S.wi.crowns}` : ''}`)), pie, ...uiWeek(),
+    uiAct('wide', b => { wiOp(O, b); refresh(true); }, () => S.stars >= cost(), uiTxt('span', () => `Переконати Раду: +${String(Math.max(0.1, Math.round(wiEff(lobbySh(), 'me') * 1000) / 10)).replace('.', ',')}% голосів за ${num(cost())}⭐`)),
+    uiFold('council', 'Усі місця й минулі дні', ...rows, h('p', { class: 'note' }, 'Поки гру закрито, суперники теж збирають голоси. Щоночі опівночі Рада роздає зірки: що вище твоє місце, то їх більше. 1 місце дає 3 бали глави тижня, 2 місце 2, а 3 місце 1. Рахуються 5 найкращих днів, тож два дні можна пропустити. Хто перший у неділю, отримує корону 👑, і всі світи назавжди заробляють удвічі більше.'),
       S.wi.hist.length ? h('div', { class: 'mk-tags' }, S.wi.hist.map(x => h('span', { class: 'mk-tag' }, `${x.r} місце${x.s != null ? ', ' + pctTxt(x.s) : ''}`))) : null));
 }
 const uiAp = id => AP_UP.find(U => U.id === id);
@@ -253,9 +266,10 @@ function uiRetire() {
   const l = ladd(0, Math.log10(medalPer()) + ladd(S.medals, add)) - lMedalBonus(S.medals);
   return { add, ok: true, l, ratio: pw(Math.min(l, 300)) };
 }
-// Restarting pays off once the pack is in full form and the income at least doubles.
+// Restarting pays off once the pack is in full form and the income grows at least five times: a short visit is not spent on rebuilding the farm for little.
 const uiFormLeft = () => packForm() >= 1 ? 0 : formSec() - S.runT;
-const uiRetireNow = () => { const R = uiRetire(); return R.ok && R.l >= L2 && packForm() >= 1; };
+const ADVICE_L = Math.log10(5);
+const uiRetireNow = () => { const R = uiRetire(); return R.ok && R.l >= ADVICE_L && packForm() >= 1; };
 function uiRetireCard() {
   const rec = h('div', { class: 'rec' });
   uiLive(() => {
@@ -263,7 +277,7 @@ function uiRetireCard() {
     setText(rec, !R.ok ? `Коли за всю гру заробиш ${money(ladd(Math.max(potentialMedals(), S.medalsEarned), 0) / MED.k + S.medAt)}, отримаєш ${has(S.medalsEarned) ? 'нову' : 'першу'} медаль.`
       : left > 0 ? `Ще зарано: зграя ${durW(left)} звикатиме до нового місця.`
       : go ? `Саме час! Нова імперія зароблятиме ${timesL(R.l)} більше, щойно зграя звикне до нового місця.`
-      : `Ще зарано: дохід зросте лише ${timesL(R.l)}. Краще зачекай, доки буде хоча б удвічі.`);
+      : `Ще зарано: дохід зросте лише ${timesL(R.l)}. Краще зачекай, доки буде хоча б у 5 разів.`);
   });
   const go = uiAct('wide', b => { if (!uiRetire().ok) return deny(b); uiStyleSheet(); }, () => uiRetire().ok, uiTxt('span', () => { const R = uiRetire(); return R.ok ? `Почати нову імперію: +${numL(R.add)} 🏅` : 'Нових медалей поки немає'; }));
   const X = styleOf();
@@ -343,9 +357,9 @@ const UI_SCREENS = {
     sig: () => uiUpgItems(world).map(x => x.id + (x.best ? '*' : '')).join() + (AUTO[world] ? AUTO[world].open() : '') + LAYERS.filter(uiHasWorld).length + (S.resets > 0),
     draw: () => [uiHead(world), ...(world === 'lab' ? uiResearch() : []), ...uiUpgList(world), uiLinks(world)]
   },
-  goals: { sig: () => [S.story.ch, STORY[S.story.ch] ? '' : (nearestGoal() || {}).t, S.daily.day, S.daily.claimed, S.streak.count, S.ev && S.ev.k, evUnlocked()].join(), draw: () => (storyNew = false, [uiNowCard(), uiDaily(), uiEvent(), uiAch()]) },
+  goals: { sig: () => [S.story.ch, STORY[S.story.ch] ? '' : (nearestGoal() || {}).t, S.daily.day, S.daily.claimed, S.streak.count, S.ev && S.ev.k, evUnlocked(), decreeOn('event')].join(), draw: () => (storyNew = false, [uiNowCard(), uiDaily(), uiEvent(), uiAch()]) },
   emp: {
-    sig: () => [uiNews().map(n => n.id || n.at).join(), W5U.filter(uiHasWorld).join(), W5U.map(k => AUTO[k].open() ? 1 : 0).join(''), S.wi.riv.length, S.wi.hist.length].join('/'),
+    sig: () => [uiNews().map(n => n.id || n.at).join(), W5U.filter(uiHasWorld).join(), W5U.map(k => AUTO[k].open() ? 1 : 0).join(''), S.wi.riv.length, S.wi.hist.length, S.wi.pick, S.wi.decree && S.wi.decree.id, dayNum()].join('/'),
     draw: () => [...uiNewsCards(), h('div', { class: 'star-l' }, uiTxt('b', () => `⭐ ${num(Math.floor(S.stars))}`), uiTxt('span', () => `+${starRateTxt()} за хвилину`)), ...(uiEmpB = [], W5U.filter(uiHasWorld).map(uiEmpRow)), (uiLive(uiEmpTop), uiCouncil()), ...uiBoosts()]
   },
   glory: { sig: () => [uiShopTab, S.league, LAYERS.filter(uiHasWorld).length].join(), draw: () => [uiRetireCard(), uiLeague(), uiShopSeg(), ...(uiShopTab === 'shop' ? uiShopRows() : uiPerks()), uiStats()] }

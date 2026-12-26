@@ -42,7 +42,7 @@ function mkMags() {
   magBank = Math.min(MAG_H, magBank + (now() - magAt) / 3600e3 * MAG_H); magAt = now();
   gain = Math.min(gain, Math.floor(magBank));
   if (!gain) return;
-  magBank -= gain; addStars(gain); wiTake(0.003 * gain, 'me');
+  magBank -= gain; addStars(gain); wiRecord(gain);
   mapLive();
 }
 const NEWS_UP = ['🎪 Ярмарок', '🚢 Іноземні купці скуповують усе', '📱 Блогерка зняла ролик, біля каси черги', '🌾 Свято врожаю', '🎉 Місто гуляє', '🏆 Твій товар переміг на виставці'];

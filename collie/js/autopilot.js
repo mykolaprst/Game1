@@ -60,7 +60,7 @@ function layerCands(k) {
   L.biz.forEach((b, i) => {
     if (b.lvl) {
       const n = toNext(b.lvl); c.push({ cost: lCostFor(k, i, n), go: () => { L.biz[i].lvl += n; }, g: T => tryGain(b, 'lvl', b.lvl + n, () => lBizL(k, i), T) });
-      if (!b.mgr) c.push({ cost: D.biz[i].lm, go: () => { L.biz[i].mgr = true; }, g: T => tryGain(b, 'mgr', true, () => lBizL(k, i), T) });
+      if (!b.mgr) c.push({ cost: lMgrCost(k, i), go: () => { L.biz[i].mgr = true; }, g: T => tryGain(b, 'mgr', true, () => lBizL(k, i), T) });
     } else c.push({ cost: lCostFor(k, i, 1), go: () => { L.biz[i].lvl = 1; if (i === 4) openNextWorld(); }, g: () => Infinity });
   });
   const u = lOpenUpg(k, 1)[0];

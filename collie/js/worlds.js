@@ -12,6 +12,16 @@ function ensureEv() {
   S.ev = freshLayer(EV_BIZ, { k, w: k % WORLDS.length });
   return true;
 }
+// Every event has one rule of its own, four of them in turn.
+const EV_RULES = [
+  { id: 'tap', e: '👆', t: 'дотик до собаки в події приносить утричі більше.' },
+  { id: 'cheap', e: '🐕', t: 'менеджери події коштують у 10 разів менше.' },
+  { id: 'gold', e: '✨', t: 'золоті вівці на Фермі з’являються вдвічі частіше.' },
+  { id: 'night', e: '🌙', t: 'поки гру закрито, бізнеси події заробляють удвічі більше.' }
+];
+const evRule = () => EV_RULES[evKey() % EV_RULES.length], evIs = id => evUnlocked() && evRule().id === id;
+const lMgrCost = (k, i) => LD[k].biz[i].lm - (k === 'ev' && evIs('cheap') ? 1 : 0);
+const evGift = r => decreeOn('event') ? Object.fromEntries(Object.entries(r).map(([k, n]) => [k, n * 2])) : r;
 const curW = () => WORLDS[S.ev.w];
 const townUnlocked = () => (S.league || 0) >= TOWN_LEAGUE;
 const fabUnlocked = () => !!(S.town && S.town.biz[4].lvl > 0);
@@ -92,9 +102,9 @@ function lUpgL(k, i) { // log of the upgrade multiplier, cached per layer
   }
   return lUpgCache[k].v[i];
 }
-const lRevenue = (k, i) => { const b = LD[k].st().biz[i]; return LD[k].biz[i].lr + LG(b.lvl) + deep(b.lvl) * L2 + lUpgL(k, i) + LD[k].mult(); };
+const lRevenue = (k, i) => { const b = LD[k].st().biz[i]; return LD[k].biz[i].lr + LG(b.lvl) + deep(b.lvl) * L2 + lUpgL(k, i) + LD[k].mult() + (offlineCalc && k === 'ev' && evIs('night') ? L2 : 0); };
 const lPerSec = k => LD[k].st() ? lsum(LD[k].st().biz.map((b, i) => b.lvl && b.mgr ? lRevenue(k, i) - Math.log10(lCycle(k, i)) : ZERO)) : ZERO;
-const lTapBase = k => ladd(LD[k].mult(), lPerSec(k) + Math.log10(0.05));
+const lTapBase = k => ladd(LD[k].mult(), lPerSec(k) + Math.log10(0.05)) + (k === 'ev' && evIs('tap') ? L3 : 0);
 // Opening the last business (it opens the next world) costs more than its levels: `gate`, a log price.
 const lCostFor = (k, i, n) => { const B = LD[k].biz[i], l = LD[k].st().biz[i].lvl, c = lvlCost(B, l, n); return !l && B.gate ? Math.max(B.gate, c) : c; };
 const lMaxAfford = (k, i) => lvlAfford(LD[k].biz[i], LD[k].st().biz[i].lvl, LD[k].st().money);
@@ -103,8 +113,8 @@ function lEarn(k, v) {
   const L = LD[k].st(); L.money = ladd(L.money, v); L.total = ladd(L.total, v);
   let T;
   while ((T = LD[k].tier(L.tier)) && L.total >= T.p) {
-    L.tier++; const txt = grant(T.r);
-    if (offlineCalc) evNotes.push(txt);
+    L.tier++; const r = k === 'ev' ? evGift(T.r) : T.r, txt = grant(r);
+    if (offlineCalc) for (const x in r) evNotes[x] = (evNotes[x] || 0) + r[x];
     else if (world === k) { sfx.coins(); renderList(); pop($('strip'), txt); }
   }
 }
@@ -134,8 +144,8 @@ function lBuy(k, i, btn) {
 function lHire(k, i, btn) {
   const D = LD[k], L = D.st(), b = L.biz[i];
   if (b.mgr) return;
-  if (!b.lvl || L.money < D.biz[i].lm) return deny(btn);
-  L.money = lsub(L.money, D.biz[i].lm); b.mgr = true;
+  if (!b.lvl || L.money < lMgrCost(k, i)) return deny(btn);
+  L.money = lsub(L.money, lMgrCost(k, i)); b.mgr = true;
   sfx.bark(); buzz([20, 60, 20]); pop(btn, `${D.mgrs()[i]} береться до роботи!`);
   renderList(); save();
 }

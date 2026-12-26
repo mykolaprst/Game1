@@ -14,7 +14,7 @@ const styleOf = () => STYLE.find(x => x.id === S.style);
 const lStyle = (X = styleOf()) => X && has(S.medals) ? X.sh() * S.medals / (1 + S.medals / 300) : 0;
 const lPerm = memoF(() => lStyle() + sl('fleece') * L3 + sl('star') + perk('herd') * L15 + lRep() + lExport() + lSci() + resLv('farm') * L2 + lMk('main'));
 const boostDur = () => (1 + 0.25 * perk('nose')) * (1 + sl('larder'));
-const goldFreq = () => (1 + 0.15 * perk('gold')) * (1 + 0.3 * sl('frisbee'));
+const goldFreq = () => (1 + 0.15 * perk('gold')) * (1 + 0.3 * sl('frisbee')) * (evIs('gold') ? 2 : 1);
 const frenzyMs = () => 10000 + 5000 * sl('rope');
 const offlineCapH = () => Math.max(8 + 4 * perk('night'), sl('lamp') ? 8 + 4 * sl('lamp') : 0);
 const rewardMult = () => 1 + 2 * sl('goose');

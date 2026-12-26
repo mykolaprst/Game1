@@ -40,8 +40,9 @@ function claimOrder(k, btn) {
 }
 
 // ================= DAILY & STREAK =================
-// The chest of the day opens when all three challenges are done.
-const dailyReady = () => { const d = S.daily; return !!d && !d.claimed && d.ids.every((id, j) => d.prog[j] >= DAILY[id].n); };
+// The chest of the day opens when two of the three challenges are done; the third one gives a treat of its own.
+const CHEST_N = 2, dailyDone = () => S.daily.ids.filter((id, j) => S.daily.prog[j] >= DAILY[id].n).length;
+const dailyReady = () => { const d = S.daily; return !!d && !d.claimed && dailyDone() >= CHEST_N; };
 function claimDaily(btn) {
   if (!dailyReady()) return deny(btn);
   S.daily.claimed = true;
@@ -53,7 +54,7 @@ function claimDaily(btn) {
   st.last = today;
   st.days = (st.days || []).filter(x => today - x < 7).concat(today);
   const v = incomeFor(600); earn(v); addBoost(2, 900, 'Скриня');
-  const loot = grant({ stars: 5 + Math.min(st.count, 10), treats: 2 });
+  const more = decreeOn('chest'), loot = grant({ stars: 5 + Math.min(st.count, 10) + (more ? 5 : 0), treats: more ? 4 : 2 });
   sfx.fanfare(); buzz([60, 30, 90]); quake(); confetti(innerWidth / 2, innerHeight / 3, 120);
   modal({ emoji: '🎁', title: 'Скриня дня!', text: `<b>+${money(v)}</b>, <b>${loot}</b>, а Ферма 15 хвилин зароблятиме <b>вдвічі більше</b>.<br>Скриню відкрито днів поспіль: <b>${st.count}</b>. За це дохід більший на ${Math.min(st.count, 10) * 3}%.${note}` });
   renderList(); save();
@@ -61,7 +62,8 @@ function claimDaily(btn) {
 
 // ================= OFFLINE BASKET =================
 function catchUp(seconds) {
-  S.runT += Math.max(0, seconds);
+  const form = packForm(); S.runT += Math.max(0, seconds);
+  if (seconds >= 60 && form < 1 && packForm() >= 1 && has(S.medals)) away('💪 Зграя звикла до нового місця: медалі діють на повну');
   wiOffline(Math.max(0, seconds));
   impTick(Math.min(Math.max(0, seconds), offlineCapH() * 3600), true);
   if (seconds >= 30) { const st = starTick(Math.min(seconds, offlineCapH() * 3600), true); if (st >= 1) away(`⭐ Поки тебе не було, назбиралось ${starsW(Math.floor(st))}`); }
@@ -72,7 +74,7 @@ function catchUp(seconds) {
   if (S.ev && S.ev.k === evKey()) lTick('ev', capped);
   LAYERS.forEach(k => lTick(k, capped));
   offlineCalc = false;
-  if (evNotes.length) { const n = evNotes.splice(0).join(' '); away(`${S.ev ? curW().e : '🎁'} Поки тебе не було, ти отримуєш за подію: ${n}`); }
+  if (Object.keys(evNotes).length) { away(`🎁 Поки тебе не було, світи принесли нагороди: ${resWords(evNotes)}`); evNotes = {}; }
   if (!has(got)) return;
   // Hold the money back; the player collects it with a few taps on the basket.
   S.money = lsub(S.money, got); S.run = lsub(S.run, got); S.total = lsub(S.total, got);
