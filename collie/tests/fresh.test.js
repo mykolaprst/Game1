@@ -47,7 +47,7 @@ module.exports = [
     async run(t) {
       const g = await t.open({ state: null }), p = g.page; await closeModals(p);
       const def = await g.E(() => { S.run = S.total = 20; const b = buyN; retire(); return [b, buyN]; });
-      assert(def.join() === '1,next', 'default amounts: ' + def); await closeModals(p);
+      assert(def.join() === '1,next', 'default amounts: ' + def); await p.waitForTimeout(1500); await closeModals(p); // the league window comes a moment later
       await p.locator('#buySeg button[data-n="100"]').click(); await p.reload(); await p.waitForTimeout(600);
       assert(await g.E(() => buyN) === 100, 'the buy amount was forgotten');
     }
