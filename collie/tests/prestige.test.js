@@ -6,6 +6,34 @@ const gloryTab = p => openTab(p, 'glory');
 
 module.exports = [
   {
+    name: '5.2 review: Драйв survives a night, medals of an older save stay claimable, a wipe resets the buy amount, a hidden tab is paid',
+    async run(t) {
+      const g = await t.open({ state: null }), p = g.page; await closeModals(p);
+      const r = await g.E(() => {
+        const o = {}; S.style = 'drive'; S.medals = S.medalsEarned = 20; S.resets = 1; S.runTap = 0; S.runA = 1800; S.stats.taps = 5400;
+        const a = lStyle(); catchUp(8 * 3600); o.night = Math.abs(lStyle() - a) < 1e-9 && a > 1;
+        const x = fresh(); delete x.runT; delete x.medAt; x.total = x.run = x.money = 11.5; const keep = S; S = normalize(JSON.parse(JSON.stringify(x))); o.medals = has(claimable()); S = normalize(JSON.parse(JSON.stringify(S))); o.again = has(claimable()); S = keep;
+        buyN = SET.buyN = 100; hardReset(); S.money = 1; o.cost = lvlCost(BIZ[0], S.biz[0].lvl, buyCount(0)); o.buyN = buyN;
+        return o;
+      });
+      assert(r.night, 'a night away kills Драйв'); assert(r.medals && r.again, 'the older save lost its first medals'); assert(r.buyN === 1 && r.cost < 1, 'after a wipe the first purchase costs 10^' + r.cost);
+      const hid = await g.E(async () => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); S.saved = now() - 9000; await new Promise(f => setTimeout(f, 5600)); return (now() - S.saved) / 1000; });
+      assert(hid > 14, 'autosave moved the clock of a hidden tab: ' + hid);
+    }
+  },
+  {
+    name: 'story: chapters come one at a time and in order, the port after the port',
+    async run(t) {
+      const g = await t.open({ state: null }); await closeModals(g.page);
+      const r = await g.E(() => {
+        const names = STORY.map(C => C.n), seen = []; S.resets = 1; S.story.ch = 5; S.auto.main.lv = 1; S.mk.route.town = 12; chAt = 0; lastTap = 0; let tn = now();
+        for (let k = 0; k < 6; k++) { tn += 61000; storyAt = 0; storyCheck(tn); seen.push(names[S.story.ch]); }
+        return { seen, road: names.indexOf('Усі дороги'), sea: names.indexOf('За море') };
+      });
+      assert(r.road < r.sea && r.seen[0] === 'Своя еліта' && r.seen[1] === 'Усі дороги' && r.seen[5] === 'Усі дороги', JSON.stringify(r));
+    }
+  },
+  {
     name: 'form of the pack: medals grow back over time, away time counts, the advice waits for it',
     async run(t) {
       const g = await t.open({ state: null }); await closeModals(g.page);

@@ -41,7 +41,7 @@ function frameBody(t) {
 }
 function frameStep(t) {
   const dt = Math.min((t - last) / 1000, 1); last = t;
-  S.runT += dt; tick(dt); lTick('ev', dt); LAYERS.forEach(k => lTick(k, dt)); autoRun(dt); wiTick(dt); starTick(dt); impTick(dt);
+  S.runT += dt; S.runA += dt; tick(dt); lTick('ev', dt); LAYERS.forEach(k => lTick(k, dt)); autoRun(dt); wiTick(dt); starTick(dt); impTick(dt);
   if (frameN % 15 === 0) impUi();
   const tn = now();
   // Combo meter cools down when the player stops tapping.

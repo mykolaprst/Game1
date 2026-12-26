@@ -62,7 +62,7 @@ const toNext = lvl => lvl ? nextMs(lvl) - lvl : 1;
 const buyCount = i => buyN === 'max' ? Math.max(1, maxAfford(i)) : buyN === 'next' ? toNext(S.biz[i].lvl) : buyN;
 // Medals: √(lifetime / 1e10), whole medals while the numbers are small.
 const floorL = a => a < 15 ? LG(Math.floor(pw(a) + 1e-9)) : a;
-const potentialMedals = () => floorL((S.total - MED.at) * MED.k);
+const potentialMedals = () => floorL((S.total - S.medAt) * MED.k);
 const claimable = () => { const c = floorL(lsub(potentialMedals(), S.medalsEarned)); return c >= 0 ? c : ZERO; };
 const medalWord = a => plural(a < 3 ? Math.round(pw(a)) : 5, 'медаль', 'медалі', 'медалей');
 // Progress of orders and today's growth is summed on its own: at 10^185 a trillion

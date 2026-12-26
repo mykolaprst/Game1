@@ -31,10 +31,10 @@ const FORM = { lo: 0.6, min: 30, at: 8 }; // `at`: medal log from which the full
 const DRIVE = 0.12;
 const STYLE = [
   { id: 'flock', e: '🐑', n: 'Отара', d: 'Діє завжди, нічого робити не треба', sh: () => 0.08 },
-  { id: 'drive', e: '🔥', n: 'Драйв', d: 'Працює, якщо часто тиснути на собаку', sh: () => DRIVE * Math.min(1, (S.stats.taps - S.runTap) / Math.max(60, 1.5 * S.runT)) },
+  { id: 'drive', e: '🔥', n: 'Драйв', d: 'Працює, якщо часто тиснути на собаку', sh: () => DRIVE * Math.min(1, (S.stats.taps - S.runTap) / Math.max(60, 1.5 * S.runA)) },
   { id: 'trade', e: '🌍', n: 'Торгівля', d: 'Зростає з кожним новим світом', sh: () => 0.04 * LAYERS.filter(k => S[k]).length }
 ];
-const MED = { at: 12, k: 0.5 }; // medals = (lifetime / 10^at)^k
+const MED = { k: 0.5 }; // medals = (lifetime / 10^S.medAt)^k
 const UPG_NAMES = ['Нові свистки', 'М’які щітки', 'Золоті веретена', 'Альпійська закваска', 'Клікер-тренажери', 'Нові бар’єри', 'Легкі фрісбі', 'Родовід із медалями', 'Кінокамери 8K', 'Глобальна логістика'];
 const roman = n => { if (n >= 4000) return n.toLocaleString('uk-UA'); let r = ''; for (const [v, t] of [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]) while (n >= v) { r += t; n -= v; } return r; };
 // 120 upgrades in groups of 6: five single-business ×3, then one all-business ×2.

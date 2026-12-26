@@ -242,7 +242,7 @@ function uiRetireCard() {
   const rec = h('div', { class: 'rec' });
   uiLive(() => {
     const R = uiRetire(), left = uiFormLeft(), go = uiRetireNow(); rec.className = 'rec' + (go ? ' great' : '');
-    setText(rec, !R.ok ? `Коли за всю гру заробиш ${money(ladd(has(potentialMedals()) ? potentialMedals() : ZERO, 0) / MED.k + MED.at)}, отримаєш ${has(S.medalsEarned) ? 'нову' : 'першу'} медаль.`
+    setText(rec, !R.ok ? `Коли за всю гру заробиш ${money(ladd(Math.max(potentialMedals(), S.medalsEarned), 0) / MED.k + S.medAt)}, отримаєш ${has(S.medalsEarned) ? 'нову' : 'першу'} медаль.`
       : left > 0 ? `Ще зарано: зграя ${durW(left)} звикатиме до нового місця.`
       : go ? `Саме час! Нова імперія зароблятиме ${timesL(R.l)} більше, щойно зграя звикне до нового місця.`
       : `Ще зарано: дохід зросте лише ${timesL(R.l)}. Краще зачекай, доки буде хоча б удвічі.`);
@@ -309,7 +309,7 @@ function uiStats() {
 }
 function hardReset() {
   backup();
-  S = fresh(); S.resetAt = now(); tab = 'biz'; heat = 0; frenzyUntil = 0; autoUntil = 0;
+  S = fresh(); S.resetAt = now(); buyN = 1; delete SET.buyN; saveSettings(); tab = 'biz'; heat = 0; frenzyUntil = 0; autoUntil = 0;
   if (world !== 'main') { world = 'main'; delete scene.dataset.world; dogEl.firstChild.src = ART.hero; }
   ensureDaily(); updatePhase(); renderTabs(); renderList(); renderEvents(); save(); cloudSave();
 }

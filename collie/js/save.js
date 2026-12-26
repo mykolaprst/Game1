@@ -131,7 +131,7 @@ document.addEventListener('visibilitychange', () => {
   else { if (AC && (SET.sound || SET.music)) AC.resume().catch(() => {}); catchUp((now() - S.saved) / 1000); save(); last = performance.now(); refresh(true); showBasket(); lastInput = performance.now(); schedule(); }
 });
 window.addEventListener('pagehide', () => { save(); cloudSave(); });
-setInterval(save, 5000);
+setInterval(() => { if (!document.hidden) save(); }, 5000); // a hidden tab stands still: its time is paid on return
 setInterval(() => { if (!document.hidden) cloudSave(); }, 45000);
 $('till').onclick = () => { // how to read the big numbers, and the switch to powers of ten
   sfx.tick();

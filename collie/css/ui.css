@@ -192,8 +192,8 @@ body:has(.bulk-bar:not(.idle)) .toast { bottom: auto; }
 .act.paw .bc { font-size: 11px; line-height: 1.05; overflow-wrap: anywhere; }
 #buySeg button { flex: 1 1 auto; font-size: 12.5px; }
 #events .boost { pointer-events: auto; cursor: pointer; }
-.worlds button.wd { flex: 1 1 auto; padding-left: 3px; padding-right: 3px; }
-.worlds { gap: 0; }
+.worlds { gap: 0; grid-auto-columns: minmax(min-content, 1fr); }
+.worlds .wn { max-width: none; overflow: visible; }
 .worlds .wn { letter-spacing: -0.03em; }
 .biz.has-paw .buy .bc { font-size: 12px; white-space: nowrap; }
 .biz.has-paw .bar { letter-spacing: -0.02em; }

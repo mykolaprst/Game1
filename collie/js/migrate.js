@@ -90,7 +90,7 @@ function fromV1(o) {
   if (Array.isArray(o.biz)) o.biz.forEach((b, i) => { if (s.biz[i]) { s.biz[i].lvl = b.lvl || 0; s.biz[i].mgr = !!b.mgr; } });
   s.tap = o.tap || 0; s.stats.taps = o.taps || 0;
   s.started = o.started || now(); s.saved = o.saved || now(); s.migrated = 1;
-  return s;
+  delete s.runT; return normalize(s); // full form, milestones and medal price of an older save
 }
 
 // The untouched save from before 5.0, kept once: raw is its JSON text.

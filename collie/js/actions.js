@@ -72,7 +72,7 @@ function retire(style) {
   const add = claimable(); if (!has(add)) return;
   S.medals = ladd(S.medals, add); S.medalsEarned = ladd(S.medalsEarned, add); S.resets++;
   const f = fresh();
-  S.money = ZERO; S.run = ZERO; S.runT = 0; S.runTap = S.stats.taps; S.style = style || S.style || 'flock'; S.biz = f.biz; S.upg = []; S.tap = 0; S.orders = f.orders; S.orderAt = f.orderAt;
+  S.money = ZERO; S.run = ZERO; S.runT = 0; S.runA = 0; S.runTap = S.stats.taps; S.style = style || S.style || 'flock'; S.biz = f.biz; S.upg = []; S.tap = 0; S.orders = f.orders; S.orderAt = f.orderAt;
   for (let k = 0; k <= perk('start') && k < BIZ.length; k++) S.biz[k].lvl = Math.max(1, S.biz[k].lvl);
   for (let k = 0; k < perk('pack'); k++) { S.biz[k].mgr = true; S.biz[k].lvl = Math.max(1, S.biz[k].lvl); }
   tab = 'biz'; if (!SET.buyN) buyN = 'next'; updatePhase(); renderTabs(); renderList(); save();

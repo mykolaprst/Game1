@@ -30,13 +30,13 @@ const STORY = [
     g: { t: `Найми: ${AUTO.main.n}`, p: () => Math.min(1, S.stars / AUTO.main.hire), s: () => `Є ${num(Math.floor(S.stars))} зірок із ${AUTO.main.hire}. Найняти можна на вкладці «Світи»`, go: () => toEmp() } },
   { n: 'Своя еліта', e: '🎩', t: 'Доберман-Імперію тримають генерали. Тепер є свій і в тебе: Зоря веде ферму, а ти дивишся на карту світу.',
     at: () => autoLv('main') >= 1, r: { stars: 10 }, snd: 'fanfare',
+    g: { t: 'Покращ дороги 10 разів', p: () => Math.min(1, roadsSum() / 10), s: () => `Зроблено ${roadsSum()} з 10. Дороги на вкладці «Світи»`, go: () => toEmp() } },
+  { n: 'Усі дороги', e: '🛣️', t: 'Десять доріг, і всі чомусь ведуть до твоєї ферми. Пуделі вже пишуть скаргу до Ради.',
+    at: () => roadsSum() >= 10, r: { stars: 10 }, snd: 'fanfare',
     g: { t: 'Відкрий ⚓ Порт', p: () => S.fab ? S.fab.biz.filter(b => b.lvl > 0).length / 5 : 0,
       s: () => S.fab ? `Відкрий усі бізнеси Фабрики. Зараз ${S.fab.biz.filter(b => b.lvl > 0).length} з 5` : 'Спершу відкрий Фабрику: для цього збудуй Експортний дім у Містечку', go: () => toLayer(S.fab ? 'fab' : 'town') } },
   { n: 'За море', e: '🚢', t: 'Хаскі-Холдинг роками тримав морські шляхи. Сьогодні з твого Порту вийшов перший корабель. Хаскі виють.',
     at: () => !!S.port, r: { stars: 10 }, snd: 'newWorld',
-    g: { t: 'Покращ дороги між світами 10 разів', p: () => Math.min(1, roadsSum() / 10), s: () => `Зроблено ${roadsSum()} з 10. Дороги на вкладці «Світи»`, go: () => toEmp() } },
-  { n: 'Усі дороги', e: '🛣️', t: 'Десять доріг, і всі чомусь ведуть до твоєї ферми. Пуделі вже пишуть скаргу до Ради.',
-    at: () => roadsSum() >= 10, r: { stars: 10 }, snd: 'fanfare',
     g: { t: 'Відкрий 🧪 Лабораторію', p: () => S.port ? S.port.biz.filter(b => b.lvl > 0).length / 5 : 0,
       s: () => S.port ? `Відкрий усі бізнеси Порту. Зараз ${S.port.biz.filter(b => b.lvl > 0).length} з 5` : 'Спершу відкрий Порт', go: () => toLayer(S.port ? 'port' : 'fab') } },
   { n: 'Патенти Пуделів', e: '🧪', t: 'Пудель-Корпорація запатентувала навіть кучері. А ти відповідаєш дослідженнями, яким немає кінця.',
@@ -53,16 +53,17 @@ const STORY = [
     at: () => S.wi.crowns >= 7 && roadsSum() >= 50 && (S.league || 0) >= 6, r: { stars: 25 }, snd: 'crown' }
 ];
 const chNum = i => STORY[i].fin ? '★' : String(i + 1);
-let storyAt = 0;
+let storyAt = 0, chAt = 0;
 function storyCheck(tn) {
   if (tn - storyAt < 1500 || tn - lastTap < 1500) return; storyAt = tn;
-  const st = S.story; let top = st.ch;
-  for (let i = STORY.length - 1; i > st.ch; i--) { let ok = false; try { ok = STORY[i].at(); } catch (e) {} if (ok) { top = i; break; } }
+  const st = S.story, ok = i => { try { return STORY[i].at(); } catch (e) { return false; } }; let top = st.ch;
+  if (st.ch >= 0 && tn - chAt < 60000) return; // one chapter at a time, in order; an old save's first look takes them all
+  if (st.ch < 0 && S.resets) { top = STORY.length - 1; while (top >= 0 && !ok(top)) top--; } else if (top + 1 < STORY.length && ok(top + 1)) top++;
   if (top <= st.ch) return;
   const from = st.ch, sum = {};
   for (let i = from + 1; i <= top; i++) for (const [k, v] of Object.entries(STORY[i].r)) sum[k] = (sum[k] || 0) + v;
   const gift = grant(sum);
-  st.ch = top; save();
+  st.ch = top; chAt = tn; save();
   const C = STORY[top], skip = top - from - 1;
   // A save that already went far (first look at the chronicle, or several chapters at once) catches up quietly:
   // a tappable toast with the newest chapter and the rewards, no modal over whatever the player is doing.

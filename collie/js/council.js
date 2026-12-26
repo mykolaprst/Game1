@@ -98,8 +98,9 @@ function wiSeason() {
       + (n > 1 ? `<br>Поки тебе не було, минуло ще ${n - 1} ${plural(n - 1, 'день', 'дні', 'днів')}. Твоє місце збереглось, нагорода за кожен день теж.` : '')
       + (rw ? `<br>Нагорода: <b>${rw}</b>.` : '')
       + (crowns ? '' : `<br>Хто буде першим у неділю опівночі, той отримає корону 👑.`);
-    setTimeout(() => (sfx[crowns ? 'crown' : r <= 3 ? 'podium' : 'coins'](), buzz(r === 1 ? [60, 40, 60, 40, 160] : [30, 40, 60]),
-      modal({ emoji: crowns ? '👑' : r <= 3 ? '🏅' : '🌍', title: crowns ? 'Корона Світової ради твоя!' : `Світова рада: ${r} місце`, text })), 1500);
+    const show = () => $('modal').hidden && !S.mig ? win() : setTimeout(show, 700), win = () => (sfx[crowns ? 'crown' : r <= 3 ? 'podium' : 'coins'](), buzz(r === 1 ? [60, 40, 60, 40, 160] : [30, 40, 60]),
+      modal({ emoji: crowns ? '👑' : r <= 3 ? '🏅' : '🌍', title: crowns ? 'Корона Світової ради твоя!' : `Світова рада: ${r} місце`, text }));
+    setTimeout(show, 1500);
   }
   // New season: everyone starts near zero, in the order of the last close (30 s of pace per place).
   W.season = d; W.uses = {}; W.par = Math.max(1, wiPassive()); const P = W.par;
