@@ -51,8 +51,8 @@ function doTap(e) {
     return;
   }
   const label = money(v), r = sceneRect(), x = e.clientX - r.left, y = e.clientY - r.top - 20;
-  if (crit) { const sec = ev ? 0 : pw(v - perSec()); floatText(x, y - 24, `КРИТ ×${CRIT_X}! +${label}${sec >= 1 ? ` · ${num(sec)} с доходу` : ''}`, 'gold'); buzz([12, 30, 12]); }
-  else floatText(x, y, (rhythm ? 'Ритм! ' : '') + '+' + label, rhythm ? 'gold' : '');
+  if (crit) { const sec = ev ? 0 : pw(v - perSec()); floatText(x, y - 24, `Щасливий дотик! +${label}`, 'gold'); buzz([12, 30, 12]); }
+  else floatText(x, y, (rhythm ? 'У ритм! ' : '') + '+' + label, rhythm ? 'gold' : '');
   sfx.tap(t < frenzyUntil ? 1 : heat, rhythm);
   buzz(rhythm ? [10, 25, 14] : 8);
   if (rhythm) { beatEl.classList.add('hit'); setTimeout(() => beatEl.classList.remove('hit'), 120); }
@@ -63,7 +63,7 @@ function doTap(e) {
     scene.append(sh); setTimeout(() => sh.remove(), 2100);
   }
   if (S.stats.taps % 25 === 0) { const b = h('div', { class: 'bark' }, 'Гав!'); scene.append(b); setTimeout(() => b.remove(), 900); sfx.bark(); }
-  if (S.stats.taps === 40) toast('🥁 Тапай, коли кільце стискається до собаки, — ритм дає ×3!');
+  if (S.stats.taps === 40) toast('🥁 Торкайся собаки, коли кільце стискається: так дотик дає втричі більше');
   { const th = $('tapHint'), hid = S.stats.taps > 30; if (th.hidden !== hid) th.hidden = hid; }
 }
 // ===== ⚡ Імпульс: the impulsive part of the growth model =====
@@ -123,20 +123,20 @@ function fireImp() {
     const dT = incL('main') - before;
     if (eL > 1e-6 && isFinite(dT) && dT >= 0) { I.log.push({ k: Math.min(20, dT / (gMin * m)), dT: Math.round(dT * 100) / 100, m: Math.round(m * 10) / 10 }); if (I.log.length > 20) I.log.shift(); }
   }, 5000);
-  burst('main', before, `${jp ? '💥 ДЖЕКПОТ-імпульс ×5' : '⚡ Імпульс'}! Усі світи: +${m.toFixed(1)} хв доходу${form ? ', форма зграї +2,5 хв' : ''}${addStars(jp ? 5 : 1)}`, 'fanfare');
+  burst('main', before, `${jp ? '💥 Джекпот! ' : ''}Отримано дохід усіх світів за ${durW(m * 60)}${form ? ', а зграя швидше звикає до нового місця' : ''}${addStars(jp ? 5 : 1)}`, 'fanfare');
   renderList(); save();
 }
 function impUi() {
   const I = S.imp, b = $('impBtn'), on = !!I && (S.resets >= 1 || S.stats.taps >= 200);
   if (b.hidden !== !on) b.hidden = !on; if (!on) return;
   const full = I.q >= 1; b.classList.toggle('full', full);
-  setText($('impL'), full ? `ІМПУЛЬС · +${impMin().toFixed(1)} хв` : `${Math.floor(I.q * 100)}%`);
+  setText($('impL'), full ? 'Забрати дохід!' : `${Math.floor(I.q * 100)}%`);
 }
 function startFrenzy() {
   frenzyUntil = now() + frenzyMs(); heat = 0; track('frenzy');
   scene.classList.add('frenzy');
   sfx.frenzy(); buzz([40, 30, 40, 30, 80]); quake();
-  toast(`🔥 АЗАРТ! Тапи ×5 на ${frenzyMs() / 1000} секунд`);
+  toast(`🔥 Азарт! ${durW(frenzyMs() / 1000)} кожен дотик дає у 5 разів більше`);
 }
 scene.addEventListener('pointerdown', e => {
   if (e.target.closest('.gold-sheep, .runaway')) return;

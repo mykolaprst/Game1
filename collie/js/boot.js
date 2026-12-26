@@ -9,7 +9,7 @@ if (S.migrated === 1) S.migrated = 2;
 catchUp((now() - (S.saved || now())) / 1000);
 if (S.mig) showMigration();
 else if (!S.stats.taps && !has(S.run)) {
-  modal({ emoji: '🐾', title: 'Колі Тайкун', text: 'Ти бордер-колі К’юті Патуті. У тебе одна вівця. У Доберманів увесь світ.<br><b>Тапай і забери його!</b>', actions: [{ label: 'Гав, поїхали!', primary: true }] });
+  modal({ emoji: '🐾', title: 'Колі Тайкун', text: 'Ти бордер-колі К’юті Патуті. У тебе одна вівця. У Доберманів увесь світ.<br><b>Тисни на собаку, заробляй і забери його!</b>', actions: [{ label: 'Гав, поїхали!', primary: true }] });
 } else showBasket();
 updateSceneBtns();
 $('pantryBtn').addEventListener('pointerdown', e => e.stopPropagation());

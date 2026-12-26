@@ -4,19 +4,19 @@
 // A screen (ui-screens.js) is { sig, draw }: draw() builds the DOM once, uiLive() callbacks keep numbers fresh,
 // and the DOM is rebuilt only when sig() (which rows exist, not their numbers) changes.
 const UI_TABS = [
-  { id: 'biz', e: '🏡', label: 'Світ', open: () => true },
-  { id: 'upg', e: '⬆️', label: 'Розвиток', open: () => true },
+  { id: 'biz', e: '🏡', label: 'Бізнеси', open: () => true },
+  { id: 'upg', e: '⬆️', label: 'Покращення', open: () => true },
   { id: 'goals', e: '🎯', label: 'Цілі', open: () => S.stats.taps >= 30 || S.resets > 0 },
-  { id: 'emp', e: '\uE00B', label: 'Імперія', open: () => townUnlocked() },
-  { id: 'glory', e: '🏅', label: 'Слава', open: () => S.resets > 0 || has(S.medalsEarned) || has(claimable()) }
+  { id: 'emp', e: '\uE00B', label: 'Світи', open: () => townUnlocked() },
+  { id: 'glory', e: '🏅', label: 'Медалі', open: () => S.resets > 0 || has(S.medalsEarned) || has(claimable()) }
 ];
 const uiTabOpen = id => { const T = UI_TABS.find(t => t.id === id); return !!T && T.open(); };
 const UI_WORLDS = [
   { k: 'main', e: '🏡', n: 'Ферма' },
-  { k: 'town', e: '🏘', n: 'Містечко', lock: () => `Містечко відкриється в лізі «${leagueName(TOWN_LEAGUE)}»` },
+  { k: 'town', e: '🏘', n: 'Містечко', lock: () => `Містечко відкриється, коли дійдеш до ліги «${leagueName(TOWN_LEAGUE)}»` },
   { k: 'fab', e: '🏭', n: 'Фабрика', lock: () => 'Фабрика відкриється, коли в Містечку запрацює «Експортний дім»' },
   { k: 'port', e: '\uE009', n: 'Порт', lock: () => 'Порт відкриється, коли на Фабриці запрацює «Логістичний склад»' },
-  { k: 'lab', e: '\uE00A', n: 'Лаб', lock: () => 'Лабораторія відкриється, коли в Порту запрацює «Торговий флот»' }
+  { k: 'lab', e: '\uE00A', n: 'Лабораторія', lock: () => 'Лабораторія відкриється, коли в Порту запрацює «Торговий флот»' }
 ];
 const uiHasWorld = k => k === 'main' || !!(LD[k] && LD[k].st());
 const list = $('list');
@@ -132,8 +132,8 @@ function uiSeg() {
   const seg = $('buySeg'), row = uiReveal('seg', S.resets > 0 || S.biz[1].lvl > 0 || S.biz[0].lvl >= 10 || world !== 'main'), show = tab === 'biz' && row;
   setHid(seg, !show); if (!show) return;
   if (!seg.firstChild) for (const n of [1, 10, 100, 'next', 'max']) {
-    seg.append(h('button', { 'data-n': n, 'aria-label': n === 'next' ? 'Купувати до наступного ×2' : n === 'max' ? 'Купувати максимум' : 'Купувати по ' + n,
-      onclick: () => { buyN = SET.buyN = n; saveSettings(); sfx.tick(); uiSeg(); refresh(true); } }, n === 'max' ? 'Макс' : n === 'next' ? 'До ×2' : '×' + n));
+    seg.append(h('button', { 'data-n': n, 'aria-label': n === 'next' ? 'Купувати рівні до наступного прискорення' : n === 'max' ? 'Купувати максимум' : 'Купувати рівнів за раз: ' + n,
+      onclick: () => { buyN = SET.buyN = n; saveSettings(); sfx.tick(); uiSeg(); refresh(true); } }, n === 'max' ? 'Максимум' : n === 'next' ? 'До бонусу' : '+' + n));
   }
   if (uiSegKey === String(buyN)) return; uiSegKey = String(buyN);
   for (const b of seg.children) { const on = b.dataset.n === uiSegKey; setCls(b, 'on', on); b.setAttribute('aria-pressed', String(on)); }
@@ -167,7 +167,7 @@ function uiGoal() {
   const ready = S.money >= g.g.cost, w = ready ? 0 : etaL(g.g.cost, S.money, perSec());
   setCls(el, 'ready', ready);
   setW(uiGoalEl.bar, uiPct(pw(S.money - g.g.cost)));
-  setText(uiGoalEl.eta, ready ? 'Можна!' : isFinite(w) && w < 365 * 86400 ? '≈ ' + durLong(w) : money(g.g.cost));
+  setText(uiGoalEl.eta, ready ? 'Вистачає!' : isFinite(w) && w < 365 * 86400 ? 'ще ' + durLong(w) : money(g.g.cost));
 }
 const uiPct = p => (Math.max(0, Math.min(1, p || 0)) * 100).toFixed(1) + '%';
 const uiTry = (f, d) => { try { return f(); } catch (e) { return d; } };
@@ -178,15 +178,15 @@ const BOOST_E = { 'Печиво': '🍪', 'Золото': '✨', 'Кістка':
 let uiPillKey = '', uiPillT = [];
 function renderEvents() {
   const t = now(), P = [];
-  if (world === 'main') S.boosts.forEach(b => { if (b.until > t) P.push([BOOST_E[b.label] || '✨', '×' + num(b.mult), b.until, b.label]); });
-  S.mk.ev.forEach(e => { if (e.k === world && e.until > t) P.push([e.l < 0 ? '⚠️' : '🔥', '×' + xN(e.l), e.until, e.l < 0 ? 'Проблема' : 'Ажіотаж', e.l < 0]); });
-  if (world === 'main' && has(S.medals) && packForm() < 1) P.push(['💪', '', t + uiFormLeft() * 1000, 'Форма зграї']);
-  if (autoUntil > t) P.push(['📯', '', autoUntil, 'Автотап']);
+  if (world === 'main') S.boosts.forEach(b => { if (b.until > t) P.push([BOOST_E[b.label] || '✨', '×' + num(b.mult), b.until, `${b.label}: Ферма заробляє ${times(b.mult)} більше`]); });
+  S.mk.ev.forEach(e => { if (e.k === world && e.until > t) P.push([e.l < 0 ? '⚠️' : '🔥', '×' + xN(e.l), e.until, e.l < 0 ? 'Проблема: світ заробляє менше' : 'Ажіотаж: світ заробляє більше', e.l < 0]); });
+  if (world === 'main' && has(S.medals) && packForm() < 1) P.push(['💪', '', t + uiFormLeft() * 1000, 'Зграя звикає до нового місця. Потім медалі діятимуть на повну']);
+  if (autoUntil > t) P.push(['📯', '', autoUntil, 'Зграя жене овець замість тебе']);
   P.sort((a, b) => b[2] - a[2]);
   const more = P.length - 3, V = P.slice(0, 3), key = V.map(p => p[0] + p[1]).join() + more;
   if (key !== uiPillKey) {
     uiPillKey = key; const w = $('events'); w.innerHTML = ''; uiPillT = [];
-    V.forEach(p => { const s = h('span', { class: 'bt' }); uiPillT.push(s); w.append(h('div', { class: 'boost' + (p[4] ? ' bad' : ''), title: p[3], 'aria-label': `${p[3]} ${p[1]}` }, p[0] + p[1], s)); });
+    V.forEach(p => { const s = h('span', { class: 'bt' }); uiPillT.push(s); w.append(h('div', { class: 'boost' + (p[4] ? ' bad' : ''), title: p[3], role: 'button', 'aria-label': p[3], onclick: () => toast(`${p[0]} ${p[3]}`) }, p[0] + p[1], s)); });
     if (more > 0) w.append(h('div', { class: 'boost' }, '+' + more));
   }
   V.forEach((p, i) => setText(uiPillT[i], durPill((p[2] - t) / 1000)));
@@ -260,8 +260,8 @@ function refresh(force) {
   // Before the first manager the line counts the businesses the player has started by hand.
   let inc = incL(world);
   if (!has(inc) && !lay) S.biz.forEach((b, i) => { if (b.running) inc = ladd(inc, revenue(i) - Math.log10(cycleTime(i))); });
-  setText($('rate'), `+${money(inc)}/с`);
-  if (tab === 'biz') { setText($('tapVal'), `+${money((lay ? lTapBase(world) : tapBase()) + fz)} за тап`); uiGoal(); renderEvents(); updateSceneBtns(); uiSeg(); }
+  setText($('rate'), `+${money(inc)}${S.resets ? '/с' : ' за секунду'}`);
+  if (tab === 'biz') { setText($('tapVal'), `+${money((lay ? lTapBase(world) : tapBase()) + fz)} за дотик`); uiGoal(); renderEvents(); updateSceneBtns(); uiSeg(); }
   setText($('starCount'), num(Math.floor(S.stars || 0))); setHid($('starChip'), !(S.starsEarned > 0 || S.stars > 0));
   setText($('medalCount'), uiChip(S.medals)); setHid($('medalChip'), !has(S.medalsEarned));
   if (UI_TABS.filter(x => x.open()).map(x => x.id).join() !== uiTabsKey) renderTabs();
@@ -274,20 +274,20 @@ function uiSheet(o) { modal(o); $('modal').classList.add('sheet'); }
 function openPantry() {
   const cnt = h('b'), btns = [];
   const sync = () => { setText(cnt, `🍪 ${num(Math.floor(S.treats))}`); btns.forEach(b => setOff(b, S.treats < 1)); };
-  const rows = [['x2', 'Прибуток ×2', 'Ферма заробляє вдвічі більше 10 хв. Кожна наступна: ще +1 до множника'], ['warp', 'Година доходу', 'Одразу дохід ферми за 1 годину'], ['auto', 'Автотап', 'Зграя тапає за тебе 1 хв']].map(([k, n, d]) => {
-    const b = h('button', { class: 'act', 'aria-label': n + ': 1 ласощі' }, '1 🍪'); b.addEventListener('click', () => { useTreat(k, b); sync(); }); btns.push(b);
+  const rows = [['x2', 'Печиво', 'Ферма 10 хвилин заробляє вдвічі більше. Ще одне печиво зробить бонус сильнішим'], ['warp', 'Пісочний годинник', 'Одразу отримай усе, що Ферма заробляє за годину'], ['auto', 'Свисток', 'Зграя цілу хвилину жене овець замість тебе']].map(([k, n, d]) => {
+    const b = h('button', { class: 'act', 'aria-label': n + ': 1 смаколик' }, '1 🍪'); b.addEventListener('click', () => { useTreat(k, b); sync(); }); btns.push(b);
     return h('div', { class: 'item slim' }, h('div', { class: 'pic' }, img(ART.t[k], 'icon')), h('div', null, h('h3', null, n), h('p', null, d)), b);
   });
   sync();
-  uiSheet({ title: 'Ласощі', node: h('div', { class: 'sheet-in' }, h('div', { class: 'sheet-cnt' }, cnt), rows, h('p', { class: 'note' }, 'Ласощі дають замовлення, скриня дня й нагороди світів.')), actions: [{ label: 'Закрити' }] });
+  uiSheet({ title: 'Смаколики', node: h('div', { class: 'sheet-in' }, h('div', { class: 'sheet-cnt' }, cnt), rows, h('p', { class: 'note' }, 'Смаколики дають за замовлення, скриню дня й нагороди світів.')), actions: [{ label: 'Закрити' }] });
 }
 function openStars() {
   const li = (t, a) => h('div', { class: 'sheet-li' }, h('b', null, t), h('ul', null, a.filter(Boolean).map(x => h('li', null, x))));
   const town = townUnlocked();
-  uiSheet({ title: `⭐ ${num(Math.floor(S.stars))} зірок`, node: h('div', { class: 'sheet-in' },
-    li('Звідки', [town && `самі капають: +${starRateTxt()} за хвилину`, 'замовлення, золоті вівці й досягнення', 'скриня дня', town ? 'рекорди світів, Рада й ліги' : 'нові ліги']),
-    li('На що', ['Скарбничка: покращення назавжди', town && 'управителі, дороги й ажіотаж', town && 'лобі у Світовій раді'])),
-    actions: [{ label: 'Закрити' }, { label: 'Скарбничка', primary: true, on: openShop }] });
+  uiSheet({ title: `У тебе ${starsW(Math.floor(S.stars))}`, node: h('div', { class: 'sheet-in' },
+    li('Де взяти', [town && `щохвилини самі додаються: +${starRateTxt()}`, 'за замовлення, золотих овець і досягнення', 'за скриню дня', town ? 'за рекорди світів, Світову раду й нові ліги' : 'за нові ліги']),
+    li('На що витратити', ['Крамниця: покращення, які лишаються назавжди', town && 'управителі, дороги та ажіотаж для світів', town && 'голоси у Світовій раді'])),
+    actions: [{ label: 'Закрити' }, { label: 'До крамниці', primary: true, on: openShop }] });
 }
 // The shop lives on Слава; before that tab opens it is a sheet.
 function openShop() {
@@ -295,6 +295,6 @@ function openShop() {
   const refs0 = uiRefs; uiRefs = [];
   const box = h('div', { class: 'sheet-in' }, uiShopRows()), own = uiRefs; uiRefs = refs0;
   own.forEach(f => f());
-  uiSheet({ title: `Скарбничка · ⭐ ${num(Math.floor(S.stars))}`, node: box, actions: [{ label: 'Закрити' }] });
+  uiSheet({ title: `Крамниця. У тебе ${starsW(Math.floor(S.stars))}`, node: box, actions: [{ label: 'Закрити' }] });
   $('modal').dataset.shop = '1';
 }

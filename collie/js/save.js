@@ -12,7 +12,7 @@ const cloud = { st: 'local', mode: null, ref: null, code: store.get(SYNC_KEY), r
 function setCloud(st) {
   // Status rides on the settings button as a dot, so the header stays one row on phones.
   cloud.st = st; const b = $('setBtn'); b.dataset.cloud = st;
-  b.title = { local: 'Налаштування', connecting: 'Налаштування · хмара підключається', waiting: 'Налаштування · хмара не відповідає', ok: 'Налаштування · прогрес у хмарі', error: 'Налаштування · хмара недоступна' }[st];
+  b.title = { local: 'Налаштування', connecting: 'Налаштування. Шукаю збережений прогрес', waiting: 'Налаштування. Немає зв’язку з сервером', ok: 'Налаштування. Прогрес збережено в інтернеті', error: 'Налаштування. Прогрес лише на цьому пристрої' }[st];
 }
 // A newer reset wins; otherwise more lifetime earnings win (they only ever grow; the basket waiting to be collected counts too).
 // A save written by an older game version has to lead by ×10: it must not roll back a migrated one over small change.
@@ -83,7 +83,7 @@ async function serverInit() {
 // Switch this device to another device's sync code: load that save, then keep saving there.
 async function linkCode(raw) {
   const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^(.{4})(.{4})(.{4})$/, '$1-$2-$3');
-  if (!/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) return 'Код має 12 символів, напр. ABCD-EFGH-JKLM';
+  if (!/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) return 'У коді має бути 12 символів, наприклад ABCD-EFGH-JKLM';
   let r;
   try { r = await api('GET', 'save', null, code); } catch (e) { return 'Немає зв’язку з сервером'; }
   if (r.status === 404 || r.status === 400) return 'Такого коду не знайдено';
@@ -104,7 +104,7 @@ function adopt(remote) {
   const away = (now() - (S.saved || now())) / 1000;
   catchUp(away); save();
   updatePhase(); renderTabs(); renderList(); renderEvents();
-  toast('☁️ Прогрес завантажено з хмари');
+  toast('☁️ Завантажено твій новіший прогрес');
   if (S.mig) setTimeout(showMigration, 400); else if (has(S.pending)) setTimeout(showBasket, 400);
 }
 async function cloudSave() {
@@ -133,7 +133,11 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', () => { save(); cloudSave(); });
 setInterval(save, 5000);
 setInterval(() => { if (!document.hidden) cloudSave(); }, 45000);
-$('till').onclick = () => { SET.sci = !SET.sci; saveSettings(); sfx.tick(); toast(SET.sci ? '🔬 Числа як 1,23×10⁴⁵' : '🔤 Числа зі словами й буквами'); refresh(true); renderList(); };
+$('till').onclick = () => { // how to read the big numbers, and the switch to powers of ten
+  sfx.tick();
+  modal({ emoji: '💰', title: 'Як читати великі числа', text: `У тебе <b>${money(S.money)}</b>.<br>Після тисяч, мільйонів, мільярдів і трильйонів назви скорочено: квдрлн, квінтлн, секстлн… Далі назви закінчуються, і гра ставить літери: aa, ab, ac… Кожна наступна назва або пара літер у <b>1000 разів</b> більша за попередню.`,
+    actions: [{ label: SET.sci ? 'Показувати назви' : 'Показувати 1,23×10⁴⁵', on: () => { SET.sci = !SET.sci; saveSettings(); refresh(true); renderList(); } }, { label: 'Зрозуміло', primary: true }] });
+};
 $('medalChip').onclick = () => setTab('glory');
 $('starChip').onclick = openStars;
 $('setBtn').onclick = openSettings;

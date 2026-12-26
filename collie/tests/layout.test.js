@@ -103,7 +103,7 @@ module.exports = [
       const gl = await p.evaluate(() => {
         const e = document.getElementById('goalLine'); if (e.hidden) return null;
         const b = e.querySelector('b'); if (b) b.textContent = 'Школа дресирування → 3400 рівень';
-        const eta = e.querySelector('.eta'); if (eta) eta.textContent = 'Можна!';
+        const eta = e.querySelector('.eta'); if (eta) eta.textContent = 'Вистачає!';
         const r = e.getBoundingClientRect();
         return { txt: e.innerText.replace(/\n/g, ' | '), right: Math.round(r.right), kids: Math.round(Math.max(...[...e.children].map(x => x.getBoundingClientRect().right))), page: document.documentElement.scrollWidth };
       });

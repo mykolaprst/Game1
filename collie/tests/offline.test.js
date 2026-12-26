@@ -41,7 +41,7 @@ module.exports = [
       const r = await basket(t, g);
       assert(r.s0.cut === true, 'pendingCut should be true after 72 h');
       assert(r.s0.sec < 72 * 3600 && r.s0.sec >= 8 * 3600, 'pendingSec not capped: ' + r.s0.sec);
-      assert(/Максимум/.test(r.txt), 'cap note missing in the basket text');
+      assert(/Довше ніж/.test(r.txt), 'cap note missing in the basket text');
       t.note('cap ' + (r.s0.sec / 3600) + ' h');
     }
   },

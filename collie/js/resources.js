@@ -56,20 +56,22 @@ iconize(document.body);
 
 // ---- Rewards: { stars, treats, medals } ----
 const RES = { stars: '⭐', treats: '🍪', medals: '🏅' };
-const resText = r => Object.entries(r).filter(([, n]) => n > 0).map(([k, n]) => `+${n}${RES[k]}`).join(' ');
+const resText = r => Object.entries(r).filter(([, n]) => n > 0).map(([k, n]) => `+${n}${RES[k]}`).join(' '); // icons, for tight places
+const RES_W = { stars: ['зірка', 'зірки', 'зірок'], treats: ['смаколик', 'смаколики', 'смаколиків'], medals: ['медаль', 'медалі', 'медалей'] };
+const resWords = r => Object.entries(r).filter(([, n]) => n > 0).map(([k, n]) => `+${n} ${plural(n, ...RES_W[k])}`).join(', ');
 function grant(r) {
   if (r.stars) addStars(r.stars);
   if (r.treats) S.treats += r.treats;
   if (r.medals) S.medals = ladd(S.medals, LG(r.medals));
   updateSceneBtns();
-  return resText(r);
+  return resWords(r);
 }
 // Every ⭐ comes through here, so the lifetime count stays right. Returns the text to add to a toast.
-function addStars(n) { if (!(n > 0)) return ''; S.stars += n; S.starsEarned += n; return ` · +${n}⭐`; }
+function addStars(n) { if (!(n > 0)) return ''; S.stars += n; S.starsEarned += n; return `, +${n} ${plural(n, ...RES_W.stars)}`; }
 function spendStars(c, btn) {
   if (S.stars >= c) { S.stars -= c; return true; }
   if (btn) deny(btn);
-  toast(`Треба ${num(c)}⭐, є ${num(Math.floor(S.stars))}. Зірки дають замовлення, скриня дня, золоті вівці${townUnlocked() ? ` і Рада (+${starRateTxt()}/хв)` : ' і ліги'}`);
+  toast(`⭐ Не вистачає зірок: треба ${num(c)}, а в тебе ${num(Math.floor(S.stars))}. Їх дають за замовлення, скриню дня й золотих овець`);
   return false;
 }
 // ---- 🍪 Treats ----
@@ -77,9 +79,9 @@ function useTreat(kind, btn) {
   if (!TREATS[kind]) return false;
   if (S.treats < 1) { if (btn) deny(btn); return false; }
   S.treats--;
-  if (kind === 'x2') { addBoost(2, 600, COOKIE); const b = S.boosts.find(x => x.label === COOKIE); celebrate(`🍪 Прибуток ×${b.mult}${b.mult >= COOKIE_CAP ? ' (максимум, далі додається час)' : ''} · ${durLong((b.until - now()) / 1000)}`, 'gold'); }
-  if (kind === 'warp') { const v = incomeFor(3600); earn(v); celebrate(`⏳ Стрибок у часі: +${money(v)}`, 'coins'); }
-  if (kind === 'auto') { autoUntil = Math.max(now(), autoUntil) + 60000 * boostDur(); renderEvents(); celebrate('📯 Зграя тапає за тебе!', 'bark'); }
+  if (kind === 'x2') { addBoost(2, 600, COOKIE); const b = S.boosts.find(x => x.label === COOKIE); celebrate(`🍪 Ще ${durW((b.until - now()) / 1000)} Ферма заробляє ${times(b.mult)} більше`, 'gold'); }
+  if (kind === 'warp') { const v = incomeFor(3600); earn(v); celebrate(`⏳ Дохід за цілу годину: +${money(v)}`, 'coins'); }
+  if (kind === 'auto') { autoUntil = Math.max(now(), autoUntil) + 60000 * boostDur(); renderEvents(); celebrate('📯 Зграя жене овець замість тебе!', 'bark'); }
   updateSceneBtns(); save();
   return true;
 }

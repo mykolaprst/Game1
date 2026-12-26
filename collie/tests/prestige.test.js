@@ -58,14 +58,14 @@ module.exports = [
       const p = g.page; await closeModals(p);
       await gloryTab(p);
       const s0 = await g.E(() => { const S = window.__collie.S; return { medals: S.medals, resets: S.resets, town: S.town && S.town.biz.map(b => b.lvl).join(), lab: S.lab && S.lab.biz.map(b => b.lvl).join(), inf: S.mk.inf, crowns: S.wi.crowns, auto: S.auto.main.lv }; });
-      const btn = p.locator('#list .act.wide', { hasText: 'Перезапуск' });
+      const btn = p.locator('#list .act.wide', { hasText: 'Почати нову імперію' });
       assert(await btn.count() === 1, 'claim button not found (fixture should have medals to claim)');
       await btn.click(); await p.waitForTimeout(200);
-      assert(/характер/.test(await p.locator('#modal h2').textContent()), 'the character sheet is missing');
+      assert(/бонус/.test(await p.locator('#modal h2').textContent()), 'the character sheet is missing');
       await p.locator('#modal .act', { hasText: 'Почати' }).nth(2).click(); await p.waitForTimeout(400);
       const h2 = await p.locator('#modal:not([hidden]) h2').textContent().catch(() => '');
-      assert(/Торгівля/.test(h2), 'the new empire does not name its character: ' + h2);
-      const f = await g.E(() => [S.style, packForm(), lStyle() > 0, document.getElementById('events').textContent.includes('\u{1F4AA}') || !!document.querySelector('#events [title="Форма зграї"]')]);
+      assert(/Нова імперія/.test(h2) && /Торгівля/.test(await p.evaluate(() => document.getElementById('modal').textContent)), 'the new empire does not name its character: ' + h2);
+      const f = await g.E(() => [S.style, packForm(), lStyle() > 0, document.getElementById('events').textContent.includes('\u{1F4AA}') || !!document.querySelector('#events [title^="Зграя звикає"]')]);
       assert(f[0] === 'trade' && f[1] < 0.7 && f[2] && f[3], 'style, form or its pill: ' + f);
       await closeModals(p);
       const s1 = await g.E(() => { const S = window.__collie.S; return { medals: S.medals, resets: S.resets, money: S.money, upg: S.upg.length, lv: S.biz.map(b => b.lvl), town: S.town && S.town.biz.map(b => b.lvl).join(), lab: S.lab && S.lab.biz.map(b => b.lvl).join(), inf: S.mk.inf, crowns: S.wi.crowns, auto: S.auto.main.lv }; });

@@ -90,7 +90,7 @@ module.exports = [
       const me0 = await g.E(() => window.__collie.S.wi.me);
       await g.E(() => { const W = window.__collie.S.wi; W.me = W.riv.reduce((a, r) => a + r.v, 0) / 5; });
       const s0 = await S(g);
-      await p.locator('#list .act.wide', { hasText: 'Лобіювати' }).click(); await p.waitForTimeout(300);
+      await p.locator('#list .act.wide', { hasText: 'Переконати Раду' }).click(); await p.waitForTimeout(300);
       const s1 = await S(g);
       assert((s1.wi.uses.council || 0) === (s0.wi.uses.council || 0) + 1, 'lobby op not counted');
       // Operations move share points of the Rada (lobby = +3%), taken from the rivals.
@@ -112,7 +112,7 @@ module.exports = [
       const st0 = await g.E(() => { window.addStars = window.__addStars; const C = window.__collie; C.S.wi.season -= 1; const a = C.S.stars; C.wiSeason(); return C.S.stars - a; });
       await p.waitForSelector('#modal:not([hidden]) h2', { timeout: 4000 });
       const mt = await p.locator('#modal h2').textContent();
-      assert(/День Світової ради/.test(mt), 'season modal title: ' + mt);
+      assert(/Світова рада|Корона/.test(mt), 'season modal title: ' + mt);
       const s3 = await S(g);
       assert(s3.wi.hist.length === Math.min(10, h0 + 1) && s3.wi.hist[0].r === rank, 'season history not recorded');
       const rw = await g.E(([r, d]) => window.__collie.wiDayReward(r, d), [rank, t.lib.dayNum() - 1]);

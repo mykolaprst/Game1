@@ -22,7 +22,7 @@ function buyBiz(i, btn) {
   } else if (milestonesHit(i) > before) {
     sfx.milestone(); buzz([30, 40, 60]); quake();
     const r = btn.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top, 40);
-    toast(`${BIZ[i].e} ${BIZ[i].name}: швидкість ×2!`);
+    toast(`${BIZ[i].e} ${BIZ[i].name}: працює вдвічі швидше!`);
   } else { sfx.buy(); buzz(18); }
   replay(btn, 'ping');
   refresh(true); save();
@@ -64,7 +64,7 @@ function checkLeague() {
   const txt = grant(got);
   const opened = PERKS.filter(P => P.league > from && P.league <= to).map(P => `«${P.n}»`);
   sfx.fanfare(); confetti(innerWidth / 2, innerHeight / 3, 140);
-  modal({ emoji: leagueIcon(to), title: leagueName(to) + '!', text: `Твоя зграя піднялась ${to - from > 1 ? `на ${to - from} ${plural(to - from, 'лігу', 'ліги', 'ліг')}` : 'в нову лігу'}. Весь дохід тепер <b>×${numL(lLeague())}</b> назавжди.<br>Нагорода: <b>${txt}</b>${opened.length ? `<br>Нова навичка: <b>${opened.join(', ')}</b> на вкладці «Слава».` : ''}`,
+  modal({ emoji: leagueIcon(to), title: leagueName(to) + '!', text: `Твоя зграя піднялась ${to - from > 1 ? `на ${to - from} ${plural(to - from, 'лігу', 'ліги', 'ліг')}` : 'в нову лігу'}. Завдяки лізі всі світи тепер заробляють <b>${timesL(lLeague())} більше</b>. Це назавжди.<br>Нагорода: <b>${txt}</b>${opened.length ? `<br>${opened.length > 1 ? 'Нові навички' : 'Нова навичка'}: <b>${opened.join(', ')}</b> на вкладці «Медалі».` : ''}`,
     actions: [{ label: 'Гав!', primary: true }] });
   renderList(); save();
 }
@@ -78,5 +78,5 @@ function retire(style) {
   tab = 'biz'; if (!SET.buyN) buyN = 'next'; updatePhase(); renderTabs(); renderList(); save();
   sfx.fanfare(); buzz([60, 30, 90]); confetti(innerWidth / 2, innerHeight / 3, 120);
   const X = styleOf(), m = Math.ceil(formSec() * (1 - packForm()) / (1 - FORM.lo) / 60);
-  modal({ emoji: X.e, title: `Нова імперія: ${X.n}`, text: `+${numL(add)} 🏅. Зграя набирає форму: за <b>${m} хв</b> медалі запрацюють на повну силу, навіть коли тебе немає.` });
+  modal({ emoji: X.e, title: 'Нова імперія почалась!', text: `Нових медалей: <b>${numL(add)}</b>. Твій бонус: <b>${X.n}</b>.<br>${m > 0 ? `Зграя ще звикає до нового місця, тож медалі подіють на повну за <b>${durW(m * 60)}</b>. Чекати в грі не обов’язково.` : 'Медалі вже діють на повну силу.'}` });
 }

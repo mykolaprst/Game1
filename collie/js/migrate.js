@@ -113,13 +113,13 @@ function loadState() {
 function showMigration() {
   const M = S.mig; if (!M) return showBasket();
   const row = (from, to) => h('div', { class: 'set-row' }, h('div', null, from), h('b', null, to));
-  const from = [M.inf && `${num(Math.floor(M.inf))}⭐`, M.balls && `${num(M.balls)} м’ячиків`, M.plat && `${num(M.plat)} платинових овець (по 10⭐)`, M.refund && `Олігархат: повернення ${num(M.refund)}⭐`].filter(Boolean).join(' + ');
+  const from = [M.inf && `${num(Math.floor(M.inf))}⭐`, M.balls && `${num(M.balls)} м’ячиків`, M.plat && `${num(M.plat)} платинових овець`, M.refund && `повернення за Олігархат: ${num(M.refund)}⭐`].filter(Boolean).join(' + ');
   const tr = [M.x2 && `${num(M.x2)} печива`, M.warp && `${num(M.warp)} ⏳`, M.auto && `${num(M.auto)} 📯`].filter(Boolean).join(' + ');
   const rows = [
     M.stars ? row(from, `${num(Math.floor(M.stars))}⭐`) : null,
     M.treats ? row(tr, `${num(M.treats)}🍪`) : null,
-    M.legacy + M.legacySh > 0 ? row(`${M.off ? `Касти, ${num(M.off)} ${plural(M.off, 'офшор', 'офшори', 'офшорів')}, лаври` : 'Біржа'}, майстерність та інші старі бонуси → назавжди для всіх світів`, `×${xN(lLegacy('main'))}`) : null
+    M.legacy + M.legacySh > 0 ? row(`${M.off ? `Касти, ${num(M.off)} ${plural(M.off, 'офшор', 'офшори', 'офшорів')}, лаври` : 'Біржа'}, майстерність та інші старі бонуси: усі світи назавжди заробляють більше`, `${timesL(lLegacy('main'))}`) : null
   ];
-  modal({ emoji: '✨', title: 'Оновлення 5.0', sticky: true, node: h('div', null, h('p', null, 'Було 18 ресурсів, стало 4: ₴ гроші, 🏅 медалі, ⭐ зірки і 🍪 ласощі. Нічого не згоріло, дохід не впав. Іграшки, навички, дороги й управителі — на місці.'), rows),
+  modal({ emoji: '✨', title: 'Оновлення 5.0', sticky: true, node: h('div', null, h('p', null, 'Замість 18 різних ресурсів тепер лише 4: гроші ₴, медалі 🏅, зірки ⭐ і смаколики 🍪. Усе старе обміняно, дохід не зменшився. Іграшки, навички, дороги й управителі залишились.'), rows),
     actions: [{ label: 'Гав, поїхали!', primary: true, on: () => { delete S.mig; save(); showBasket(); } }] });
 }

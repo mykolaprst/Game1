@@ -2,8 +2,8 @@
 // ================= AUTOPILOT HQ =================
 // Every head manager in one place, plus upgrades that work for all of them (levels in S.ap).
 const AP_UP = [
-  { id: 'turbo', e: '⚡', n: 'Турбо-зміна', d: l => `усі автопілоти швидші: ×${num(1 + 0.25 * l)}`, max: 40, c: l => Math.ceil(6 * Math.pow(1.45, l)) },
-  { id: 'night', e: '🌙', n: 'Нічна зміна', d: l => `поки тебе немає, кожен автопілот робить до ${num(120 * l)} покупок`, max: 10, c: l => Math.ceil(12 * Math.pow(1.8, l)) }
+  { id: 'turbo', e: '⚡', n: 'Турбо-зміна', d: l => `управителі купують ${times(1 + 0.25 * l)} швидше`, max: 40, c: l => Math.ceil(6 * Math.pow(1.45, l)) },
+  { id: 'night', e: '🌙', n: 'Нічна зміна', d: l => `поки тебе немає, кожен управитель робить до ${num(120 * l)} покупок`, max: 10, c: l => Math.ceil(12 * Math.pow(1.8, l)) }
 ];
 const apLv = id => S.ap[id] || 0;
 function apTurbo() { return 1 + 0.25 * apLv('turbo'); }
@@ -17,7 +17,7 @@ function nightShift(sec) {
     const cap = Math.min(120 * l, Math.floor(sec * autoRateOf(k) / 20));
     for (let n = 0; n < cap && autoBuyOne(k); n++) total++;
   }
-  if (total) { S.autoBuys = (S.autoBuys || 0) + total; setTimeout(() => toast(`🌙 Нічна зміна: поки тебе не було, автопілоти купили ${num(total)} ${plural(total, 'річ', 'речі', 'речей')}`), 3200); }
+  if (total) { S.autoBuys = (S.autoBuys || 0) + total; setTimeout(() => toast(`🌙 Поки тебе не було, управителі зробили ${num(total)} ${plural(total, 'покупку', 'покупки', 'покупок')}`), 3200); }
 }
 function buyApUp(U, btn) {
   const l = apLv(U.id), c = apCost(U);

@@ -24,7 +24,7 @@ function wake() { lastInput = performance.now(); if (loopT) { clearTimeout(loopT
 for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll']) addEventListener(ev, wake, { passive: true, capture: true });
 try {
   if (navigator.getBattery) navigator.getBattery().then(b => {
-    const upd = () => { const v = !b.charging && b.level <= 0.2; if (v !== batLow) { batLow = v; saveSettings(); if (v) toast('🔋 Заряд нижче 20% — вмикаю економію батареї'); } };
+    const upd = () => { const v = !b.charging && b.level <= 0.2; if (v !== batLow) { batLow = v; saveSettings(); if (v) toast('🔋 Батарея майже сіла, тому гра економить заряд'); } };
     upd(); b.addEventListener('levelchange', upd); b.addEventListener('chargingchange', upd);
   }).catch(() => {});
 } catch (e) {}
@@ -50,7 +50,7 @@ function frameStep(t) {
     if (tn - lastTap > 500) heat = Math.max(0, heat - 0.3 * dt);
     heatUi(heat * 100, heat > 0.02 ? `Азарт ${Math.floor(heat * 100)}%` : '', heat <= 0.02);
   } else {
-    heatUi((frenzyUntil - tn) / 100, `АЗАРТ ×5 · ${Math.ceil((frenzyUntil - tn) / 1000)} с`, false);
+    heatUi((frenzyUntil - tn) / 100, `Азарт! Ще ${Math.ceil((frenzyUntil - tn) / 1000)} с`, false);
   }
   // Auto-taps: the whistle treat (8/s for a minute) and the tennis cannon (2/s per level, always).
   const autoRate = (tn < autoUntil ? 8 : 0) + 2 * sl('cannon');
@@ -76,7 +76,7 @@ function frameStep(t) {
 }
 function events(tn) {
   if (autoUntil && tn > autoUntil) { autoUntil = 0; renderEvents(); }
-  if (ensureEv()) { if (world === 'ev') { switchWorld('main'); toast('🎉 Подія завершилась — у світі вже нова!'); } else updateSceneBtns(); }
+  if (ensureEv()) { if (world === 'ev') { switchWorld('main'); toast('🎉 Подія завершилась, уже почалась нова!'); } else updateSceneBtns(); }
   ensureLayers(); mkEvents(tn);
   // A chapter never lands right on top of another modal: it waits ~4 s after the last one closes.
   if (document.hidden || !$('modal').hidden) { storyAt = tn + 2500; return; }

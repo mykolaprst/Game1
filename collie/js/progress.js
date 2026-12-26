@@ -17,10 +17,10 @@ function nearestGoal() {
 function nearestGoalNow() {
   // First what opens something new: the next business or a manager. Levels and upgrades only when all of that is done.
   const c = [], lock = S.biz.findIndex(b => !b.lvl);
-  S.biz.forEach((b, i) => { if (b.lvl && !b.mgr) c.push({ i, a: ART.m[i], t: `Найми: ${MANAGERS[i].name}`, s: 'працює сам', cost: LG(MANAGERS[i].cost), tab: 'biz' }); });
-  if (lock >= 0) c.push({ i: lock, a: ART.b[lock], t: `Відкрий: ${BIZ[lock].name}`, s: 'новий дохід', cost: BIZ[lock].lc, tab: 'biz' });
+  S.biz.forEach((b, i) => { if (b.lvl && !b.mgr) c.push({ i, a: ART.m[i], t: `Найми: ${MANAGERS[i].name}`, s: 'бізнес працюватиме сам', cost: LG(MANAGERS[i].cost), tab: 'biz' }); });
+  if (lock >= 0) c.push({ i: lock, a: ART.b[lock], t: `Відкрий: ${BIZ[lock].name}`, s: 'ще одне джерело грошей', cost: BIZ[lock].lc, tab: 'biz' });
   if (!c.length) {
-    S.biz.forEach((b, i) => { const m = nextMs(b.lvl); if (m) c.push({ i, a: ART.b[i], t: `${BIZ[i].name}: ${m} рівень`, s: m > 2000 ? 'прибуток ×2' : 'швидкість ×2', cost: costFor(i, m - b.lvl), tab: 'biz' }); });
+    S.biz.forEach((b, i) => { const m = nextMs(b.lvl); if (m) c.push({ i, a: ART.b[i], t: `${BIZ[i].name}: ${m} рівень`, s: m > 2000 ? 'зароблятиме вдвічі більше' : 'працюватиме вдвічі швидше', cost: costFor(i, m - b.lvl), tab: 'biz' }); });
     const u = openUpg(1)[0];
     c.push({ e: '⬆️', t: upgName(upgAt(u)), s: 'покращення', cost: upgAt(u).lc, tab: 'upg' });
   }
@@ -61,7 +61,7 @@ function ensureDaily() {
   while (pick.length < 3) { seed = (seed * 9301 + 49297) % 233280; pick.push(pool.splice(Math.floor(seed / 233280 * pool.length), 1)[0]); }
   const had = !!S.daily;
   S.daily = { day, ids: pick, prog: [0, 0, 0], claimed: false };
-  if (had && perk('pantry')) { const got = grant({ treats: perk('pantry') }); setTimeout(() => toast(`🍪 Комора: ${got}`), 1500); }
+  if (had && perk('pantry')) { const got = grant({ treats: perk('pantry') }); setTimeout(() => toast(`🍪 Подарунок із Комори: ${got}`), 1500); }
 }
 // All achievements reached since the last check come in one message, so an old save does not flood the player.
 function checkAch() {
@@ -69,5 +69,5 @@ function checkAch() {
   if (!got.length) return;
   for (const a of got) S.ach.push(a.id);
   addStars(got.length);
-  celebrate(got.length === 1 ? `${got[0].e} Досягнення: ${got[0].n} (+2% і 1⭐)` : `🏆 Нові досягнення: ${got.length} (+${got.length * 2}% і ${got.length}⭐)`, 'fanfare');
+  celebrate(got.length === 1 ? `${got[0].e} Досягнення: ${got[0].n} (дохід +2%, +1 зірка)` : `🏆 Нові досягнення: ${got.length} (дохід +${got.length * 2}%, +${starsW(got.length)})`, 'fanfare');
 }

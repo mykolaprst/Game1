@@ -39,8 +39,8 @@ function openSettings() {
     });
     return h('div', { class: 'set-row' }, h('div', null, title, h('small', null, sub)), sw);
   };
-  const vibNote = navigator.vibrate ? 'Легка вібрація на тапах і нагородах' : 'Цей браузер не підтримує вібрацію (iPhone)';
-  const cloudTxt = { local: 'Прогрес зберігається тільки на цьому пристрої', connecting: 'Підключаю хмару…', waiting: 'Хмара поки не відповідає — грай, збережу пізніше', ok: 'Прогрес у хмарі ✓', error: 'Хмара недоступна, прогрес на пристрої. Спробую ще.' }[cloud.st];
+  const vibNote = navigator.vibrate ? 'Телефон легко вібрує від дотиків і нагород' : 'Цей браузер не підтримує вібрацію (iPhone)';
+  const cloudTxt = { local: 'Прогрес зберігається тільки на цьому пристрої', connecting: 'Шукаю твій збережений прогрес…', waiting: 'Немає зв’язку з сервером. Грай далі, прогрес збережеться пізніше', ok: 'Прогрес збережено в інтернеті ✓', error: 'Зараз прогрес зберігається лише на цьому пристрої. Скоро спробую ще раз' }[cloud.st];
   const syncBox = h('div', { style: 'margin-top:10px;display:flex;flex-direction:column;gap:8px' }, h('p', { style: 'font-size:13px' }, '☁️ ' + cloudTxt));
   if (cloud.mode === 'server') {
     const codeEl = h('b', { style: 'font-size:20px;letter-spacing:.08em;user-select:text;-webkit-user-select:text' }, cloud.code || '…');
@@ -53,19 +53,19 @@ function openSettings() {
       go.textContent = '…';
       const err = await linkCode(input.value);
       go.textContent = 'Завантажити';
-      if (err) { msg.textContent = err; deny(go); } else { $('modal').hidden = true; toast('☁️ Пристрій під’єднано до коду ' + cloud.code); }
+      if (err) { msg.textContent = err; deny(go); } else { $('modal').hidden = true; toast('☁️ Готово! Тепер тут твоя гра з кодом ' + cloud.code); }
     });
     syncBox.append(
-      h('p', { style: 'font-size:13px' }, 'Твій код синхронізації. Введи його на іншому пристрої, щоб продовжити гру там:'),
+      h('p', { style: 'font-size:13px' }, 'Хочеш грати й на іншому пристрої? Введи там цей код:'),
       h('div', { style: 'display:flex;gap:8px;align-items:center;justify-content:center' }, codeEl, copy),
       h('div', { style: 'display:flex;gap:8px' }, input, go), msg);
   }
   modal({ emoji: '⚙️', title: 'Налаштування', node: h('div', null,
-    row('sound', 'Звуки', 'Тапи, монети, фанфари'),
+    row('sound', 'Звуки', 'Гавкіт, монети, фанфари'),
     row('music', 'Музика', 'Тиха мелодія на фоні'),
     row('vib', 'Вібрація', vibNote),
-    row('calm', 'Менше руху', 'Без конфеті, тряски й анімацій'),
-    row('saver', 'Економія батареї', 'Менше кадрів, без декоративних анімацій. Вмикається сама, коли заряд нижче 20%'),
+    row('calm', 'Менше руху', 'Без конфеті, тремтіння екрана й анімацій'),
+    row('saver', 'Економія батареї', 'Простіша картинка. Вмикається сама, коли заряду менше ніж 20%'),
     syncBox),
     actions: [{ label: 'Готово', primary: true }] });
 }

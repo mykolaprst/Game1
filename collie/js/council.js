@@ -93,13 +93,13 @@ function wiSeason() {
     });
     W.hist.length = Math.min(W.hist.length, 10);
     addStars(stars); W.crowns += crowns;
-    const n = days.length, rw = [crowns ? `${crowns > 1 ? crowns + ' ' : ''}👑 (усі світи ×${num(Math.pow(2, crowns))} назавжди)` : '', stars ? `${stars}⭐` : ''].filter(Boolean).join(' і ');
-    const text = `Імперія К’юті Патуті мала <b>${pctTxt(wiSh(W.me))}</b> частки Ради і посіла <b>${r} місце</b> з ${RIVALS.length + 1}.`
-      + (n > 1 ? `<br>Рада тримала твоє місце ще ${n - 1} ${plural(n - 1, 'день', 'дні', 'днів')}: кожен зараховано як #${r}.` : '')
+    const n = days.length, rw = [crowns ? `${crowns > 1 ? crowns + ' ' : ''}👑 (усі світи назавжди заробляють ${times(Math.pow(2, crowns))} більше)` : '', stars ? starsW(stars) : ''].filter(Boolean).join(' і ');
+    const text = `Імперія К’юті Патуті отримала <b>${pctTxt(wiSh(W.me))}</b> голосів і посіла <b>${r} місце</b> з ${RIVALS.length + 1}.`
+      + (n > 1 ? `<br>Поки тебе не було, минуло ще ${n - 1} ${plural(n - 1, 'день', 'дні', 'днів')}. Твоє місце збереглось, нагорода за кожен день теж.` : '')
       + (rw ? `<br>Нагорода: <b>${rw}</b>.` : '')
-      + (crowns ? '' : `<br>Корону 👑 отримує той, хто перший у неділю опівночі.`);
+      + (crowns ? '' : `<br>Хто буде першим у неділю опівночі, той отримає корону 👑.`);
     setTimeout(() => (sfx[crowns ? 'crown' : r <= 3 ? 'podium' : 'coins'](), buzz(r === 1 ? [60, 40, 60, 40, 160] : [30, 40, 60]),
-      modal({ emoji: crowns ? '👑' : r <= 3 ? '🏅' : '🌍', title: `День Світової ради: #${r}${crowns ? ' · корона твоя!' : ''}`, text })), 1500);
+      modal({ emoji: crowns ? '👑' : r <= 3 ? '🏅' : '🌍', title: crowns ? 'Корона Світової ради твоя!' : `Світова рада: ${r} місце`, text })), 1500);
   }
   // New season: everyone starts near zero, in the order of the last close (30 s of pace per place).
   W.season = d; W.uses = {}; W.par = Math.max(1, wiPassive()); const P = W.par;
@@ -150,26 +150,26 @@ function rivalMoves(tn) {
   let n;
   if (r < 0.5) {
     S.mk.ev.push({ k, l: Math.log10(0.6), until: tn + 120000, id });
-    n = { t: `${R.e} ${R.n} переманює покупців: ${W.e} ${W.n} ×0,6 на 2 хв. Відбий за 1⭐ і забери +1% частки Ради`, k, fix: id, until: tn + 120000, bad: 1, riv: R.id, wi: 0.01 };
+    n = { t: `${R.e} ${R.n} переманює покупців: ${W.e} ${W.n} 2 хвилини заробляє на 40% менше. Віджени їх за 1 зірку й отримай +1% голосів у Раді`, k, fix: id, until: tn + 120000, bad: 1, riv: R.id, wi: 0.01 };
   } else if (r < 0.8) {
-    n = { t: `${R.e} ${R.n} пропонує альянс: ${W.e} ${W.n} ×8 на 3 хв і +3% частки Ради тобі (їм +1,5%) за 2⭐`, k, deal: { c: 2, m: 8, sec: 180 }, until: tn + 150000, riv: R.id, wi: 0.03, rwi: 0.015 };
+    n = { t: `${R.e} ${R.n} пропонує союз за 2 зірки: ${W.e} ${W.n} 3 хвилини зароблятиме у 8 разів більше, а ти отримаєш +3% голосів у Раді (вони +1,5%)`, k, deal: { c: 2, m: 8, sec: 180 }, until: tn + 150000, riv: R.id, wi: 0.03, rwi: 0.015 };
   } else {
     const d = wiTake(mkPick([0.01, 0.015, 0.02]), R.id);
-    n = { t: `${rivalSay(R, st)} · +${pctTxt(d)} частки їм`, riv: R.id };
+    n = { t: `${rivalSay(R, st)} Їм +${pctTxt(d)} голосів у Раді`, riv: R.id };
   }
   n.at = tn; n.id = id; S.mk.news.unshift(n); if (S.mk.news.length > 8) S.mk.news.length = 8;
-  toast(n.t + (n.deal || n.fix ? ' · Імперія' : ''), n.deal || n.fix ? () => toEmp() : null); if (n.bad) sfx.error(); else sfx.sparkle();
+  toast(n.t + (n.deal || n.fix ? '. Натисни, щоб вирішити' : ''), n.deal || n.fix ? () => toEmp() : null); if (n.bad) sfx.error(); else sfx.sparkle();
   mapLive(true);
 }
 // What ⭐ buy in the Council: lobbying. The price climbs with every use and resets each day (S.wi.uses).
 const LOBBY_SH = 0.03;
 const WI_OPS = [
-  { id: 'council', e: '🏛️', n: 'Лобі у Світовій раді', d: () => `+${pctTxt(wiEff(LOBBY_SH, 'me'))} частки Ради`, go: () => `+${pctTxt(wiTake(LOBBY_SH, 'me'))} частки Ради`, cost: u => Math.ceil(2 * Math.pow(1.5, u)) }
+  { id: 'council', e: '🏛️', n: 'Голоси у Світовій раді', d: () => `+${pctTxt(wiEff(LOBBY_SH, 'me'))} голосів у Раді`, go: () => `+${pctTxt(wiTake(LOBBY_SH, 'me'))} голосів у Раді`, cost: u => Math.ceil(2 * Math.pow(1.5, u)) }
 ];
 function wiOp(O, btn) {
   const u = S.wi.uses[O.id] || 0; if (!spendStars(O.cost(u), btn)) return;
   S.wi.uses[O.id] = u + 1;
   const r0 = wiRank(), before = incL('main'), t = O.go(), r1 = wiRank();
-  if (r1 < r0) burst('main', before, `Ти піднявся на #${r1} у Світовій раді!`, 'overtake'); else { toast(`${O.e} ${t}`); sfx.coins(); }
+  if (r1 < r0) burst('main', before, `Тепер у тебе ${r1} місце у Світовій раді!`, 'overtake'); else { toast(`${O.e} ${t}`); sfx.coins(); }
   save(); openMap(true);
 }

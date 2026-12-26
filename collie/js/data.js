@@ -30,9 +30,9 @@ const FORM = { lo: 0.6, min: 30, at: 8 }; // `at`: medal log from which the full
 // «Характер імперії»: picked at every new empire. A share of the medal log (softly capped), so it matters at any scale.
 const DRIVE = 0.12;
 const STYLE = [
-  { id: 'flock', e: '🐑', n: 'Отара', d: 'Рівний бонус без умов. Для спокійної гри', sh: () => 0.08 },
-  { id: 'drive', e: '🔥', n: 'Драйв', d: 'Найсильніший, коли часто тапаєш. Без тапів не діє', sh: () => DRIVE * Math.min(1, (S.stats.taps - S.runTap) / Math.max(60, 1.5 * S.runT)) },
-  { id: 'trade', e: '🌍', n: 'Торгівля', d: 'Росте з кожним відкритим світом, крім Ферми', sh: () => 0.04 * LAYERS.filter(k => S[k]).length }
+  { id: 'flock', e: '🐑', n: 'Отара', d: 'Діє завжди, нічого робити не треба', sh: () => 0.08 },
+  { id: 'drive', e: '🔥', n: 'Драйв', d: 'Працює, якщо часто тиснути на собаку', sh: () => DRIVE * Math.min(1, (S.stats.taps - S.runTap) / Math.max(60, 1.5 * S.runT)) },
+  { id: 'trade', e: '🌍', n: 'Торгівля', d: 'Зростає з кожним новим світом', sh: () => 0.04 * LAYERS.filter(k => S[k]).length }
 ];
 const MED = { at: 12, k: 0.5 }; // medals = (lifetime / 10^at)^k
 const UPG_NAMES = ['Нові свистки', 'М’які щітки', 'Золоті веретена', 'Альпійська закваска', 'Клікер-тренажери', 'Нові бар’єри', 'Легкі фрісбі', 'Родовід із медалями', 'Кінокамери 8K', 'Глобальна логістика'];
@@ -59,49 +59,49 @@ const prepBiz = list => list.forEach(B => { B.lc = Math.log10(B.cost); B.lr = Ma
 prepBiz(BIZ);
 // Three of these a day; all three done open the chest. k = the counter in S.stats (see track()).
 const DAILY = [
-  { k: 'taps', n: 300, e: '👆', t: 'Тапни 300 разів' },
+  { k: 'taps', n: 300, e: '👆', t: 'Торкнись собаки 300 разів' },
   { k: 'gold', n: 2, e: '✨', t: 'Злови 2 золоті вівці' },
-  { k: 'herd', n: 2, e: '🐑', t: 'Двічі зажени втікачів' },
-  { k: 'frenzy', n: 3, e: '🔥', t: 'Розпали Азарт 3 рази' },
-  { k: 'levels', n: 50, e: '🏡', t: 'Купи 50 рівнів бізнесів' },
+  { k: 'herd', n: 2, e: '🐑', t: 'Двічі поверни вівець, що втекли' },
+  { k: 'frenzy', n: 3, e: '🔥', t: 'Тричі розпали Азарт: швидко тисни на собаку' },
+  { k: 'levels', n: 50, e: '🏡', t: 'Купи 50 рівнів у бізнесах' },
   { k: 'orders', n: 3, e: '📦', t: 'Виконай 3 замовлення' },
-  { k: 'rhythm', n: 30, e: '🥁', t: 'Влучи в ритм 30 разів' }
+  { k: 'rhythm', n: 30, e: '🥁', t: '30 разів торкнись собаки в ритм' }
 ];
 const ACH = [
-  { id: 'tap100', e: '🐾', n: 'Перші кроки', d: '100 тапів', t: () => S.stats.taps >= 100 },
-  { id: 'tap1k', e: '👆', n: 'Невтомна лапа', d: '1 000 тапів', t: () => S.stats.taps >= 1000 },
-  { id: 'tap10k', e: '🥁', n: 'Барабанщик', d: '10 000 тапів', t: () => S.stats.taps >= 10000 },
-  { id: 'mgr1', e: '🐕', n: 'Перший помічник', d: 'Найми менеджера', t: () => S.biz.some(b => b.mgr) },
-  { id: 'mgrAll', e: '🐺', n: 'Повна зграя', d: 'Усі 10 менеджерів', t: () => S.biz.every(b => b.mgr) },
-  { id: 'biz5', e: '🏡', n: 'Ферма росте', d: '5 бізнесів', t: () => S.biz.filter(b => b.lvl).length >= 5 },
-  { id: 'bizAll', e: '🌍', n: 'Імперія', d: 'Усі 10 бізнесів', t: () => S.biz.every(b => b.lvl) },
-  { id: 'lvl100', e: '💯', n: 'Сотня', d: 'Бізнес 100 рівня', t: () => S.biz.some(b => b.lvl >= 100) },
-  { id: 'lvl500', e: '🚀', n: 'Розгін', d: 'Бізнес 500 рівня', t: () => S.biz.some(b => b.lvl >= 500) },
+  { id: 'tap100', e: '🐾', n: 'Перші кроки', d: 'Торкнись собаки 100 разів', t: () => S.stats.taps >= 100 },
+  { id: 'tap1k', e: '👆', n: 'Невтомна лапа', d: 'Торкнись собаки 1 000 разів', t: () => S.stats.taps >= 1000 },
+  { id: 'tap10k', e: '🥁', n: 'Барабанщик', d: 'Торкнись собаки 10 000 разів', t: () => S.stats.taps >= 10000 },
+  { id: 'mgr1', e: '🐕', n: 'Перший помічник', d: 'Найми першого собаку-менеджера', t: () => S.biz.some(b => b.mgr) },
+  { id: 'mgrAll', e: '🐺', n: 'Повна зграя', d: 'Найми всіх 10 менеджерів', t: () => S.biz.every(b => b.mgr) },
+  { id: 'biz5', e: '🏡', n: 'Ферма росте', d: 'Відкрий 5 бізнесів', t: () => S.biz.filter(b => b.lvl).length >= 5 },
+  { id: 'bizAll', e: '🌍', n: 'Імперія', d: 'Відкрий усі 10 бізнесів', t: () => S.biz.every(b => b.lvl) },
+  { id: 'lvl100', e: '💯', n: 'Сотня', d: 'Розвинь бізнес до 100 рівня', t: () => S.biz.some(b => b.lvl >= 100) },
+  { id: 'lvl500', e: '🚀', n: 'Розгін', d: 'Розвинь бізнес до 500 рівня', t: () => S.biz.some(b => b.lvl >= 500) },
   { id: 'gold1', e: '✨', n: 'Золоте руно', d: 'Злови золоту вівцю', t: () => S.stats.gold >= 1 },
-  { id: 'gold25', e: '👑', n: 'Золотошукач', d: '25 золотих овець', t: () => S.stats.gold >= 25 },
-  { id: 'herd10', e: '🐑', n: 'Справжній пастух', d: '10 разів зажени втікачів', t: () => S.stats.herd >= 10 },
-  { id: 'frenzy10', e: '🔥', n: 'Азартний', d: '10 разів Азарт', t: () => S.stats.frenzy >= 10 },
-  { id: 'rhythm100', e: '🎵', n: 'Чуття ритму', d: '100 влучань у ритм', t: () => S.stats.rhythm >= 100 },
-  { id: 'orders25', e: '📦', n: 'Надійний постачальник', d: '25 замовлень', t: () => S.stats.orders >= 25 },
-  { id: 'streak7', e: '📅', n: 'Тиждень поспіль', d: 'Серія 7 днів', t: () => S.streak.count >= 7 },
+  { id: 'gold25', e: '👑', n: 'Золотошукач', d: 'Злови 25 золотих овець', t: () => S.stats.gold >= 25 },
+  { id: 'herd10', e: '🐑', n: 'Справжній пастух', d: '10 разів поверни вівець, що втекли', t: () => S.stats.herd >= 10 },
+  { id: 'frenzy10', e: '🔥', n: 'Азартний', d: 'Розпали Азарт 10 разів', t: () => S.stats.frenzy >= 10 },
+  { id: 'rhythm100', e: '🎵', n: 'Чуття ритму', d: 'Торкнись собаки в ритм 100 разів', t: () => S.stats.rhythm >= 100 },
+  { id: 'orders25', e: '📦', n: 'Надійний постачальник', d: 'Виконай 25 замовлень', t: () => S.stats.orders >= 25 },
+  { id: 'streak7', e: '📅', n: 'Тиждень поспіль', d: 'Відкрий скриню дня 7 днів поспіль', t: () => S.streak.count >= 7 },
   { id: 'retire1', e: '🎖️', n: 'Ветеран', d: 'Почни нову імперію', t: () => S.resets >= 1 },
-  { id: 'million', e: '💰', n: 'Мільйонер', d: '₴1 млн за всю гру', t: () => S.total >= 6 },
-  { id: 'billion', e: '🏦', n: 'Мільярдер', d: '₴1 млрд за всю гру', t: () => S.total >= 9 },
-  { id: 'e50', e: '🌌', n: 'Астроном', d: '₴10⁵⁰ за всю гру', t: () => S.total >= 50 },
-  { id: 'e100', e: '🪐', n: 'Гугол', d: '₴10¹⁰⁰ за всю гру', t: () => S.total >= 100 },
-  { id: 'e200', e: '☄️', n: 'Галактика вовни', d: '₴10²⁰⁰ за всю гру', t: () => S.total >= 200 },
-  { id: 'e300', e: '♾️', n: 'Край числа', d: '₴10³⁰⁰ за всю гру', t: () => S.total >= 300 },
+  { id: 'million', e: '💰', n: 'Мільйонер', d: 'Зароби мільйон гривень', t: () => S.total >= 6 },
+  { id: 'billion', e: '🏦', n: 'Мільярдер', d: 'Зароби мільярд гривень', t: () => S.total >= 9 },
+  { id: 'e50', e: '🌌', n: 'Астроном', d: 'Зароби число з 50 нулями', t: () => S.total >= 50 },
+  { id: 'e100', e: '🪐', n: 'Гугол', d: 'Зароби число зі 100 нулями', t: () => S.total >= 100 },
+  { id: 'e200', e: '☄️', n: 'Галактика вовни', d: 'Зароби число з 200 нулями', t: () => S.total >= 200 },
+  { id: 'e300', e: '♾️', n: 'Край числа', d: 'Зароби число з 300 нулями', t: () => S.total >= 300 },
   { id: 'worlds5', e: '🗺️', n: 'Імперія п’яти світів', d: 'Відкрий Лабораторію', t: () => !!S.lab },
-  { id: 'res10', e: '🔬', n: 'Науковець', d: '10 рівнів досліджень', t: () => !!S.lab && Object.values(S.lab.res || {}).reduce((a, b) => a + (+b || 0), 0) >= 10 },
+  { id: 'res10', e: '🔬', n: 'Науковець', d: 'Проведи 10 досліджень у Лабораторії', t: () => !!S.lab && Object.values(S.lab.res || {}).reduce((a, b) => a + (+b || 0), 0) >= 10 },
   { id: 'retire10', e: '🎗️', n: 'Досвідчений', d: 'Почни 10 нових імперій', t: () => S.resets >= 10 },
   { id: 'retire50', e: '🏛️', n: 'Легенда', d: 'Почни 50 нових імперій', t: () => S.resets >= 50 },
-  { id: 'league5', e: '🏆', n: 'Еліта', d: 'Дійди до 5-ї ліги', t: () => (S.league || 0) >= 5 },
-  { id: 'lvl2500', e: '🧗', n: 'Глибина', d: 'Бізнес 2500 рівня', t: () => S.biz.some(b => b.lvl >= 2500) },
-  { id: 'auto1k', e: '🤖', n: 'Повна автоматизація', d: 'Автопілоти купили 1 000 речей', t: () => (S.autoBuys || 0) >= 1000 },
+  { id: 'league5', e: '🏆', n: 'Еліта', d: 'Дійди до Світової ліги', t: () => (S.league || 0) >= 5 },
+  { id: 'lvl2500', e: '🧗', n: 'Глибина', d: 'Розвинь бізнес до 2500 рівня', t: () => S.biz.some(b => b.lvl >= 2500) },
+  { id: 'auto1k', e: '🤖', n: 'Повна автоматизація', d: 'Управителі зробили 1 000 покупок', t: () => (S.autoBuys || 0) >= 1000 },
   { id: 'road1', e: '🛣️', n: 'Перша дорога', d: 'Збудуй дорогу між світами', t: () => Object.values(S.mk.route).some(x => x > 0) },
-  { id: 'road25', e: '🗺️', n: 'Мережа доріг', d: '25 рівнів доріг', t: () => Object.values(S.mk.route).reduce((a, b) => a + b, 0) >= 25 },
-  { id: 'hype10', e: '🔥', n: 'Король ажіотажу', d: '10 разів Ажіотаж', t: () => S.mk.hypes >= 10 },
-  { id: 'inf100', e: '⭐', n: 'Впливовий', d: 'Отримай 100⭐', t: () => S.starsEarned >= 100 },
+  { id: 'road25', e: '🗺️', n: 'Мережа доріг', d: 'Покращ дороги 25 разів', t: () => Object.values(S.mk.route).reduce((a, b) => a + b, 0) >= 25 },
+  { id: 'hype10', e: '🔥', n: 'Король ажіотажу', d: 'Влаштуй ажіотаж 10 разів', t: () => S.mk.hypes >= 10 },
+  { id: 'inf100', e: '⭐', n: 'Впливовий', d: 'Збери 100 зірок', t: () => S.starsEarned >= 100 },
   { id: 'wi1', e: '🌍', n: 'Світовий гравець', d: 'Стань першим у Світовій раді', t: () => S.wi.season > 0 && S.wi.riv.length > 0 && townUnlocked() && wiRank() === 1 },
   { id: 'crown3', e: '👑', n: 'Три корони', d: 'Тричі здобудь корону Світової ради', t: () => S.wi.crowns >= 3 }
 ];
@@ -126,29 +126,29 @@ const ART = {
 };
 // 🍪 Treats: one supply, three ways to spend a treat (useTreat(kind)).
 const TREATS = {
-  x2: { e: '🍪', n: 'З’їсти печиво', d: 'Прибуток ферми ×2 на 10 хв. Кожне наступне: +1 до множника (до ×11), далі +час' },
-  warp: { e: '⏳', n: 'Пісочний годинник', d: 'Одразу дохід ферми за 1 годину' },
-  auto: { e: '📯', n: 'Свиснути зграї', d: 'Зграя тапає за тебе 1 хв (8 тапів/с)' }
+  x2: { e: '🍪', n: 'З’їсти печиво', d: 'Ферма 10 хвилин заробляє вдвічі більше' },
+  warp: { e: '⏳', n: 'Пісочний годинник', d: 'Одразу отримай усе, що ферма заробляє за годину' },
+  auto: { e: '📯', n: 'Свиснути зграї', d: 'Зграя цілу хвилину жене овець замість тебе' }
 };
 // ---- Скарбничка ----
 // One shop of permanent upgrades for ⭐; levels live in S.shop and survive retirement.
 // art: a key of ART.toy, 'ball' or 'plat'. Items with max stop there; the rest are endless and get steeper past `soft`.
 const SHOP = [
-  { id: 'squeak', art: 'ball', n: 'М’ячик-пищалка', d: l => `Тапи ×${num(Math.pow(3, l))}`, cost: 4, k: 1.9, soft: 30 },
-  { id: 'frisbee', art: 'frisbee', n: 'Фрісбі', d: l => `Золоті вівці на ${30 * l}% частіше`, cost: 8, k: 1.9, max: 10 },
-  { id: 'fleece', art: 'plat', n: 'Платинове руно', d: l => `Прибуток усіх бізнесів ферми ×${num(Math.pow(3, l))}`, cost: 10, k: 1.7, soft: 40 },
-  { id: 'rope', art: 'rope', n: 'Канат', d: l => `Азарт триває ${10 + 5 * l} с`, cost: 12, k: 1.9, max: 10 },
-  { id: 'cannon', art: 'cannon', n: 'Тенісна гармата', d: l => `Автотап ${2 * l} ${plural(2 * l, 'раз', 'рази', 'разів')} на секунду, завжди`, cost: 20, k: 1.9, max: 8 },
-  { id: 'whistle', art: 'plat', n: 'Платиновий свисток', d: l => `Усі цикли бізнесів ферми ×${num(Math.pow(1.5, l))} швидші`, cost: 20, k: 1.7, soft: 25 },
-  { id: 'yarn', art: 'yarn', n: 'Вовняний клубок', d: l => `Вовна з ферми дає Містечку ×${num(Math.pow(1.5, l))}`, cost: 25, k: 1.8, soft: 30, need: () => !!S.town, lock: 'Відкривається з Містечком' },
-  { id: 'goose', art: 'goose', n: 'Гусак-пищалка', d: l => `Нагороди замовлень і втікачів ×${1 + 2 * l}`, cost: 30, k: 1.9, soft: 15 },
-  { id: 'collar', art: 'plat', n: 'Платиновий нашийник', d: l => `Кожна медаль дає +${2 + l}% замість +2%`, cost: 30, k: 1.8, soft: 20 },
-  { id: 'helmet', art: 'helmet', n: 'Каска', d: l => `Цехи Фабрики працюють ×${num(Math.pow(1.5, l))} швидше`, cost: 40, k: 1.8, soft: 30, need: () => !!S.fab, lock: 'Відкривається з Фабрикою' },
-  { id: 'larder', art: 'plat', n: 'Платинова комора', d: l => `Ласощі й бусти діють ×${1 + l} довше`, cost: 40, k: 2, max: 5 },
-  { id: 'lamp', art: 'lamp', n: 'Нічник', d: l => `Офлайн-дохід ×${1 + l}, ліміт щонайменше ${8 + 4 * l} год`, cost: 45, k: 1.9, max: 10 },
-  { id: 'anchor', art: 'anchor', n: 'Гумовий якір', d: l => `Порт заробляє ×${num(Math.pow(2, l))}`, cost: 50, k: 1.8, soft: 30, need: () => !!S.port, lock: 'Відкривається з Портом' },
-  { id: 'star', art: 'plat', n: 'Платинова зірка', d: l => `Прибуток ферми ×${num(Math.pow(10, l))}`, cost: 60, k: 1.8, soft: 30 },
-  { id: 'flask', art: 'flask', n: 'Гумова колба', d: l => `Лабораторія заробляє ×${num(Math.pow(2, l))}`, cost: 60, k: 1.8, soft: 30, need: () => !!S.lab, lock: 'Відкривається з Лабораторією' }
+  { id: 'squeak', art: 'ball', n: 'М’ячик-пищалка', d: l => `Кожен дотик приносить ${times(Math.pow(3, l))} більше грошей`, cost: 4, k: 1.9, soft: 30 },
+  { id: 'frisbee', art: 'frisbee', n: 'Фрісбі', d: l => `Золоті вівці з’являються на ${30 * l}% частіше`, cost: 8, k: 1.9, max: 10 },
+  { id: 'fleece', art: 'plat', n: 'Платинове руно', d: l => `Ферма заробляє ${times(Math.pow(3, l))} більше`, cost: 10, k: 1.7, soft: 40 },
+  { id: 'rope', art: 'rope', n: 'Канат', d: l => `Азарт триває ${10 + 5 * l} секунд`, cost: 12, k: 1.9, max: 10 },
+  { id: 'cannon', art: 'cannon', n: 'Тенісна гармата', d: l => `Сама жене овець: ${2 * l} ${plural(2 * l, 'раз', 'рази', 'разів')} на секунду`, cost: 20, k: 1.9, max: 8 },
+  { id: 'whistle', art: 'plat', n: 'Платиновий свисток', d: l => `Бізнеси Ферми працюють ${times(Math.pow(1.5, l))} швидше`, cost: 20, k: 1.7, soft: 25 },
+  { id: 'yarn', art: 'yarn', n: 'Вовняний клубок', d: l => `Вовна з Ферми допомагає Містечку ${times(Math.pow(1.5, l))} сильніше`, cost: 25, k: 1.8, soft: 30, need: () => !!S.town, lock: 'Спершу відкрий Містечко' },
+  { id: 'goose', art: 'goose', n: 'Гусак-пищалка', d: l => `Замовлення і вівці-втікачі приносять ${times(1 + 2 * l)} більше`, cost: 30, k: 1.9, soft: 15 },
+  { id: 'collar', art: 'plat', n: 'Платиновий нашийник', d: l => `Кожна медаль додає ${2 + l}% до доходу замість 2%`, cost: 30, k: 1.8, soft: 20 },
+  { id: 'helmet', art: 'helmet', n: 'Каска', d: l => `Фабрика працює ${times(Math.pow(1.5, l))} швидше`, cost: 40, k: 1.8, soft: 30, need: () => !!S.fab, lock: 'Спершу відкрий Фабрику' },
+  { id: 'larder', art: 'plat', n: 'Платинова комора', d: l => `Смаколики й тимчасові бонуси діють ${times(1 + l)} довше`, cost: 40, k: 2, max: 5 },
+  { id: 'lamp', art: 'lamp', n: 'Нічник', d: l => `Поки тебе немає, ферма заробляє ${times(1 + l)} більше, і так ${8 + 4 * l} годин`, cost: 45, k: 1.9, max: 10 },
+  { id: 'anchor', art: 'anchor', n: 'Гумовий якір', d: l => `Порт заробляє ${times(Math.pow(2, l))} більше`, cost: 50, k: 1.8, soft: 30, need: () => !!S.port, lock: 'Спершу відкрий Порт' },
+  { id: 'star', art: 'plat', n: 'Платинова зірка', d: l => `Ферма заробляє ${times(Math.pow(10, l))} більше`, cost: 60, k: 1.8, soft: 30 },
+  { id: 'flask', art: 'flask', n: 'Гумова колба', d: l => `Лабораторія заробляє ${times(Math.pow(2, l))} більше`, cost: 60, k: 1.8, soft: 30, need: () => !!S.lab, lock: 'Спершу відкрий Лабораторію' }
 ];
 const shopArt = X => X.art === 'ball' ? ART.ball : X.art === 'plat' ? ART.plat : ART.toy[X.art];
 // Past `soft` the price exponent grows quadratically, so each next level is a bit further away but never closed.
@@ -158,15 +158,15 @@ const itemCost = (X, l) => { if (X.max && l >= X.max) return null; const c = Mat
 // Medal skills (S.perks): bought with 🏅, kept forever; a spent medal stops giving its own bonus. Later skills unlock with leagues.
 // max = the skill stops there; soft = endless, much steeper past that level.
 const PERKS = [
-  { id: 'start', e: '🚀', n: 'Ранній старт', d: l => `Після перезапуску відкрито ${Math.min(10, l + 1)} перших бізнесів`, base: 5, k: 3, max: 9 },
-  { id: 'pack', e: '🐕', n: 'Вірна зграя', d: l => `Менеджери ${l} ${plural(l, 'першого бізнесу', 'перших бізнесів', 'перших бізнесів')} найняті одразу після перезапуску`, base: 8, k: 3, max: 10 },
-  { id: 'pantry', e: '🍪', n: 'Комора', d: l => `+${l}🍪 щодня`, base: 6, k: 4, max: 5 },
-  { id: 'nose', e: '👃', n: 'Довгий нюх', d: l => `Бусти тривають на ${25 * l}% довше`, base: 5, k: 2.5, max: 12 },
-  { id: 'gold', e: '✨', n: 'Золоте чуття', d: l => `Золоті вівці на ${15 * l}% частіше`, base: 6, k: 2.6, max: 10 },
-  { id: 'night', e: '🌙', n: 'Нічна зміна', d: l => `Офлайн-ліміт ${8 + 4 * l} год`, base: 8, k: 2.6, max: 10 },
-  { id: 'bark', e: '🥁', n: 'Гучний гавкіт', d: l => `Тапи ×${num(Math.pow(2, l))}`, base: 60, k: 3, soft: 20, league: 1 },
-  { id: 'herd', e: '🐑', n: 'Пастуша інтуїція', d: l => `Прибуток усіх бізнесів ×${num(Math.pow(1.5, l))}`, base: 150, k: 2.4, soft: 30, league: 3 },
-  { id: 'spirit', e: '🏆', n: 'Чемпіонський дух', d: l => `Кожна медаль сильніша на +${num(0.5 * l)}%`, base: 2500, k: 4, soft: 8, league: 5 }
+  { id: 'start', e: '🚀', n: 'Ранній старт', d: l => `Нова імперія починає одразу з ${Math.min(10, l + 1)} бізнесами`, base: 5, k: 3, max: 9 },
+  { id: 'pack', e: '🐕', n: 'Вірна зграя', d: l => `У новій імперії одразу працює ${l} ${plural(l, 'менеджер', 'менеджери', 'менеджерів')}`, base: 8, k: 3, max: 10 },
+  { id: 'pantry', e: '🍪', n: 'Комора', d: l => `Щодня ${l} ${plural(l, 'смаколик', 'смаколики', 'смаколиків')} у подарунок`, base: 6, k: 4, max: 5 },
+  { id: 'nose', e: '👃', n: 'Довгий нюх', d: l => `Тимчасові бонуси діють на ${25 * l}% довше`, base: 5, k: 2.5, max: 12 },
+  { id: 'gold', e: '✨', n: 'Золоте чуття', d: l => `Золоті вівці з’являються на ${15 * l}% частіше`, base: 6, k: 2.6, max: 10 },
+  { id: 'night', e: '🌙', n: 'Нічна варта', d: l => `Без тебе ферма працює до ${8 + 4 * l} годин`, base: 8, k: 2.6, max: 10 },
+  { id: 'bark', e: '🥁', n: 'Гучний гавкіт', d: l => `Кожен дотик приносить ${times(Math.pow(2, l))} більше грошей`, base: 60, k: 3, soft: 20, league: 1 },
+  { id: 'herd', e: '🐑', n: 'Пастуша інтуїція', d: l => `Усі бізнеси заробляють ${times(Math.pow(1.5, l))} більше`, base: 150, k: 2.4, soft: 30, league: 3 },
+  { id: 'spirit', e: '🏆', n: 'Чемпіонський дух', d: l => `Кожна медаль додає ще ${num(0.5 * l)}% до доходу`, base: 2500, k: 4, soft: 8, league: 5 }
 ];
 // Log price of the next level; null = maxed. Past `soft` each level adds 2,5·e(e+1) more orders of magnitude,
 // so affordable levels grow like the square root of the medal log.
@@ -247,7 +247,7 @@ const LAB_BIZ = [
 // Endless research in the Lab: each level doubles one part of the empire. Prices are logs of the lab's own ₴.
 const RESEARCH = [
   { id: 'farm', e: '🏡', n: 'Генетика овець', d: 'прибуток Ферми', c0: 2 },
-  { id: 'tap', e: '👆', n: 'Нейросвисток', d: 'сила тапу на Фермі', c0: 2.5 },
+  { id: 'tap', e: '👆', n: 'Нейросвисток', d: 'гроші за кожен дотик', c0: 2.5 },
   { id: 'town', e: '🏘', n: 'Урбаністика', d: 'прибуток Містечка', c0: 3 },
   { id: 'fab', e: '🏭', n: 'Автоматизація', d: 'прибуток Фабрики', c0: 3.5 },
   { id: 'port', e: '\uE009', n: 'Навігація', d: 'прибуток Порту', c0: 4 }

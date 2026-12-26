@@ -62,7 +62,7 @@
 
 /* ---------- Business rows ---------- */
 .biz { grid-template-columns: 52px minmax(0, 1fr) 100px; gap: 10px; height: 72px; padding: 0 10px 0 8px; border-radius: 18px; }
-.biz.has-paw { grid-template-columns: 52px minmax(0, 1fr) 50px 86px; gap: 6px; }
+.biz.has-paw { grid-template-columns: 50px minmax(0, 1fr) 64px 80px; gap: 5px; }
 .biz.has-paw .bn { font-size: 13px; line-height: 1.05; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .biz.has-paw .biz-main { gap: 4px; }
 .biz.hint { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
@@ -184,3 +184,16 @@ body:has(.bulk-bar:not(.idle)) .toast { bottom: auto; }
 .act:not(.off) .ic, .duo:not(.off) .ic { filter: drop-shadow(0 0 1px #6b4300) drop-shadow(0 0 1px #6b4300); }
 /* Narrow phones: the income line keeps its unit next to three chips. */
 @media (max-width: 379px) { header .chip { padding: 6px 8px; font-size: 12px; } .rate { font-size: 11.5px; } }
+/* Words instead of bare signs: a caption on every order, «Найняти» on the hire button, pills that explain themselves. */
+.od-t { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; min-width: 0; white-space: nowrap; }
+.od-t small { font-size: 11px; font-weight: 700; color: var(--dim); }
+.od.ready .od-t small { color: inherit; }
+.act.paw small { font-size: 11px; }
+.act.paw .bc { font-size: 11px; line-height: 1.05; overflow-wrap: anywhere; }
+#buySeg button { flex: 1 1 auto; font-size: 12.5px; }
+#events .boost { pointer-events: auto; cursor: pointer; }
+.worlds button.wd { flex: 1 1 auto; padding-left: 3px; padding-right: 3px; }
+.worlds { gap: 0; }
+.worlds .wn { letter-spacing: -0.03em; }
+.biz.has-paw .buy .bc { font-size: 12px; white-space: nowrap; }
+.biz.has-paw .bar { letter-spacing: -0.02em; }

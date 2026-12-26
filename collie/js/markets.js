@@ -44,10 +44,10 @@ function mkMags() {
   if (!gain) return;
   magBank -= gain; addStars(gain); wiTake(0.003 * gain, 'me');
   const tn = now();
-  if (tn - mkMagToast > 15000 && !document.hidden) { mkMagToast = tn; toast(`⭐ Рекорд: ${MK_W[best.k].e} ${MK_W[best.k].n} — уже 10${supN(best.f)} за весь час · +${gain}⭐`); sfx.magnitude(); }
+  if (tn - mkMagToast > 15000 && !document.hidden) { mkMagToast = tn; toast(`⭐ Рекорд! ${MK_W[best.k].n}: ще більше грошей за весь час: +${starsW(gain)}`); sfx.magnitude(); }
   mapLive();
 }
-const NEWS_UP = ['🎪 Ярмарок', '🚢 Іноземні купці скуповують усе', '📱 Блогерка зняла ролик — черги до каси', '🌾 Свято врожаю', '🎉 Місто гуляє', '🏆 Твій товар переміг на виставці'];
+const NEWS_UP = ['🎪 Ярмарок', '🚢 Іноземні купці скуповують усе', '📱 Блогерка зняла ролик, біля каси черги', '🌾 Свято врожаю', '🎉 Місто гуляє', '🏆 Твій товар переміг на виставці'];
 const NEWS_DOWN = ['⛈️ Шторм перекрив дороги', '🪧 Страйк вантажників', '🐛 Шкідники в коморах', '🔌 Вимкнули світло'];
 function mkNews() {
   const M = S.mk, open = W5.filter(mkOpen), k = mkPick(open), W = MK_W[k], r = Math.random(), tn = now();
@@ -56,19 +56,19 @@ function mkNews() {
   if (r < 0.5) {
     const m = mkPick([3, 4, 5, 8]), sec = mkInt(120, 240), before = incL(k);
     M.ev.push({ k, l: Math.log10(m), until: tn + sec * 1000 });
-    n = { t: `${mkPick(NEWS_UP)}: ${W.e} ${W.n} ×${m} на ${Math.round(sec / 60)} хв`, k, good: 1 };
+    n = { t: `${mkPick(NEWS_UP)}: ${W.e} ${W.n} ${durW(sec)} заробляє ${times(m)} більше`, k, good: 1 };
     if (world === k && $('modal').hidden) setTimeout(() => burst(k, before, 'Добра новина!'), 300);
   } else if (r < 0.68) {
-    n = { t: `🤝 Купець пропонує контракт: ${W.e} ${W.n} ×${DEAL_X} на 3 хв за 2⭐`, k, deal: { c: 2, m: DEAL_X, sec: 180 }, until: tn + 150000 };
+    n = { t: `🤝 Купець пропонує угоду за 2 зірки: ${W.e} ${W.n} 3 хвилини зароблятиме ${times(DEAL_X)} більше`, k, deal: { c: 2, m: DEAL_X, sec: 180 }, until: tn + 150000 };
   } else if (r < 0.84) {
     M.ev.push({ k, l: Math.log10(0.5), until: tn + 90000, id });
-    n = { t: `${mkPick(NEWS_DOWN)}: ${W.e} ${W.n} ×0,5 на 1,5 хв. Залагодь за 1⭐`, k, fix: id, until: tn + 90000, bad: 1 };
+    n = { t: `${mkPick(NEWS_DOWN)}: ${W.e} ${W.n} півтори хвилини заробляє вдвічі менше. Це можна виправити за 1 зірку`, k, fix: id, until: tn + 90000, bad: 1 };
   } else {
     const g = mkInt(1, 3); addStars(g); wiTake(0.002 * g, 'me');
-    n = { t: `📰 Газета написала про твою імперію: +${g}⭐`, good: 1 };
+    n = { t: `📰 Газета написала про твою імперію: +${starsW(g)}`, good: 1 };
   }
   n.at = tn; n.id = id; M.news.unshift(n); if (M.news.length > 8) M.news.length = 8;
-  toast(n.t + (n.deal || n.fix ? ' · Імперія' : ''), n.deal || n.fix ? () => toEmp() : null);
+  toast(n.t + (n.deal || n.fix ? '. Натисни, щоб вирішити' : ''), n.deal || n.fix ? () => toEmp() : null);
   if (n.bad) sfx.error(); else sfx.sparkle();
   mapLive(true);
 }
@@ -86,7 +86,7 @@ function burst(k, before, title, snd) {
   const after = incL(k), d = after - before, W = MK_W[k];
   const el = h('div', { class: 'burst', role: 'status' },
     h('div', { class: 'burst-x' }, has(before) && d > 0.001 ? '×' + xN(d) : '🚀'), h('b', null, title),
-    has(before) ? h('small', null, `${W.e} ${W.n}: ${money(before)}/с → ${money(after)}/с`) : null);
+    has(before) ? h('small', null, `${W.e} ${W.n}: ${money(before)} → ${money(after)} за секунду`) : null);
   document.querySelectorAll('.burst').forEach(x => x.remove());
   document.body.append(el); setTimeout(() => el.remove(), 2400);
   const dx = has(before) && d > 0.001 ? d : 1; if (snd) sfx[snd](); else sfx.burst(dx); buzz(dx >= 2 ? [40, 30, 80, 40, 120] : [40, 30, 80]); confetti(innerWidth / 2, innerHeight * 0.36, 40);
@@ -115,33 +115,33 @@ function starTick(dt, off) {
 }
 function buyTower(btn) {
   const l = S.star.tw;
-  if (!townUnlocked()) { deny(btn); return toast('🗼 Зоряна вежа відкривається разом з Містечком'); }
+  if (!townUnlocked()) { deny(btn); return toast('🗼 Зоряна вежа відкриється разом із Містечком'); }
   if (!spendStars(towerCost(l), btn)) return;
-  S.star.tw = l + 1; celebrate(`🗼 Зоряна вежа ${roman(l + 1)}: +1⭐ щохвилини (тепер +${starRate().toFixed(1)}/хв)`, 'fanfare'); save(); openMap(true);
+  S.star.tw = l + 1; celebrate(`🗼 Зоряна вежа стала вищою: тепер +${starRateTxt()} зірок щохвилини`, 'fanfare'); save(); openMap(true);
 }
 const MK_GEN = { main: 'Ферми', town: 'Містечка', fab: 'Фабрики', port: 'Порту', lab: 'Лабораторії' };
 function buyRoute(k, btn) {
   const l = routeLv(k), c = routeCost(l);
   if (!spendStars(c, btn)) return;
   const before = incL(k); S.mk.route[k] = l + 1;
-  burst(k, before, `Дорога до ${MK_GEN[k] || MK_W[k].n} ${roman(l + 1)}`); save(); openMap(true);
+  burst(k, before, `Дорогу до ${MK_GEN[k] || MK_W[k].n} покращено!`); save(); openMap(true);
 }
 function hype(k, btn) {
   if (!spendStars(HYPE_C, btn)) return;
   const before = incL(k);
   S.mk.ev.push({ k, l: Math.log10(HYPE_X), until: now() + 180000, hype: 1 }); S.mk.hypes++; wiTake(0.01, 'me');
-  burst(k, before, `Ажіотаж: ${MK_W[k].n} ×${HYPE_X} на 3 хв!`); save(); openMap(true);
+  burst(k, before, `Ажіотаж! ${MK_W[k].n} 3 хвилини заробляє ${times(HYPE_X)} більше`); save(); openMap(true);
 }
 function takeDeal(n, btn) {
   if (n.done || n.until <= now()) return deny(btn);
   if (!spendStars(n.deal.c, btn)) return;
   const before = incL(n.k); n.done = 1;
   S.mk.ev.push({ k: n.k, l: Math.log10(n.deal.m), until: now() + n.deal.sec * 1000 }); wiNews(n);
-  burst(n.k, before, n.riv ? 'Альянс укладено!' : 'Контракт підписано!'); save(); openMap(true);
+  burst(n.k, before, n.riv ? 'Союз укладено!' : 'Угоду підписано!'); save(); openMap(true);
 }
 function fixNews(n, btn) {
   if (n.done || n.until <= now()) return deny(btn);
   if (!spendStars(FIX_C, btn)) return;
   const before = incL(n.k); n.done = 1; S.mk.ev = S.mk.ev.filter(e => e.id !== n.fix); wiNews(n);
-  burst(n.k, before, n.riv ? 'Атаку відбито!' : 'Проблему залагоджено'); save(); openMap(true);
+  burst(n.k, before, n.riv ? 'Атаку відбито!' : 'Проблему вирішено!'); save(); openMap(true);
 }

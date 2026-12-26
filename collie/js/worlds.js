@@ -126,7 +126,7 @@ function lBuy(k, i, btn) {
   const before = msCount(b.lvl), wasZero = !b.lvl;
   L.money = lsub(L.money, c); b.lvl += n; track('levels', n);
   if (wasZero) { celebrate(`${D.e()} Відкрито: ${D.names()[i]}!`, 'fanfare'); if (i === 4) openNextWorld(); renderList(); }
-  else if (msCount(b.lvl) > before) { sfx.milestone(); buzz([30, 40, 60]); quake(); toast(`${D.names()[i]}: швидкість ×2!`); }
+  else if (msCount(b.lvl) > before) { sfx.milestone(); buzz([30, 40, 60]); quake(); toast(`${D.names()[i]}: працює вдвічі швидше!`); }
   else { sfx.buy(); buzz(18); }
   replay(btn, 'ping');
   refresh(true); save();

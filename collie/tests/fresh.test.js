@@ -59,10 +59,10 @@ module.exports = [
       const p = g.page; await closeModals(p);
       await g.E(() => { const S = window.__collie.S; S.money = 9; S.biz[0].lvl = 60; S.biz[1].lvl = 7; window.__collie.renderList(); });
       const lv0 = await g.E(() => window.__collie.S.biz[0].lvl);
-      await p.locator('#buySeg button', { hasText: '×1' }).first().click();
+      await p.locator('#buySeg button', { hasText: '+1' }).first().click();
       await p.locator('.biz .buy').first().click();
       assert(await g.E(() => window.__collie.S.biz[0].lvl) === lv0 + 1, '×1 buy did not add one level');
-      await p.locator('#buySeg button', { hasText: 'ДО ×2' }).click(); await p.waitForTimeout(150);
+      await p.locator('#buySeg button', { hasText: 'До бонусу' }).click(); await p.waitForTimeout(150);
       await p.locator('.biz .buy').nth(1).click(); await p.waitForTimeout(150);
       const lv = await g.E(() => window.__collie.S.biz.slice(0, 3).map(b => b.lvl));
       assert(lv[1] > 7 && lv[1] % 25 === 0, 'ДО ×2 should land on a milestone (multiple of 25), got ' + lv[1]);

@@ -2,11 +2,11 @@
 // ================= AUTOPILOT: head managers that buy for you =================
 // One head manager per world. Hiring and every level cost ⭐; `hire` is the price of the first level.
 const AUTO = {
-  main: { n: 'Управителька Зоря', done: 'стала', hire: 10, open: () => !!S.town, lock: () => `Стане до роботи, коли відкриється Містечко (ліга «${leagueName(TOWN_LEAGUE)}»)` },
-  town: { n: 'Бригадир Гвинтик', done: 'став', hire: 20, open: () => !!S.fab, lock: () => 'Стане до роботи, коли відкриється Фабрика' },
-  fab: { n: 'Боцман Якорик', done: 'став', hire: 30, open: () => !!S.port, lock: () => 'Стане до роботи, коли відкриється Порт' },
-  port: { n: 'Професорка Колба', done: 'стала', hire: 40, open: () => !!S.lab, lock: () => 'Стане до роботи, коли відкриється Лабораторія' },
-  lab: { n: 'Лаборант Пробірка', done: 'став', hire: 50, open: () => !!S.lab, lock: () => 'Стане до роботи, коли відкриється Лабораторія' }
+  main: { n: 'Управителька Зоря', done: 'стала', hire: 10, open: () => !!S.town, lock: () => 'Прийде працювати, коли відкриється Містечко' },
+  town: { n: 'Бригадир Гвинтик', done: 'став', hire: 20, open: () => !!S.fab, lock: () => 'Прийде працювати, коли відкриється Фабрика' },
+  fab: { n: 'Боцман Якорик', done: 'став', hire: 30, open: () => !!S.port, lock: () => 'Прийде працювати, коли відкриється Порт' },
+  port: { n: 'Професорка Колба', done: 'стала', hire: 40, open: () => !!S.lab, lock: () => 'Прийде працювати, коли відкриється Лабораторія' },
+  lab: { n: 'Лаборант Пробірка', done: 'став', hire: 50, open: () => !!S.lab, lock: () => 'Прийде працювати, коли відкриється Лабораторія' }
 };
 const AUTO_ART = { main: () => ART.steward, town: () => ART.toy.helmet, fab: () => ART.boatswain, port: () => ART.scientist, lab: () => ART.toy.flask };
 const autoLv = k => (S.auto && S.auto[k] && S.auto[k].lv) || 0;
@@ -27,8 +27,8 @@ function buyAuto(k, btn) {
   if (!spendStars(autoStar(k), btn)) return;
   const lv = ++S.auto[k].lv; S.auto[k].on = true;
   if (lv === 1) celebrate(`\uE006 ${AUTO[k].n} ${AUTO[k].done} до роботи!`, 'fanfare');
-  else if (lv % AUTO_MS === 0) burst(k, before, `${AUTO[k].n} ${roman(lv)}: дохід ${MK_GEN[k]} ×10!`, 'fanfare');
-  else { sfx.buy(); toast(`${AUTO[k].n} ${roman(lv)}: дохід ×${xN(lAuto(k))} · ${num(autoRateOf(k))} покупок/с`); }
+  else if (lv % AUTO_MS === 0) burst(k, before, `${AUTO[k].n}: ${lv} рівень. ${MK_W[k].n} заробляє в 10 разів більше!`, 'fanfare');
+  else { sfx.buy(); toast(`${AUTO[k].n}: ${lv} рівень. ${MK_W[k].n} заробляє ${timesL(lAuto(k))} більше`); }
   renderList(); save();
 }
 // Candidate purchases. Each is {cost, go(), g(T)}: g is the gain as a share of the world's income T
@@ -98,7 +98,7 @@ function autoReport() {
   if (!sum) return;
   S.autoBuys = (S.autoBuys || 0) + sum;
   if (document.hidden || !$('modal').hidden || offlineCalc) return;
-  toast(`🤖 За хвилину автопілоти купили ${sum} ${plural(sum, 'річ', 'речі', 'речей')} ${parts.map(k => AUTO_EMO[k]).join('')}`);
+  toast(`🐕 За хвилину управителі зробили ${sum} ${plural(sum, 'покупку', 'покупки', 'покупок')} ${parts.map(k => AUTO_EMO[k]).join('')}`);
 }
 function autoRun(dt) {
   for (const k of W5) {
