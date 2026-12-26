@@ -1,37 +1,47 @@
 'use strict';
-// Farm businesses: speed ×2 every 25 levels.
+// Farm businesses: speed ×2 at 25, 50, 100 and then every 100 levels (MILESTONES).
 const BIZ = [
   { name: 'Пасовище', e: '🐑', cost: 4, coef: 1.07, time: 0.6, rev: 1 },
-  { name: 'Стрижка вовни', e: '✂️', cost: 60, coef: 1.12, time: 3, rev: 60 },
-  { name: 'Прядильня', e: '🧶', cost: 720, coef: 1.11, time: 6, rev: 540 },
-  { name: 'Сироварня', e: '🧀', cost: 8640, coef: 1.10, time: 12, rev: 4320 },
-  { name: 'Школа дресирування', e: '🎓', cost: 103680, coef: 1.10, time: 24, rev: 51840 },
-  { name: 'Аджиліті-арена', e: '🏅', cost: 1.244e6, coef: 1.09, time: 96, rev: 622080 },
-  { name: 'Фрісбі-ліга', e: '🥏', cost: 1.493e7, coef: 1.09, time: 384, rev: 7.465e6 },
-  { name: 'Розплідник чемпіонів', e: '🏆', cost: 1.792e8, coef: 1.08, time: 1536, rev: 8.958e7 },
-  { name: 'Кіностудія «Колі»', e: '🎬', cost: 9e8, coef: 1.08, time: 6144, rev: 1.075e9 },
-  { name: 'Колі Глобал', e: '🌍', cost: 8e9, coef: 1.07, time: 36864, rev: 2.98e10 }
+  { name: 'Стрижка вовни', e: '✂️', cost: 120, coef: 1.12, time: 3, rev: 60 },
+  { name: 'Прядильня', e: '🧶', cost: 2880, coef: 1.11, time: 6, rev: 540 },
+  { name: 'Сироварня', e: '🧀', cost: 69120, coef: 1.10, time: 12, rev: 4320 },
+  { name: 'Школа дресирування', e: '🎓', cost: 1.659e6, coef: 1.10, time: 24, rev: 51840 },
+  { name: 'Аджиліті-арена', e: '🏅', cost: 3.981e7, coef: 1.09, time: 96, rev: 622080 },
+  { name: 'Фрісбі-ліга', e: '🥏', cost: 9.552e8, coef: 1.09, time: 384, rev: 7.465e6 },
+  { name: 'Розплідник чемпіонів', e: '🏆', cost: 2.294e10, coef: 1.08, time: 1536, rev: 8.958e7 },
+  { name: 'Кіностудія «Колі»', e: '🎬', cost: 2.304e11, coef: 1.08, time: 6144, rev: 1.075e9 },
+  { name: 'Колі Глобал', e: '🌍', cost: 4.096e12, coef: 1.07, time: 36864, rev: 2.98e10 }
 ];
 const MANAGERS = [
-  { name: 'Бім', cost: 1e3, note: 'Ніколи не губить жодної вівці' },
-  { name: 'Тінь', cost: 1.5e4, note: 'Стриже швидше, ніж ти встигаєш моргнути' },
-  { name: 'Ріо', cost: 1e5, note: 'Знає кожен вузлик на пряжі' },
-  { name: 'Луна', cost: 5e5, note: 'Нюхом відчуває ідеальну витримку сиру' },
-  { name: 'Джек', cost: 1.2e6, note: 'Вчить цуценят команді «лежати» за день' },
-  { name: 'Мія', cost: 1e7, note: 'Чемпіонка з аджиліті трьох сезонів' },
-  { name: 'Фред', cost: 1.11e8, note: 'Ловить фрісбі в польоті з будь-якої відстані' },
-  { name: 'Ейс', cost: 5.55e8, note: 'Чує талант у цуценяти з першого «гав»' },
-  { name: 'Зірка', cost: 1e10, note: 'Зіграла головну роль у дванадцяти фільмах' },
-  { name: 'Барон', cost: 1e11, note: 'Тримає лапу на пульсі світових ринків' }
+  { name: 'Бім', cost: 1000, note: 'Ніколи не губить жодної вівці' },
+  { name: 'Тінь', cost: 30000, note: 'Стриже швидше, ніж ти встигаєш моргнути' },
+  { name: 'Ріо', cost: 400000, note: 'Знає кожен вузлик на пряжі' },
+  { name: 'Луна', cost: 4e6, note: 'Нюхом відчуває ідеальну витримку сиру' },
+  { name: 'Джек', cost: 1.92e7, note: 'Вчить цуценят команді «лежати» за день' },
+  { name: 'Мія', cost: 3.2e8, note: 'Чемпіонка з аджиліті трьох сезонів' },
+  { name: 'Фред', cost: 7.104e9, note: 'Ловить фрісбі в польоті з будь-якої відстані' },
+  { name: 'Ейс', cost: 7.104e10, note: 'Чує талант у цуценяти з першого «гав»' },
+  { name: 'Зірка', cost: 2.56e12, note: 'Зіграла головну роль у дванадцяти фільмах' },
+  { name: 'Барон', cost: 5.12e13, note: 'Тримає лапу на пульсі світових ринків' }
 ];
-const MILESTONES = Array.from({ length: 80 }, (_, k) => 25 * (k + 1));
+const MILESTONES = [25, 50, 100, ...Array.from({ length: 19 }, (_, k) => 200 + 100 * k)]; // speed ×2 at each, up to level 2000
+// Tuning in one place. After a new empire the medals work at `lo` of their log and get back to full in `min` minutes («Форма зграї»).
+const FORM = { lo: 0.6, min: 30, at: 8 }; // `at`: medal log from which the full time is needed; fewer medals, less time
+// «Характер імперії»: picked at every new empire. A share of the medal log (softly capped), so it matters at any scale.
+const DRIVE = 0.12;
+const STYLE = [
+  { id: 'flock', e: '🐑', n: 'Отара', d: 'Рівний бонус без умов. Для спокійної гри', sh: () => 0.08 },
+  { id: 'drive', e: '🔥', n: 'Драйв', d: 'Найсильніший, коли часто тапаєш. Без тапів не діє', sh: () => DRIVE * Math.min(1, (S.stats.taps - S.runTap) / Math.max(60, 1.5 * S.runT)) },
+  { id: 'trade', e: '🌍', n: 'Торгівля', d: 'Росте з кожним відкритим світом, крім Ферми', sh: () => 0.04 * LAYERS.filter(k => S[k]).length }
+];
+const MED = { at: 12, k: 0.5 }; // medals = (lifetime / 10^at)^k
 const UPG_NAMES = ['Нові свистки', 'М’які щітки', 'Золоті веретена', 'Альпійська закваска', 'Клікер-тренажери', 'Нові бар’єри', 'Легкі фрісбі', 'Родовід із медалями', 'Кінокамери 8K', 'Глобальна логістика'];
 const roman = n => { if (n >= 4000) return n.toLocaleString('uk-UA'); let r = ''; for (const [v, t] of [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]) while (n >= v) { r += t; n -= v; } return r; };
 // 120 upgrades in groups of 6: five single-business ×3, then one all-business ×2.
-// Endless: the first 120 keep their old prices, after that each costs more than the last, faster and faster.
+// Endless: the first 120 cost ×2 more each, after that the price climbs faster and faster.
 // Prices are logarithms (lc), so they never overflow.
 const UPGRADES = [], upgTiers = {};
-const upgLc = n => { const d = Math.max(0, n - 119); return Math.log10(2.5e5) + n * Math.log10(2.6) + 0.4 * d + 0.012 * d * d; };
+const upgLc = n => { const d = Math.max(0, n - 119); return 4 + n * 0.3 + 0.4 * d + 0.012 * d * d; };
 function upgAt(n) {
   while (UPGRADES.length <= n) {
     const m = UPGRADES.length, g = Math.floor(m / 6), k = m % 6, target = k < 5 ? (g * 5 + k) % 10 : -1;
@@ -74,7 +84,7 @@ const ACH = [
   { id: 'rhythm100', e: '🎵', n: 'Чуття ритму', d: '100 влучань у ритм', t: () => S.stats.rhythm >= 100 },
   { id: 'orders25', e: '📦', n: 'Надійний постачальник', d: '25 замовлень', t: () => S.stats.orders >= 25 },
   { id: 'streak7', e: '📅', n: 'Тиждень поспіль', d: 'Серія 7 днів', t: () => S.streak.count >= 7 },
-  { id: 'retire1', e: '🎖️', n: 'Ветеран', d: 'Піди на пенсію', t: () => S.resets >= 1 },
+  { id: 'retire1', e: '🎖️', n: 'Ветеран', d: 'Почни нову імперію', t: () => S.resets >= 1 },
   { id: 'million', e: '💰', n: 'Мільйонер', d: '₴1 млн за всю гру', t: () => S.total >= 6 },
   { id: 'billion', e: '🏦', n: 'Мільярдер', d: '₴1 млрд за всю гру', t: () => S.total >= 9 },
   { id: 'e50', e: '🌌', n: 'Астроном', d: '₴10⁵⁰ за всю гру', t: () => S.total >= 50 },
@@ -83,8 +93,8 @@ const ACH = [
   { id: 'e300', e: '♾️', n: 'Край числа', d: '₴10³⁰⁰ за всю гру', t: () => S.total >= 300 },
   { id: 'worlds5', e: '🗺️', n: 'Імперія п’яти світів', d: 'Відкрий Лабораторію', t: () => !!S.lab },
   { id: 'res10', e: '🔬', n: 'Науковець', d: '10 рівнів досліджень', t: () => !!S.lab && Object.values(S.lab.res || {}).reduce((a, b) => a + (+b || 0), 0) >= 10 },
-  { id: 'retire10', e: '🎗️', n: 'Досвідчений', d: '10 разів на пенсію', t: () => S.resets >= 10 },
-  { id: 'retire50', e: '🏛️', n: 'Легенда', d: '50 разів на пенсію', t: () => S.resets >= 50 },
+  { id: 'retire10', e: '🎗️', n: 'Досвідчений', d: 'Почни 10 нових імперій', t: () => S.resets >= 10 },
+  { id: 'retire50', e: '🏛️', n: 'Легенда', d: 'Почни 50 нових імперій', t: () => S.resets >= 50 },
   { id: 'league5', e: '🏆', n: 'Еліта', d: 'Дійди до 5-ї ліги', t: () => (S.league || 0) >= 5 },
   { id: 'lvl2500', e: '🧗', n: 'Глибина', d: 'Бізнес 2500 рівня', t: () => S.biz.some(b => b.lvl >= 2500) },
   { id: 'auto1k', e: '🤖', n: 'Повна автоматизація', d: 'Автопілоти купили 1 000 речей', t: () => (S.autoBuys || 0) >= 1000 },
@@ -200,8 +210,8 @@ const EV_TIERS = [
   { p: 1e8, r: { stars: 4, treats: 1 } },
   { p: 5e9, r: { stars: 6, treats: 1 } },
   { p: 5e11, r: { stars: 10, medals: 2 } },
-  { p: 5e14, r: { stars: 15, treats: 2 } },
-  { p: 5e15, r: { stars: 25, treats: 2 } }
+  { p: 5e12, r: { stars: 15, treats: 2 } },
+  { p: 5e13, r: { stars: 25, treats: 2 } }
 ];
 // Town (opens in the 3rd league) and Factory (opens with the town's Export house). Both stay forever.
 const TOWN_LEAGUE = 3;

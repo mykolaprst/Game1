@@ -70,12 +70,12 @@ function doTap(e) {
 // Between impulses the farm's log T grows smoothly (dT/dt = g, slowing near a wall). At moments t_k the state jumps:
 // ΔT(t_k) = I(T). The charge q fills in IMP_T seconds while growth flows, and up to 3× faster when it stalls
 // (σ = 1 − g_short / g_long): an impulsive control that answers a wall with a kick, without moving the wall.
-// The kick is state, not a multiplier: every open world gets 2–6 minutes of its income (2 + 4·σ̄), plus 1⭐.
+// The kick is state, not a multiplier: every open world gets 6–12 minutes of its income (6 + 6·σ̄), plus 1⭐.
 // σ is smoothed (EMA of the log-growth rate over ~1 and ~10 minutes) and held at 0 for 2 minutes after a
 // reset. Charge times are random (Gamma(3), mean 1) — a variable-interval schedule with the same mean rhythm.
 // 3% of impulses are a jackpot ×5. The kick is measured in income: κ = ΔT / (g·m); its running mean scales m down,
 // so one impulse never moves the farm's log by more than ~m minutes of its own growth (bounded in T, not just money).
-const IMP_T = 300, IMP_MIN = 2, IMP_SIG = 4, IMP_SAMPLE = 10, IMP_JP = 0.03, IMP_JPX = 5, IMP_HOLD = 120;
+const IMP_T = 300, IMP_MIN = 2, IMP_SIG = 4, IMP_FORM = 150, IMP_SAMPLE = 10, IMP_JP = 0.03, IMP_JPX = 5, IMP_HOLD = 120;
 let impPrev = null, eS = 0, eL = 0, impAt = 0, impSig = 0, impHoldTo = 0, impRes = -1, telAt = 0;
 const gamma3 = () => -Math.log((1 - Math.random()) * (1 - Math.random()) * (1 - Math.random())) / 3;
 function impSample(t) {
@@ -117,12 +117,13 @@ function fireImp() {
   const gMin = Math.max(eL, 1e-6) * 60; // the farm's own log-growth per minute
   earn(perSec() + l);
   LAYERS.forEach(k => { if (LD[k].st()) lEarn(k, lPerSec(k) + l); });
+  const form = packForm() < 1; S.runT += IMP_FORM; // the kick also saves the pack 2.5 minutes of getting into form
   I.q = 0; I.n++; const sig = I.sig; I.sig = 0; I.r = Math.max(0.25, gamma3());
   if (!offlineCalc) setTimeout(() => {
     const dT = incL('main') - before;
     if (eL > 1e-6 && isFinite(dT) && dT >= 0) { I.log.push({ k: Math.min(20, dT / (gMin * m)), dT: Math.round(dT * 100) / 100, m: Math.round(m * 10) / 10 }); if (I.log.length > 20) I.log.shift(); }
   }, 5000);
-  burst('main', before, `${jp ? '💥 ДЖЕКПОТ-імпульс ×5' : '⚡ Імпульс'}! Усі світи: +${m.toFixed(1)} хв доходу${addStars(jp ? 5 : 1)}`, 'fanfare');
+  burst('main', before, `${jp ? '💥 ДЖЕКПОТ-імпульс ×5' : '⚡ Імпульс'}! Усі світи: +${m.toFixed(1)} хв доходу${form ? ', форма зграї +2,5 хв' : ''}${addStars(jp ? 5 : 1)}`, 'fanfare');
   renderList(); save();
 }
 function impUi() {

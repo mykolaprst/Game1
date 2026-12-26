@@ -44,6 +44,7 @@ const setHid = (el, v) => { v = !!v; if (el && el.hidden !== v) el.hidden = v; }
 const lvlCost = (B, L, n) => B.lc + (L + n) * B.lk + Math.log10(1 - Math.pow(10, -n * B.lk)) - Math.log10(B.coef - 1);
 const lvlAfford = (B, L, m) => Math.max(0, Math.floor(ladd(m - B.lc - L * B.lk + Math.log10(B.coef - 1), 0) / B.lk + 1e-9));
 // Past level 2000 speed no longer doubles; instead every 100 levels double the profit.
+const msCount = l => l < 25 ? 0 : l < 50 ? 1 : l < 100 ? 2 : 2 + Math.min(20, Math.floor(l / 100)); // MILESTONES passed
 const deep = l => l > 2000 ? Math.floor((l - 2000) / 100) : 0;
 function dur(s) {
   if (s < 1) return s.toFixed(1).replace('.', ',') + ' с';

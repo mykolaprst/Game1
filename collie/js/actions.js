@@ -68,14 +68,15 @@ function checkLeague() {
     actions: [{ label: 'Гав!', primary: true }] });
   renderList(); save();
 }
-function retire() {
+function retire(style) {
   const add = claimable(); if (!has(add)) return;
   S.medals = ladd(S.medals, add); S.medalsEarned = ladd(S.medalsEarned, add); S.resets++;
   const f = fresh();
-  S.money = ZERO; S.run = ZERO; S.biz = f.biz; S.upg = []; S.tap = 0; S.orders = f.orders; S.orderAt = f.orderAt;
+  S.money = ZERO; S.run = ZERO; S.runT = 0; S.runTap = S.stats.taps; S.style = style || S.style || 'flock'; S.biz = f.biz; S.upg = []; S.tap = 0; S.orders = f.orders; S.orderAt = f.orderAt;
   for (let k = 0; k <= perk('start') && k < BIZ.length; k++) S.biz[k].lvl = Math.max(1, S.biz[k].lvl);
   for (let k = 0; k < perk('pack'); k++) { S.biz[k].mgr = true; S.biz[k].lvl = Math.max(1, S.biz[k].lvl); }
-  tab = 'biz'; if (!SET.buyN) buyN = 'max'; updatePhase(); renderTabs(); renderList(); save();
+  tab = 'biz'; if (!SET.buyN) buyN = 'next'; updatePhase(); renderTabs(); renderList(); save();
   sfx.fanfare(); buzz([60, 30, 90]); confetti(innerWidth / 2, innerHeight / 3, 120);
-  modal({ emoji: '🏅', title: `+${numL(add)} ${medalWord(add)}!`, text: `Нова імперія стартує з бонусом <b>+${numL(S.medals + Math.log10(medalPer() * 100))}%</b> до всіх прибутків.` });
+  const X = styleOf(), m = Math.ceil(formSec() * (1 - packForm()) / (1 - FORM.lo) / 60);
+  modal({ emoji: X.e, title: `Нова імперія: ${X.n}`, text: `+${numL(add)} 🏅. Зграя набирає форму: за <b>${m} хв</b> медалі запрацюють на повну силу, навіть коли тебе немає.` });
 }

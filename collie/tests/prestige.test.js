@@ -6,6 +6,34 @@ const gloryTab = p => openTab(p, 'glory');
 
 module.exports = [
   {
+    name: 'form of the pack: medals grow back over time, away time counts, the advice waits for it',
+    async run(t) {
+      const g = await t.open({ state: null }); await closeModals(g.page);
+      const r = await g.E(() => {
+        S.medals = S.medalsEarned = 20; S.resets = 1; S.total = 60; S.runT = 0; const a = packForm(), n0 = uiRetireNow();
+        catchUp(formSec() / 2); const b = packForm(); catchUp(formSec()); const c = packForm(), n1 = uiRetireNow();
+        S.style = 'drive'; S.runTap = S.stats.taps; const idle = lStyle(); S.stats.taps += 1e6; const act = lStyle(); S.style = 'flock'; const flock = lStyle(); S.style = 'trade'; const alone = lStyle();
+        return { a, b, c, n0, n1, idle, act, flock, alone };
+      });
+      assert(Math.abs(r.a - 0.6) < 0.01 && Math.abs(r.b - 0.8) < 0.02 && r.c === 1, 'form: ' + [r.a, r.b, r.c]);
+      assert(!r.n0 && r.n1, 'the advice ignores the form'); assert(r.idle === 0 && r.act > r.flock && r.flock > 0 && r.alone === 0, 'characters: ' + JSON.stringify(r));
+    }
+  },
+  {
+    name: 'fewer milestones in 5.2: an older save loses no income in any world',
+    async run(t) {
+      const g = await t.open({ state: null }); await closeModals(g.page);
+      const r = await g.E(raw => {
+        const o = JSON.parse(raw); delete o.runT; delete o.style; const cnt = l => Math.min(80, Math.floor(l / 25)), out = [];
+        const lost = Object.fromEntries(['main', ...LAYERS].map(k => [k, (k === 'main' ? o.biz : o[k].biz).map(b => (cnt(b.lvl) - msCount(b.lvl)) * L2)])), l0 = o.legacy || 0;
+        S = normalize(o); const again = normalize(JSON.parse(JSON.stringify(S))).legacy === S.legacy;
+        for (const k in lost) out.push([k, Math.max(...lost[k]) - (S.legacy - l0)]);
+        return { out, again, form: packForm() };
+      }, JSON.stringify(lateState()));
+      assert(r.out.every(x => x[1] <= 1e-9), 'not paid back: ' + JSON.stringify(r.out)); assert(r.again && r.form === 1, 'paid twice, or the form was reset');
+    }
+  },
+  {
     name: 'leagues: ×10 steps up to the eighth, then longer; an old save keeps its league and income',
     async run(t) {
       const g = await t.open({ state: null }); await closeModals(g.page);
@@ -33,10 +61,12 @@ module.exports = [
       const btn = p.locator('#list .act.wide', { hasText: 'Перезапуск' });
       assert(await btn.count() === 1, 'claim button not found (fixture should have medals to claim)');
       await btn.click(); await p.waitForTimeout(200);
-      assert(/нову імперію/.test(await p.locator('#modal h2').textContent()), 'confirm modal missing');
-      await p.locator('#modal .m-actions .act', { hasText: 'Почати' }).click(); await p.waitForTimeout(400);
+      assert(/характер/.test(await p.locator('#modal h2').textContent()), 'the character sheet is missing');
+      await p.locator('#modal .act', { hasText: 'Почати' }).nth(2).click(); await p.waitForTimeout(400);
       const h2 = await p.locator('#modal:not([hidden]) h2').textContent().catch(() => '');
-      assert(/^\+/.test(h2.trim()), 'result modal should start with "+N медалей": ' + h2);
+      assert(/Торгівля/.test(h2), 'the new empire does not name its character: ' + h2);
+      const f = await g.E(() => [S.style, packForm(), lStyle() > 0, document.getElementById('events').textContent.includes('\u{1F4AA}') || !!document.querySelector('#events [title="Форма зграї"]')]);
+      assert(f[0] === 'trade' && f[1] < 0.7 && f[2] && f[3], 'style, form or its pill: ' + f);
       await closeModals(p);
       const s1 = await g.E(() => { const S = window.__collie.S; return { medals: S.medals, resets: S.resets, money: S.money, upg: S.upg.length, lv: S.biz.map(b => b.lvl), town: S.town && S.town.biz.map(b => b.lvl).join(), lab: S.lab && S.lab.biz.map(b => b.lvl).join(), inf: S.mk.inf, crowns: S.wi.crowns, auto: S.auto.main.lv }; });
       assert(s1.resets === s0.resets + 1, 'resets not counted');

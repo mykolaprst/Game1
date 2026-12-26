@@ -2,12 +2,17 @@
 // ================= ECONOMY =================
 const sl = id => S.shop[id] || 0, perk = id => S.perks[id] || 0; // levels of a Скарбничка item and of a medal skill
 const medalPer = () => 0.02 + 0.01 * sl('collar') + 0.005 * perk('spirit');
-const lMedalBonus = () => ladd(0, Math.log10(medalPer()) + S.medals); // log of (1 + per × medals)
+const packForm = () => Math.min(1, FORM.lo + (1 - FORM.lo) * (S.runT || 0) / formSec());
+const formSec = () => FORM.min * 60 * Math.max(0.05, Math.min(1, S.medals / FORM.at));
+const medalEff = () => has(S.medals) ? S.medals * packForm() : ZERO;
+const lMedalBonus = (m = medalEff()) => ladd(0, Math.log10(medalPer()) + m); // log of (1 + per × medals)
 // Per-frame memo: inside frameBody these are read for every business, so each is computed once per frame.
 // Outside a frame (clicks, offline catch-up) they are always computed fresh.
 let frameN = 0, inFrame = false;
 const memoF = fn => { let n = -1, v = 0; return () => { if (!inFrame) return fn(); if (n !== frameN) { n = frameN; v = fn(); } return v; }; };
-const lPerm = memoF(() => sl('fleece') * L3 + sl('star') + perk('herd') * L15 + lRep() + lExport() + lSci() + resLv('farm') * L2 + lMk('main'));
+const styleOf = () => STYLE.find(x => x.id === S.style);
+const lStyle = (X = styleOf()) => X && has(S.medals) ? X.sh() * S.medals / (1 + S.medals / 300) : 0;
+const lPerm = memoF(() => lStyle() + sl('fleece') * L3 + sl('star') + perk('herd') * L15 + lRep() + lExport() + lSci() + resLv('farm') * L2 + lMk('main'));
 const boostDur = () => (1 + 0.25 * perk('nose')) * (1 + sl('larder'));
 const goldFreq = () => (1 + 0.15 * perk('gold')) * (1 + 0.3 * sl('frisbee'));
 const frenzyMs = () => 10000 + 5000 * sl('rope');
@@ -22,7 +27,6 @@ function boostMult() {
   for (const b of S.boosts) if (b.until > t) m *= b.mult;
   return m;
 }
-const msCount = l => { let c = 0; for (const m of MILESTONES) if (l >= m) c++; else break; return c; };
 const milestonesHit = i => msCount(S.biz[i].lvl);
 const speed = i => Math.pow(2, milestonesHit(i)) * Math.pow(1.5, sl('whistle'));
 const cycleTime = i => BIZ[i].time / speed(i);
@@ -42,10 +46,10 @@ const baseRev = i => BIZ[i].lr + LG(S.biz[i].lvl) + deep(S.biz[i].lvl) * L2 + lP
 const revenue = i => baseRev(i) + Math.log10(boostMult());
 const perSec = () => lsum(S.biz.map((b, i) => b.lvl && b.mgr ? revenue(i) - Math.log10(cycleTime(i)) : ZERO));
 const lTapMult = () => (S.tap + perk('bark') + resLv('tap')) * L2 + sl('squeak') * L3 + lTech();
-// A tap is worth a share τ of a second's income: 4% cold, up to 50% with a full combo (Азарт) and in the frenzy.
-const TAP_T0 = 0.04, TAP_T1 = 0.5, CRIT_P = 0.04, CRIT_X = 25;
+// A tap is worth a share τ of a second's income: 4% cold, up to 10% with a full combo (Азарт) and in the frenzy.
+const TAP = { t0: 0.04, t1: 0.1 }, CRIT_P = 0.04, CRIT_X = 25;
 const tapHeat = () => now() < frenzyUntil ? 1 : heat;
-const tapBase = (hh = tapHeat()) => ladd(lTapMult() + lGlobal() + Math.log10(boostMult()), perSec() + Math.log10(TAP_T0 + (TAP_T1 - TAP_T0) * hh));
+const tapBase = (hh = tapHeat()) => ladd(lTapMult() + lGlobal() + Math.log10(boostMult()), perSec() + Math.log10(TAP.t0 + (TAP.t1 - TAP.t0) * hh));
 // Rewards scale with what the farm could make per second (all businesses, plus steady tapping), without boosts.
 function potentialRate() {
   return lsum([lTapMult() + lGlobal() + L3].concat(S.biz.map((b, i) => b.lvl ? baseRev(i) - Math.log10(cycleTime(i)) : ZERO)));
@@ -58,7 +62,7 @@ const toNext = lvl => lvl ? nextMs(lvl) - lvl : 1;
 const buyCount = i => buyN === 'max' ? Math.max(1, maxAfford(i)) : buyN === 'next' ? toNext(S.biz[i].lvl) : buyN;
 // Medals: √(lifetime / 1e10), whole medals while the numbers are small.
 const floorL = a => a < 15 ? LG(Math.floor(pw(a) + 1e-9)) : a;
-const potentialMedals = () => floorL((S.total - 10) / 2);
+const potentialMedals = () => floorL((S.total - MED.at) * MED.k);
 const claimable = () => { const c = floorL(lsub(potentialMedals(), S.medalsEarned)); return c >= 0 ? c : ZERO; };
 const medalWord = a => plural(a < 3 ? Math.round(pw(a)) : 5, 'медаль', 'медалі', 'медалей');
 // Progress of orders and today's growth is summed on its own: at 10^185 a trillion

@@ -49,8 +49,11 @@ const PLAY = ([hours, off, O]) => {
     }
     if (O.starRnd) o.sort(()=>Math.random()-.5); else if (O.starExp) o.sort((a,b)=>(S.stars>=a[0]?-a[0]:1e30)-(S.stars>=b[0]?-b[0]:1e30)); else o.sort((a, b) => a[0] - b[0]); if (o[0] && S.stars >= o[0][0]) o[0][1]();
   };
-  const smax = () => { let best=null; for (let i=0;i<BIZ.length;i++){ const b=S.biz[i]; if(!b.lvl) continue; const n=maxAfford(i); if(n<1) continue; const l0=perSec(); b.lvl+=n; const g=perSec()-l0; b.lvl-=n; if(!best||g>best.g) best={i,g}; }
+  const smax = () => { const nx=S.biz.findIndex(b=>!b.lvl), goals=S.biz.flatMap((b,i)=>b.lvl&&!b.mgr?[[LG(MANAGERS[i].cost),()=>hire(i,btn)]]:[]).concat(nx>=0?[[BIZ[nx].lc,()=>{const m=buyN;buyN=1;buyBiz(nx,btn);buyN=m;}]]:[]).sort((a,b)=>a[0]-b[0])[0];
+    if (goals) { if (S.money>=goals[0]) { goals[1](); return true; } if (etaL(goals[0],S.money,perSec())<60) return false; } let best=null; for (let i=0;i<BIZ.length;i++){ const b=S.biz[i]; if(!b.lvl) continue; const n=maxAfford(i); if(n<1) continue; const l0=perSec(); b.lvl+=n; const g=perSec()-l0; b.lvl-=n; if(!best||g>best.g) best={i,g}; }
     if(best && best.g>1e-4){ const m=buyN; buyN='max'; buyBiz(best.i,btn); buyN=m; return true; } return autoBuyOne('main'); };
+  const rnd = () => { const c=[]; for (let i=0;i<BIZ.length;i++){ const b=S.biz[i]; if (i&&!S.biz[i-1].lvl) break; if (b.lvl&&!b.mgr&&S.money>=LG(MANAGERS[i].cost)) { hire(i,btn); return true; } if (S.money>=costFor(i,1)) c.push(i); }
+    const u=openUpg(1)[0]; if (S.money>=upgAt(u).lc) c.push(-1); if (!c.length) return false; const i=c[Math.floor(Math.random()*c.length)]; if (i<0) return buyUpg(u,btn,true); const m=buyN; buyN='max'; buyBiz(i,btn); buyN=m; return true; };
   const dumb = () => { // buys whatever is the first affordable row from the top, no thinking
     for (let i=BIZ.length-1;i>=0;i--) { const b=S.biz[i]; if (i && !S.biz[i-1].lvl) continue; if (b.lvl && !b.mgr && S.money>=LG(MANAGERS[i].cost)) { hire(i,btn); return true; } if (S.money>=costFor(i,1)) { const m=buyN; buyN='max'; buyBiz(i,btn); buyN=m; return true; } }
     const u=openUpg(1)[0]; if (S.money>=upgAt(u).lc) { buyUpg(u,btn,true); return true; } return false; };
@@ -67,7 +70,7 @@ const PLAY = ([hours, off, O]) => {
     if (gold && !O.nogold) gold.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 200, clientY: 100 }));
     if (escape && !O.noherd) escape.els.slice().forEach(herd);
     let bought = false;
-    if (n % 2 && (O.dumb ? dumb() : O.max ? smax() : autoBuyOne('main'))) { bought = true; cnt.b=(cnt.b||0)+1; } // one purchase a second in each place
+    if (n % 2 && (O.rnd ? rnd() : O.dumb ? dumb() : O.max ? smax() : autoBuyOne('main'))) { bought = true; cnt.b=(cnt.b||0)+1; } // one purchase a second in each place
     if (n % 2) for (const k of LAYERS.concat('ev')) if (LD[k].st()) autoBuyOne(k);
     if (bought) { lastBuy = now(); } else { idle = (now() - lastBuy) / 1000; if (idle > maxIdle && !S.town) { maxIdle = idle; wallAt = (now() - t0) / 60000; } }
     S.biz.forEach((b, i) => { if (b.lvl) stamp('biz' + (i + 1)); if (b.mgr) stamp('mgr'); });
@@ -81,7 +84,7 @@ const PLAY = ([hours, off, O]) => {
       ensureLayers();
       for (const k of LAYERS) if (S[k]) stamp(k);
       const add = claimable();
-      if (has(add) && !O.noret && (O.advice ? uiRetire().l >= L2 : add >= Math.max(1, S.medalsEarned + Math.log10(O.ret||1))) && now() - lastRet > (O.minrun||120)*1e3) { lastRet = now(); retire(); stamp('retire'); nRet++; lastBuy = now(); }
+      if (has(add) && !O.noret && (O.advice ? uiRetire().l >= L2 && packForm() >= 1 : O.retP ? ladd(S.medals,add)-S.medals>=Math.max(L2,O.retP*S.medals) : add >= Math.max(1, S.medalsEarned + Math.log10(O.ret||1))) && now() - lastRet > (O.minrun||120)*1e3) { lastRet = now(); retire(O.style || 'flock'); stamp('retire'); nRet++; lastBuy = now(); }
     }
     if (window.__min && n % 120 === 0 && n / 120 <= window.__min) __log.push([n / 120, +S.total.toFixed(2), +perSec().toFixed(2), S.biz.filter(b => b.lvl).length, S.resets, +S.medals.toFixed(1), Math.round(S.starsEarned)].join(' '));
     if ((n + 1) % (3600 / DT) === 0) { hoursLog.push({ h: hoursLog.length + 1, earned: Math.round(S.starsEarned - eLast), spent: Math.round(spent - sLast), total: +S.total.toFixed(1), league: S.league, retires: nRet, town: S.town ? +S.town.total.toFixed(1) : '', fab: S.fab ? +S.fab.total.toFixed(1) : '', port: S.port ? +S.port.total.toFixed(1) : '', lab: S.lab ? +S.lab.total.toFixed(1) : '', a: +balanceA().aEff.toFixed(2) }); eLast = S.starsEarned; sLast = spent; }

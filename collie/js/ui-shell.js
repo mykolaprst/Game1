@@ -85,7 +85,7 @@ const UI_DOT = {
   biz: () => tab !== 'biz' && S.orders.some(o => o && orderProgress(o) >= o.need),
   goals: () => uiChestReady() || (storyNew && tab !== 'goals'),
   emp: () => uiNews().some(n => S.stars >= (n.deal ? n.deal.c : FIX_C)),
-  glory: () => uiRetire().ratio >= 1.3
+  glory: () => uiRetireNow()
 };
 
 // ---- New rows never jump in under a tapping finger ----
@@ -180,6 +180,7 @@ function renderEvents() {
   const t = now(), P = [];
   if (world === 'main') S.boosts.forEach(b => { if (b.until > t) P.push([BOOST_E[b.label] || '✨', '×' + num(b.mult), b.until, b.label]); });
   S.mk.ev.forEach(e => { if (e.k === world && e.until > t) P.push([e.l < 0 ? '⚠️' : '🔥', '×' + xN(e.l), e.until, e.l < 0 ? 'Проблема' : 'Ажіотаж', e.l < 0]); });
+  if (world === 'main' && has(S.medals) && packForm() < 1) P.push(['💪', '', t + uiFormLeft() * 1000, 'Форма зграї']);
   if (autoUntil > t) P.push(['📯', '', autoUntil, 'Автотап']);
   P.sort((a, b) => b[2] - a[2]);
   const more = P.length - 3, V = P.slice(0, 3), key = V.map(p => p[0] + p[1]).join() + more;

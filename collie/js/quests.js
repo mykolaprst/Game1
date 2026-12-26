@@ -61,6 +61,7 @@ function claimDaily(btn) {
 
 // ================= OFFLINE BASKET =================
 function catchUp(seconds) {
+  S.runT += Math.max(0, seconds);
   wiOffline(Math.max(0, seconds));
   impTick(Math.min(Math.max(0, seconds), offlineCapH() * 3600), true);
   if (seconds >= 30) { const st = starTick(Math.min(seconds, offlineCapH() * 3600), true); if (st >= 1) setTimeout(() => toast(`⭐ Поки тебе не було, Рада нарахувала +${Math.floor(st)}⭐ Зірок`), 4000); }

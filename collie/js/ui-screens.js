@@ -51,7 +51,7 @@ function uiBizRow(W, i) {
       setText(lvl, b.lvl);
       const ct = W.cyc(i);
       setText(txt, hint ? '👈 Тапни: ' + money(W.rev(i)) : b.mgr ? `${money(W.rev(i) - Math.log10(ct))}/с` : b.running ? `${money(W.rev(i))} · ${dur((1 - b.prog) * ct)}` : `${money(W.rev(i))} за ${dur(ct)}`);
-      const next = nextMs(b.lvl), prev = b.lvl < 2000 ? Math.floor(b.lvl / 25) * 25 : 2000 + 100 * deep(b.lvl);
+      const next = nextMs(b.lvl), prev = b.lvl < 2000 ? MILESTONES[msCount(b.lvl) - 1] || 0 : 2000 + 100 * deep(b.lvl);
       setW(ms, uiPct((b.lvl - prev) / (next - prev)));
       const t = `До ×2: ${next - b.lvl} рівнів`; if (ms.parentNode.title !== t) ms.parentNode.title = t;
     } else setText(txt, `${money(W.first(i))} за ${dur(W.cyc(i))}`);
@@ -232,24 +232,34 @@ function uiBoosts() {
 // ---- Glory ----
 function uiRetire() {
   const add = claimable(); if (!has(add)) return { add, ok: false, ratio: 1, l: 0 };
-  const l = ladd(0, Math.log10(medalPer()) + ladd(S.medals, add)) - lMedalBonus();
+  const l = ladd(0, Math.log10(medalPer()) + ladd(S.medals, add)) - lMedalBonus(S.medals);
   return { add, ok: true, l, ratio: pw(Math.min(l, 300)) };
 }
+// Restarting pays off once the pack is in full form and the income at least doubles.
+const uiFormLeft = () => packForm() >= 1 ? 0 : formSec() - S.runT;
+const uiRetireNow = () => { const R = uiRetire(); return R.ok && R.l >= L2 && packForm() >= 1; };
 function uiRetireCard() {
   const rec = h('div', { class: 'rec' });
   uiLive(() => {
-    const R = uiRetire(); rec.className = 'rec' + (R.l >= L2 ? ' great' : R.ratio >= 1.3 ? ' good' : '');
-    setText(rec, !R.ok ? `Зароби ${money(2 * ladd(has(potentialMedals()) ? potentialMedals() : ZERO, 0) + 10)} за всю гру, щоб отримати нову медаль.`
-      : R.l >= L2 ? `Перезапускай зараз: дохід стане ×${numL(R.l)}.`
-      : R.ratio >= 1.3 ? `Можна перезапускати: дохід стане ×${numL(R.l)}. На ×2 буде ще вигідніше.`
-      : `Ще рано: перезапуск дасть лише ×${numL(R.l)}. Чекай хоча б ×1,3.`);
+    const R = uiRetire(), left = uiFormLeft(), go = uiRetireNow(); rec.className = 'rec' + (go ? ' great' : '');
+    setText(rec, !R.ok ? `Зароби ${money(ladd(has(potentialMedals()) ? potentialMedals() : ZERO, 0) / MED.k + MED.at)} за всю гру, щоб отримати нову медаль.`
+      : left > 0 ? `Ще рано: зграя набирає форму, ще ${dur(left)}. Поки що перезапуск дасть ×${numL(R.l)}.`
+      : go ? `Час для нової імперії: дохід стане ×${numL(R.l)}.`
+      : `Ще рано: перезапуск дасть лише ×${numL(R.l)}. Чекай ×2.`);
   });
-  const go = uiAct('wide', b => {
-    const R = uiRetire(); if (!R.ok) return deny(b);
-    modal({ emoji: '🏅', title: 'Почати нову імперію?', text: `Отримаєш <b>${numL(R.add)}</b> ${medalWord(R.add)}. Обнуляться гроші, бізнеси й покращення <b>Ферми</b>. Медалі, зірки, інші світи й досягнення лишаться.`, actions: [{ label: 'Ще ні' }, { label: 'Почати', primary: true, on: () => { if (world !== 'main') switchWorld('main'); retire(); renderTabs(); } }] });
-  }, () => uiRetire().ok, uiTxt('span', () => { const R = uiRetire(); return R.ok ? `Перезапуск: +${numL(R.add)} 🏅` : 'Медалей поки немає'; }));
+  const go = uiAct('wide', b => { if (!uiRetire().ok) return deny(b); uiStyleSheet(); }, () => uiRetire().ok, uiTxt('span', () => { const R = uiRetire(); return R.ok ? `Перезапуск: +${numL(R.add)} 🏅` : 'Медалей поки немає'; }));
+  const X = styleOf();
   return h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('b', null, 'Нова імперія'), h('span', { class: 'tagc' }, uiTxt('span', () => `🏅 ${numL(S.medals)}`))), rec, go,
-    uiTxt('p', () => `Кожна медаль: +${num(medalPer() * 100)}% доходу. Разом зараз +${numL(S.medals + Math.log10(medalPer() * 100))}%.`));
+    X ? uiTxt('p', () => `Характер: ${X.e} ${X.n}, дохід ×${numL(lStyle())}`) : null,
+    has(S.medalsEarned) ? uiTxt('p', () => `Форма зграї: ${Math.floor((packForm() - FORM.lo) / (1 - FORM.lo) * 100)}% · медалі зараз ×${numL(lMedalBonus())}`) : null);
+}
+// A new empire is a decision: its character lasts until the next one.
+function uiStyleSheet() {
+  const R = uiRetire(), old = S.medals, bonus = X => { S.medals = ladd(old, R.add); const v = X.id === 'drive' ? DRIVE * S.medals / (1 + S.medals / 300) : lStyle(X); S.medals = old; return v; };
+  const rows = STYLE.map(X => { const l = bonus(X), off = X.id === 'trade' && !l;
+    const b = h('button', { class: 'act' + (off ? ' off' : ''), disabled: off, 'aria-label': `Почати: ${X.n}`, onclick: () => { $('modal').hidden = true; if (world !== 'main') switchWorld('main'); retire(X.id); } }, off ? '🔒' : 'Почати');
+    return h('div', { class: 'item slim' + (off ? ' locked-item' : '') }, uiPic(null, X.e), h('div', null, h('h3', null, `${X.n}: ${off ? 'з Містечком' : (X.id === 'drive' ? 'до ' : '') + '×' + numL(l)}`), h('p', null, X.d)), b); });
+  uiSheet({ title: 'Обери характер нової імперії', node: h('div', { class: 'sheet-in' }, h('p', { class: 'note' }, `Отримаєш +${numL(R.add)} 🏅. Гроші, бізнеси й покращення Ферми почнуться з нуля. Медалі, зірки та інші світи лишаться.`), rows), actions: [{ label: 'Ще ні' }] });
 }
 function uiLeague() {
   const bar = h('i'), L = () => S.league || 0;

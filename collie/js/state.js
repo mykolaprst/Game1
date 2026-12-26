@@ -18,7 +18,7 @@ function mergeBoosts(list) {
 const W5 = ['main', 'town', 'fab', 'port', 'lab']; // the farm and the four permanent worlds
 function fresh() {
   return {
-    v: 4, money: ZERO, run: ZERO, total: ZERO, medals: ZERO, medalsEarned: ZERO, league: 0, lg0: 8, // lg0: the last league on the short ×10 steps
+    v: 4, money: ZERO, run: ZERO, total: ZERO, medals: ZERO, medalsEarned: ZERO, league: 0, runT: 0, runTap: 0, style: '', lg0: 8, // lg0: the last league on the short ×10 steps
     stars: 0, starsEarned: 0, treats: 0,
     legacy: 0, legacySh: 0, // «Спадок» of a pre-5.0 save: flat log and share of a world's own log, for all worlds
     biz: BIZ.map((_, i) => ({ lvl: i === 0 ? 1 : 0, prog: 0, running: false, mgr: false })),
@@ -43,7 +43,7 @@ function normalize(o) {
   if ((o.v || 2) < 3) toLogs(o);
   if (o.v < 4) toV4(o);
   for (const k of V3_KEYS) delete o[k]; // an old client may have written them back
-  const oldLg = o.lg0 === undefined;
+  const oldLg = o.lg0 === undefined, oldRun = o.runT === undefined;
   const f = fresh(), fin = v => typeof v === 'number' && isFinite(v), isObj = v => v && typeof v === 'object' && !Array.isArray(v);
   for (const k of Object.keys(f)) if (o[k] === undefined) o[k] = f[k];
   // Broken numbers (NaN, null, strings) would poison every sum: fall back to safe values.
@@ -52,6 +52,14 @@ function normalize(o) {
   nums(o, ['tap', 'resets', 'league', 'stars', 'starsEarned', 'treats', 'legacy', 'legacySh', 'resetAt']);
   // A save from before the longer league steps keeps every league it had earned; only the next ones are farther apart.
   o.league = Math.floor(o.league); o.lg0 = oldLg ? Math.max(8, o.league, Math.floor(o.medalsEarned - Math.log10(25)) + 1) : fin(o.lg0) ? Math.max(8, Math.floor(o.lg0)) : 8;
+  // 5.2 has fewer milestones (22 instead of 80 up to level 2000). What the open businesses would lose is paid back
+  // in full as «Спадок», and the medals of a running empire stay at full strength.
+  if (oldRun) {
+    let lost = 0; const cnt = l => Math.min(80, Math.floor(l / 25)) - msCount(l);
+    for (const k of ['main', 'town', 'fab', 'port', 'lab']) { const B = k === 'main' ? o.biz : o[k] && o[k].biz; if (Array.isArray(B)) for (const b of B) if (b && fin(b.lvl)) lost = Math.max(lost, cnt(b.lvl)); }
+    o.legacy += lost * L2; o.runT = has(o.run) ? 1e5 : 0;
+  }
+  nums(o, ['runT', 'runTap']); if (!STYLE.some(x => x.id === o.style)) o.style = '';
   o.treats = Math.floor(o.treats); o.legacySh = Math.min(0.03, o.legacySh);
   // Nested objects: missing keys come from fresh(), wrong types are replaced.
   for (const k of ['stats', 'streak', 'mk', 'ap', 'wi', 'star', 'imp', 'story']) o[k] = Object.assign(f[k], isObj(o[k]) ? o[k] : {});
@@ -105,8 +113,8 @@ function normalize(o) {
   return o;
 }
 let S = loadState() || fresh();
-// The buy amount is remembered on this device; after the first new empire the default is «Макс».
-let tab = 'biz', buyN = [1, 10, 100, 'next', 'max'].includes(SET.buyN) ? SET.buyN : S.resets ? 'max' : 1;
+// The buy amount is remembered on this device; after the first new empire the default is «До ×2».
+let tab = 'biz', buyN = [1, 10, 100, 'next', 'max'].includes(SET.buyN) ? SET.buyN : S.resets ? 'next' : 1;
 
 // Runtime-only state (not saved).
 let lastInput = performance.now(); // last user input, for the battery-friendly frame rate
