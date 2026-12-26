@@ -1,8 +1,10 @@
 'use strict';
 // ================= ORDERS =================
+// Never two alike: one order of each type, and one per business.
 function newOrder() {
-  const owned = S.biz.map((b, i) => b.lvl ? i : -1).filter(i => i >= 0);
-  const types = ['lvl', 'lvl', 'earn', 'taps', 'gold', 'herd'];
+  const has_ = t => S.orders.some(o => o && o.type === t);
+  const owned = S.biz.map((b, i) => b.lvl && !S.orders.some(o => o && o.type === 'lvl' && o.i === i) ? i : -1).filter(i => i >= 0);
+  const types = [...(owned.length ? ['lvl', 'lvl'] : []), ...['earn', 'taps', 'gold', 'herd'].filter(t => !has_(t))];
   const type = types[Math.floor(Math.random() * types.length)];
   const reward = Math.round(rand(120, 300));
   if (type === 'lvl') {

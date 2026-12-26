@@ -122,14 +122,14 @@ function fireImp() {
     const dT = incL('main') - before;
     if (eL > 1e-6 && isFinite(dT) && dT >= 0) { I.log.push({ k: Math.min(20, dT / (gMin * m)), dT: Math.round(dT * 100) / 100, m: Math.round(m * 10) / 10 }); if (I.log.length > 20) I.log.shift(); }
   }, 5000);
-  burst('main', before, `${jp ? '💥 ДЖЕКПОТ-імпульс ×5' : '⚡ Імпульс'}! Усі світи: +${m.toFixed(1)} хв доходу${sig > 0.3 ? ' · стіна пробиває сильніше' : ''}${addStars(jp ? 5 : 1)}`, 'fanfare');
+  burst('main', before, `${jp ? '💥 ДЖЕКПОТ-імпульс ×5' : '⚡ Імпульс'}! Усі світи: +${m.toFixed(1)} хв доходу${addStars(jp ? 5 : 1)}`, 'fanfare');
   renderList(); save();
 }
 function impUi() {
   const I = S.imp, b = $('impBtn'), on = !!I && (S.resets >= 1 || S.stats.taps >= 200);
   if (b.hidden !== !on) b.hidden = !on; if (!on) return;
   const full = I.q >= 1; b.classList.toggle('full', full);
-  setText($('impL'), full ? `ІМПУЛЬС · +${impMin().toFixed(1)} хв` : `${Math.floor(I.q * 100)}%${impSig > 0.3 ? ' · стіна ×' + (1 + 2 * impSig).toFixed(1) : ''}`);
+  setText($('impL'), full ? `ІМПУЛЬС · +${impMin().toFixed(1)} хв` : `${Math.floor(I.q * 100)}%`);
 }
 function startFrenzy() {
   frenzyUntil = now() + frenzyMs(); heat = 0; track('frenzy');

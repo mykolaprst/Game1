@@ -1,6 +1,6 @@
 'use strict';
 // ================= GOAL LINE =================
-// The cheapest useful next step on the farm, with an ETA at the current income.
+// The next step on the farm, with an ETA at the current income.
 // Snapshot of the lifetime total at the start of each day: "today you grew ×N".
 function dayGrowth() {
   const d = dayNum();
@@ -15,18 +15,15 @@ function nearestGoal() {
   ngAt = slowN; return (ngMemo = nearestGoalNow());
 }
 function nearestGoalNow() {
-  const c = [];
-  S.biz.forEach((b, i) => {
-    if (b.lvl) {
-      const m = nextMs(b.lvl);
-      if (m) c.push({ a: ART.b[i], t: `${BIZ[i].name} → ${m} рівень`, s: m > 2000 ? 'прибуток ×2' : 'швидкість ×2', cost: costFor(i, m - b.lvl), tab: 'biz' });
-      if (!b.mgr) c.push({ a: ART.m[i], t: `Найняти ${MANAGERS[i].name}`, s: BIZ[i].name + ' працюватиме сам', cost: LG(MANAGERS[i].cost), tab: 'mgr' });
-    }
-  });
-  const lock = S.biz.findIndex(b => !b.lvl);
-  if (lock >= 0) c.push({ a: ART.b[lock], t: `Відкрити «${BIZ[lock].name}»`, s: 'новий бізнес', cost: BIZ[lock].lc, tab: 'biz' });
-  const u = openUpg(1)[0];
-  c.push({ e: '⬆️', t: upgName(upgAt(u)), s: 'покращення', cost: upgAt(u).lc, tab: 'upg' });
+  // First what opens something new: the next business or a manager. Levels and upgrades only when all of that is done.
+  const c = [], lock = S.biz.findIndex(b => !b.lvl);
+  S.biz.forEach((b, i) => { if (b.lvl && !b.mgr) c.push({ i, a: ART.m[i], t: `Найми: ${MANAGERS[i].name}`, s: 'працює сам', cost: LG(MANAGERS[i].cost), tab: 'biz' }); });
+  if (lock >= 0) c.push({ i: lock, a: ART.b[lock], t: `Відкрий: ${BIZ[lock].name}`, s: 'новий дохід', cost: BIZ[lock].lc, tab: 'biz' });
+  if (!c.length) {
+    S.biz.forEach((b, i) => { const m = nextMs(b.lvl); if (m) c.push({ i, a: ART.b[i], t: `${BIZ[i].name}: ${m} рівень`, s: m > 2000 ? 'прибуток ×2' : 'швидкість ×2', cost: costFor(i, m - b.lvl), tab: 'biz' }); });
+    const u = openUpg(1)[0];
+    c.push({ e: '⬆️', t: upgName(upgAt(u)), s: 'покращення', cost: upgAt(u).lc, tab: 'upg' });
+  }
   if (!c.length) return null;
   return c.sort((a, b) => a.cost - b.cost)[0];
 }

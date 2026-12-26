@@ -8,7 +8,7 @@ function startBiz(i, el) {
   const b = S.biz[i];
   if (!b.lvl) return deny(el);
   if (b.running || b.mgr) return;
-  b.running = true; b.prog = 0;
+  b.running = true; b.prog = 0; track('starts');
   sfx.tick(); buzz(6);
 }
 function buyBiz(i, btn) {
@@ -17,7 +17,7 @@ function buyBiz(i, btn) {
   const before = milestonesHit(i), wasZero = !S.biz[i].lvl;
   S.money = lsub(S.money, c); S.biz[i].lvl += n; track('levels', n);
   if (wasZero) {
-    celebrate(`${BIZ[i].e} ${BIZ[i].name} відкрито! Тапни по іконці, щоб заробити.`, 'fanfare');
+    celebrate(`${BIZ[i].e} Відкрито: ${BIZ[i].name}!`, 'fanfare');
     updatePhase();
   } else if (milestonesHit(i) > before) {
     sfx.milestone(); buzz([30, 40, 60]); quake();
@@ -75,7 +75,7 @@ function retire() {
   S.money = ZERO; S.run = ZERO; S.biz = f.biz; S.upg = []; S.tap = 0; S.orders = f.orders; S.orderAt = f.orderAt;
   for (let k = 0; k <= perk('start') && k < BIZ.length; k++) S.biz[k].lvl = Math.max(1, S.biz[k].lvl);
   for (let k = 0; k < perk('pack'); k++) { S.biz[k].mgr = true; S.biz[k].lvl = Math.max(1, S.biz[k].lvl); }
-  tab = 'biz'; updatePhase(); renderTabs(); renderList(); save();
+  tab = 'biz'; if (!SET.buyN) buyN = 'max'; updatePhase(); renderTabs(); renderList(); save();
   sfx.fanfare(); buzz([60, 30, 90]); confetti(innerWidth / 2, innerHeight / 3, 120);
   modal({ emoji: '🏅', title: `+${numL(add)} ${medalWord(add)}!`, text: `Нова імперія стартує з бонусом <b>+${numL(S.medals + Math.log10(medalPer() * 100))}%</b> до всіх прибутків.` });
 }

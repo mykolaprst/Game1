@@ -1,7 +1,8 @@
 'use strict';
 // ================= MODAL & TOAST =================
+let modalAt = 0; // when the last window opened: chapters wait for a quiet moment
 function modal({ emoji, title, text, node, actions = [{ label: 'Добре', primary: true }], sticky }) {
-  const m = $('modal'); m.innerHTML = ''; m.className = ''; delete m.dataset.shop;
+  const m = $('modal'); modalAt = now(); m.innerHTML = ''; m.className = ''; delete m.dataset.shop;
   const acts = h('div', { class: 'm-actions' });
   for (const a of actions) acts.append(h('button', { class: a.primary ? 'act' : 'btn-ghost', onclick: () => { m.hidden = true; sfx.tick(); a.on && a.on(); } }, a.label));
   m.append(h('div', { class: 'm-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },

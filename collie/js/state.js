@@ -23,7 +23,7 @@ function fresh() {
     legacy: 0, legacySh: 0, // «Спадок» of a pre-5.0 save: flat log and share of a world's own log, for all worlds
     biz: BIZ.map((_, i) => ({ lvl: i === 0 ? 1 : 0, prog: 0, running: false, mgr: false })),
     upg: [], tap: 0, resets: 0, started: now(), saved: now(), resetAt: 0, // set only by a real hard reset, so a brand-new device never outranks the cloud save
-    stats: { taps: 0, gold: 0, herd: 0, frenzy: 0, orders: 0, rhythm: 0, levels: 0 },
+    stats: { taps: 0, gold: 0, herd: 0, frenzy: 0, orders: 0, rhythm: 0, levels: 0, starts: 0 },
     ach: [], boosts: [], orders: [null, null, null], orderAt: [0, 0, 0],
     daily: null, // { day, ids, prog, claimed }: three challenges and the chest
     streak: { count: 0, last: -99, freezeWeek: -1, days: [] }, pending: ZERO,
@@ -102,7 +102,8 @@ function normalize(o) {
   return o;
 }
 let S = loadState() || fresh();
-let tab = 'biz', buyN = 1;
+// The buy amount is remembered on this device; after the first new empire the default is «Макс».
+let tab = 'biz', buyN = [1, 10, 100, 'next', 'max'].includes(SET.buyN) ? SET.buyN : S.resets ? 'max' : 1;
 
 // Runtime-only state (not saved).
 let lastInput = performance.now(); // last user input, for the battery-friendly frame rate

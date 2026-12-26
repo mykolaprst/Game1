@@ -83,10 +83,22 @@ function renderTabs() {
 // A dot only when something can be claimed or answered right now.
 const UI_DOT = {
   biz: () => tab !== 'biz' && S.orders.some(o => o && orderProgress(o) >= o.need),
-  goals: () => uiChestReady(),
+  goals: () => uiChestReady() || (storyNew && tab !== 'goals'),
   emp: () => uiNews().some(n => S.stars >= (n.deal ? n.deal.c : FIX_C)),
   glory: () => uiRetire().ratio >= 1.3
 };
+
+// ---- New rows never jump in under a tapping finger ----
+// In the first empire a row that has just been earned waits for a second without input (8 s at most).
+const uiShown = {};
+function uiReveal(id, ok) {
+  const t = performance.now(), r = uiShown[id];
+  if (!ok) { delete uiShown[id]; return false; }
+  if (r === true) return true;
+  if (S.resets > 0 || !uiDrawn || t - lastInput > 1000 || (r && t - r > 8000)) return uiShown[id] = true;
+  if (!r) uiShown[id] = t;
+  return false;
+}
 
 // ---- World switcher ----
 let worldsKey = '';
@@ -97,7 +109,8 @@ function renderWorlds() {
   // The locked town shows up once the leagues have started, so a new player is not distracted by it.
   const rows = UI_WORLDS.filter(W => uiHasWorld(W.k) || (W === next && (S.league >= 1 || S.resets > 0)));
   const ev = evUnlocked(); if (ev) ensureEv();
-  const show = (tab === 'biz' || tab === 'upg') && rows.length + ev > 1;
+  const row = uiReveal('worlds', rows.length + ev > 1), show = (tab === 'biz' || tab === 'upg') && row;
+  if (!row && rows.length + ev > 1) worldsKey = '';
   setHid(el, !show); el.innerHTML = '';
   if (!show) return;
   const add = (k, e, n, lock) => {
@@ -116,11 +129,11 @@ function renderWorlds() {
 // ---- Buy amount ----
 let uiSegKey = '';
 function uiSeg() {
-  const seg = $('buySeg'), show = tab === 'biz' && (S.resets > 0 || S.biz[1].lvl > 0 || S.biz[0].lvl >= 10 || world !== 'main');
+  const seg = $('buySeg'), row = uiReveal('seg', S.resets > 0 || S.biz[1].lvl > 0 || S.biz[0].lvl >= 10 || world !== 'main'), show = tab === 'biz' && row;
   setHid(seg, !show); if (!show) return;
   if (!seg.firstChild) for (const n of [1, 10, 100, 'next', 'max']) {
     seg.append(h('button', { 'data-n': n, 'aria-label': n === 'next' ? 'Купувати до наступного ×2' : n === 'max' ? 'Купувати максимум' : 'Купувати по ' + n,
-      onclick: () => { buyN = n; sfx.tick(); uiSeg(); refresh(true); } }, n === 'max' ? 'Макс' : n === 'next' ? 'До ×2' : '×' + n));
+      onclick: () => { buyN = SET.buyN = n; saveSettings(); sfx.tick(); uiSeg(); refresh(true); } }, n === 'max' ? 'Макс' : n === 'next' ? 'До ×2' : '×' + n));
   }
   if (uiSegKey === String(buyN)) return; uiSegKey = String(buyN);
   for (const b of seg.children) { const on = b.dataset.n === uiSegKey; setCls(b, 'on', on); b.setAttribute('aria-pressed', String(on)); }
@@ -128,11 +141,16 @@ function uiSeg() {
 
 // ---- One goal line: the nearest purchase in the first empire, the chapter's goal after that ----
 function uiGoalNow() {
-  if (S.stats.taps < 30 && !S.resets) return null;
+  if (!uiReveal('goal', S.stats.taps >= 30 || S.resets > 0)) return null;
   const C = STORY[S.story.ch];
   if (S.resets > 0 && C && C.g) return { story: 1, key: 's' + S.story.ch, e: '📜', t: C.g.t, go: C.g.go, G: C.g };
   const g = world === 'main' ? nearestGoal() : null;
-  return g ? { key: g.t, a: g.a, e: g.e, t: g.t, go: () => setTab(g.tab), g } : null;
+  return g ? { key: g.t, a: g.a, e: g.e, t: g.t, s: g.s, go: () => uiGoRow(g), g } : null;
+}
+// The goal line leads to the very row it talks about.
+function uiGoRow(g) {
+  setTab(g.tab); const r = g.i >= 0 && list.querySelector(`.biz[data-i="${g.i}"]`); if (!r) return;
+  r.scrollIntoView({ block: 'center', behavior: SET.calm ? 'auto' : 'smooth' }); replay(r, 'ping');
 }
 let uiGoalKey = '', uiGoalEl = null;
 function uiGoal() {
@@ -141,7 +159,7 @@ function uiGoal() {
   if (g.key !== uiGoalKey || !uiGoalEl) {
     uiGoalKey = g.key; el.innerHTML = '';
     uiGoalEl = { eta: h('span', { class: 'eta' }), bar: h('i') };
-    el.append(h('span', { class: 'ge' }, g.a ? img(g.a, 'icon') : g.e), h('b', null, g.t), uiGoalEl.eta, h('span', { class: 'gb' }, uiGoalEl.bar));
+    el.append(h('span', { class: 'ge' }, g.a ? img(g.a, 'icon') : g.e), h('b', null, g.t, g.s && (g.t + g.s).length < 26 ? h('small', null, ' · ' + g.s) : null), uiGoalEl.eta, h('span', { class: 'gb' }, uiGoalEl.bar));
     el.setAttribute('aria-label', 'Ціль: ' + g.t);
   }
   el.onclick = () => { sfx.tick(); g.go(); };
@@ -238,7 +256,10 @@ function refresh(force) {
   uiSync(false);
   for (const f of uiRefs) f();
   const fz = Math.log10(now() < frenzyUntil ? 5 : 1);
-  setText($('rate'), `+${money(incL(world))}/с`);
+  // Before the first manager the line counts the businesses the player has started by hand.
+  let inc = incL(world);
+  if (!has(inc) && !lay) S.biz.forEach((b, i) => { if (b.running) inc = ladd(inc, revenue(i) - Math.log10(cycleTime(i))); });
+  setText($('rate'), `+${money(inc)}/с`);
   if (tab === 'biz') { setText($('tapVal'), `+${money((lay ? lTapBase(world) : tapBase()) + fz)} за тап`); uiGoal(); renderEvents(); updateSceneBtns(); uiSeg(); }
   setText($('starCount'), num(Math.floor(S.stars || 0))); setHid($('starChip'), !(S.starsEarned > 0 || S.stars > 0));
   setText($('medalCount'), uiChip(S.medals)); setHid($('medalChip'), !has(S.medalsEarned));

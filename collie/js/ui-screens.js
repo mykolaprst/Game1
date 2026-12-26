@@ -17,7 +17,7 @@ function uiW(k) {
   return {
     n: D.biz.length, b, name: i => D.names()[i], art: i => D.art(i), rev: i => lRevenue(k, i), cyc: i => lCycle(k, i), have: () => D.st().money,
     cnt: i => lBuyCount(k, i), cost: (i, n) => lCostFor(k, i, n), buy: (i, el) => lBuy(k, i, el), mgr: i => D.mgrs()[i], mc: i => D.biz[i].lm, hire: (i, el) => lHire(k, i, el),
-    start: (i, el) => { const x = b(i); if (!x.lvl) return deny(el); if (!x.running && !x.mgr) { x.running = true; x.prog = 0; sfx.tick(); buzz(6); } },
+    start: (i, el) => { const x = b(i); if (!x.lvl) return deny(el); if (!x.running && !x.mgr) { x.running = true; x.prog = 0; track('starts'); sfx.tick(); buzz(6); } },
     first: i => D.biz[i].lr + lUpgL(k, i) + D.mult()
   };
 }
@@ -46,10 +46,11 @@ function uiBizRow(W, i) {
     const b = W.b(i), n = W.cnt(i), c = W.cost(i, n);
     if (open) {
       isF = fast(); setCls(fill, 'fast', isF); if (isF) { fill.__s = ''; fill.style.transform = ''; }
-      setCls(icon, 'ready', !b.mgr && !b.running);
+      const idle = !b.mgr && !b.running, hint = idle && !S.resets && S.stats.starts < 3;
+      setCls(icon, 'ready', idle); setCls(row, 'hint', hint);
       setText(lvl, b.lvl);
       const ct = W.cyc(i);
-      setText(txt, b.mgr ? `${money(W.rev(i) - Math.log10(ct))}/с` : b.running ? `${money(W.rev(i))} · ${dur((1 - b.prog) * ct)}` : `${money(W.rev(i))} за ${dur(ct)}`);
+      setText(txt, hint ? '👈 Тапни: ' + money(W.rev(i)) : b.mgr ? `${money(W.rev(i) - Math.log10(ct))}/с` : b.running ? `${money(W.rev(i))} · ${dur((1 - b.prog) * ct)}` : `${money(W.rev(i))} за ${dur(ct)}`);
       const next = nextMs(b.lvl), prev = b.lvl < 2000 ? Math.floor(b.lvl / 25) * 25 : 2000 + 100 * deep(b.lvl);
       setW(ms, uiPct((b.lvl - prev) / (next - prev)));
       const t = `До ×2: ${next - b.lvl} рівнів`; if (ms.parentNode.title !== t) ms.parentNode.title = t;
@@ -60,6 +61,7 @@ function uiBizRow(W, i) {
 }
 
 // ---- Orders: one slim strip; tap a chip to claim it or to read it ----
+const uiOrdersOn = () => uiReveal('orders', S.resets > 0 || S.stats.taps >= 30);
 function uiOrders() {
   const box = h('div', { class: 'ord' });
   S.orders.forEach((o, k) => {
@@ -303,15 +305,15 @@ function hardReset() {
 
 const UI_SCREENS = {
   biz: {
-    sig: () => { const W = uiW(world); let s = uiBizN(world) + (S.resets > 0 || S.stats.taps >= 30 ? 'o' : ''); for (let i = 0; i < W.n; i++) s += W.b(i).mgr ? 1 : 0; return s + (world === 'main' ? S.orders.map((o, i) => o ? o.type + o.need + (o.base || 0) : 'w' + S.orderAt[i]).join() : world === 'ev' ? S.ev.k : ''); },
-    top: () => world !== 'main' ? uiTier(world) : S.resets > 0 || S.stats.taps >= 30 ? uiOrders() : null,
+    sig: () => { const W = uiW(world); let s = uiBizN(world) + (uiOrdersOn() ? 'o' : ''); for (let i = 0; i < W.n; i++) s += W.b(i).mgr ? 1 : 0; return s + (world === 'main' ? S.orders.map((o, i) => o ? o.type + o.need + (o.base || 0) : 'w' + S.orderAt[i]).join() : world === 'ev' ? S.ev.k : ''); },
+    top: () => world !== 'main' ? uiTier(world) : uiOrdersOn() ? uiOrders() : null,
     draw: () => { const W = uiW(world); return Array.from({ length: uiBizN(world) }, (_, i) => uiBizRow(W, i)); }
   },
   upg: {
     sig: () => uiUpgItems(world).map(x => x.id + (x.best ? '*' : '')).join() + (AUTO[world] ? AUTO[world].open() : '') + LAYERS.filter(uiHasWorld).length + (S.resets > 0),
     draw: () => [uiHead(world), ...(world === 'lab' ? uiResearch() : []), ...uiUpgList(world), uiLinks(world)]
   },
-  goals: { sig: () => [S.story.ch, STORY[S.story.ch] ? '' : (nearestGoal() || {}).t, S.daily.day, S.daily.claimed, S.streak.count, S.ev && S.ev.k, evUnlocked()].join(), draw: () => [uiNowCard(), uiDaily(), uiEvent(), uiAch()] },
+  goals: { sig: () => [S.story.ch, STORY[S.story.ch] ? '' : (nearestGoal() || {}).t, S.daily.day, S.daily.claimed, S.streak.count, S.ev && S.ev.k, evUnlocked()].join(), draw: () => (storyNew = false, [uiNowCard(), uiDaily(), uiEvent(), uiAch()]) },
   emp: {
     sig: () => [uiNews().map(n => n.id || n.at).join(), W5U.filter(uiHasWorld).join(), W5U.map(k => AUTO[k].open() ? 1 : 0).join(''), S.wi.riv.length, S.wi.hist.length].join('/'),
     draw: () => [...uiNewsCards(), h('div', { class: 'star-l' }, uiTxt('b', () => `⭐ ${num(Math.floor(S.stars))}`), uiTxt('span', () => `+${starRateTxt()} за хвилину`)), ...W5U.filter(uiHasWorld).map(uiEmpRow), uiCouncil(), ...uiBoosts()]

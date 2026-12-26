@@ -25,6 +25,34 @@ module.exports = [
     }
   },
   {
+    name: 'first minutes: short welcome, a hint on the business, orders differ, chapters do not interrupt',
+    async run(t) {
+      const g = await t.open({ state: null }), p = g.page;
+      const words = (await p.locator('#modal p').first().textContent()).trim().split(/\s+/).length;
+      assert(words <= 20, 'the welcome is ' + words + ' words long'); await closeModals(p);
+      assert(await p.locator('.biz.hint').count() === 1, 'no hint on the first business');
+      for (let i = 0; i < 3; i++) { await p.locator('.biz.hint .icon-btn').click(); await g.E(() => { S.biz[0].prog = 1; }); await p.waitForTimeout(400); }
+      assert(await g.E(() => S.stats.starts) === 3 && !(await p.locator('.biz.hint').count()), 'the hint must go after three starts');
+      const same = await g.E(() => { let bad = 0; for (let k = 0; k < 300; k++) { S.orders = [null, null, null]; for (let i = 0; i < 3; i++) S.orders[i] = newOrder(); if (new Set(S.orders.map(o => o.type + (o.i ?? ''))).size < 3) bad++; } return bad; });
+      assert(same === 0, same + ' of 300 order sets had two alike');
+      await g.E(() => { S.stats.taps = 31; lastTap = 0; }); await p.waitForFunction(() => S.story.ch >= 0, null, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(500);
+      const r = await g.E(() => ({ ch: S.story.ch, win: !document.getElementById('modal').hidden, dot: !document.querySelector('[data-tab=goals] .dot').hidden }));
+      assert(r.ch === 0 && !r.win && r.dot, 'chapter 1 should be a line and a dot, not a window: ' + JSON.stringify(r));
+      await openTab(p, 'goals'); await p.waitForTimeout(300);
+      assert(await g.E(() => document.querySelector('[data-tab=goals] .dot').hidden), 'the dot stays after the chapter was seen');
+    }
+  },
+  {
+    name: 'the buy amount survives a reload, «Макс» after a new empire',
+    async run(t) {
+      const g = await t.open({ state: null }), p = g.page; await closeModals(p);
+      const def = await g.E(() => { S.run = S.total = 20; const b = buyN; retire(); return [b, buyN]; });
+      assert(def.join() === '1,max', 'default amounts: ' + def); await closeModals(p);
+      await p.locator('#buySeg button[data-n="100"]').click(); await p.reload(); await p.waitForTimeout(600);
+      assert(await g.E(() => buyN) === 100, 'the buy amount was forgotten');
+    }
+  },
+  {
     name: 'buy levels, "ДО ×2" buys to the next milestone',
     async run(t) {
       const g = await t.open({ state: null });

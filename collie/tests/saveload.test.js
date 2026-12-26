@@ -62,13 +62,13 @@ module.exports = [
     }
   },
   {
-    name: 'v1 save migrates (2.0 modal, levels kept)',
+    name: 'v1 save migrates (levels kept, no old-version window)',
     async run(t) {
       const v1 = { money: 5000, run: 1e5, total: 3e11, medals: 40, medalsEarned: 54, biz: [{ lvl: 120, mgr: true }, { lvl: 60, mgr: true }, { lvl: 30, mgr: false }].concat(Array(7).fill({ lvl: 0 })), upg: [0, 1, 2], tap: 3, taps: 999, resets: 2, saved: Date.now() - 3 * 3600e3 };
       const g = await t.open({ raw: { 'collie-tycoon-v1': JSON.stringify(v1) } });
       const p = g.page;
       const h2 = await p.locator('#modal:not([hidden]) h2').textContent();
-      assert(/2\.0/.test(h2), 'v1 migration modal title: ' + h2);
+      assert(!/2\.0/.test(h2), 'the old 2.0 window is back: ' + h2);
       const s = await g.E(() => { const S = window.__collie.S; return { lv: S.biz.map(b => b.lvl), mgr: S.biz[0].mgr, medals: S.medals, v: S.v, migrated: S.migrated, money: S.money }; });
       assert(s.lv[0] === 120 && s.lv[1] === 60 && s.lv[2] === 30 && s.mgr, 'v1 levels lost: ' + s.lv);
       assert(Math.abs(s.medals - Math.log10(40)) < 1e-6, 'v1 medals not converted to log: ' + s.medals);
