@@ -197,3 +197,5 @@ body:has(.bulk-bar:not(.idle)) .toast { bottom: auto; }
 .worlds .wn { letter-spacing: -0.03em; }
 .biz.has-paw .buy .bc { font-size: 12px; white-space: nowrap; }
 .biz.has-paw .bar { letter-spacing: -0.02em; }
+.biz.has-paw .biz-main { cursor: pointer; }
+.act.calm:not(.off) { background: var(--card-2); color: var(--ink); box-shadow: 0 3px 0 var(--line); } /* possible, but not advised yet */

@@ -83,6 +83,7 @@ function renderTabs() {
 // A dot only when something can be claimed or answered right now.
 const UI_DOT = {
   biz: () => tab !== 'biz' && S.orders.some(o => o && orderProgress(o) >= o.need),
+  upg: () => { if (tab === 'upg' || (S.auto[world] && autoLv(world) && S.auto[world].on)) return false; const x = uiUpgItems(world).find(y => y.best); return !!x && uiW(world).have() >= x.cost; },
   goals: () => uiChestReady() || (storyNew && tab !== 'goals'),
   emp: () => uiNews().some(n => S.stars >= (n.deal ? n.deal.c : FIX_C)),
   glory: () => uiRetireNow()

@@ -39,6 +39,7 @@ function uiBizRow(W, i) {
   }
   const row = h('div', { class: 'biz' + (open ? '' : ' locked') + (paw ? ' has-paw' : ''), 'data-i': i }, icon,
     h('div', { class: 'biz-main' }, h('b', { class: 'bn' }, W.name(i)), h('div', { class: 'bar' }, open ? fill : null, txt), open ? h('div', { class: 'ms' }, ms) : null), paw, buy);
+  if (needMgr) row.querySelector('.biz-main').addEventListener('click', () => icon.click()); // the name and the bar start it too
   const fast = () => { const b = W.b(i); return b.mgr && W.cyc(i) < 0.25; };
   let isF = false;
   if (open) uiBars.push(() => { if (!isF) { const b = W.b(i), v = `scaleX(${Math.min(1, b.prog).toFixed(3)})`; if (fill.__s !== v) { fill.__s = v; fill.style.transform = v; } } });
@@ -249,6 +250,7 @@ function uiRetireCard() {
   });
   const go = uiAct('wide', b => { if (!uiRetire().ok) return deny(b); uiStyleSheet(); }, () => uiRetire().ok, uiTxt('span', () => { const R = uiRetire(); return R.ok ? `Почати нову імперію: +${numL(R.add)} 🏅` : 'Нових медалей поки немає'; }));
   const X = styleOf();
+  uiLive(() => setCls(go, 'calm', !uiRetireNow()));
   return h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('b', null, 'Нова імперія'), h('span', { class: 'tagc' }, uiTxt('span', () => `🏅 ${numL(S.medals)}`))), rec, go,
     S.resets < 3 ? h('p', null, 'Ферма почнеться з нуля, зате медалі назавжди збільшать дохід.') : null,
     X ? uiTxt('p', () => `Бонус імперії: ${X.e} ${X.n}. ${lStyle() > 0.004 ? `Дохід більший ${timesL(lStyle())}` : X.id === 'drive' ? 'Тисни на собаку, щоб він запрацював' : 'Поки ще не діє'}`) : null,

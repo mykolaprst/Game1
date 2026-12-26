@@ -4,6 +4,18 @@ const { assert, closeModals, badText, openTab, tabIds } = require('./lib');
 
 module.exports = [
   {
+    name: 'first minutes: the hint itself starts the business, the goal never asks for a long wait, a good upgrade shows a dot',
+    async run(t) {
+      const g = await t.open({ state: null }), p = g.page; await closeModals(p);
+      await p.locator('.biz[data-i="0"] .bar').click(); assert(await g.E(() => S.stats.starts) === 1, 'a tap on the hint did nothing');
+      const r = await g.E(() => {
+        S.biz[0].lvl = 30; S.biz[0].mgr = true; S.biz[1].lvl = 6; S.biz[1].mgr = true; S.biz[2].lvl = 1; S.money = 2; S.total = S.run = 4; S.stats.starts = 9; ngAt = -1; slowN++;
+        const G = nearestGoal(), w = goalWait(G); S.money = 7; const dot = UI_DOT.upg(); return { t: G.t, w, dot, hire: goalWait({ cost: LG(MANAGERS[2].cost) }) };
+      });
+      assert(r.w <= 120, 'the goal waits ' + r.w + ' s: ' + r.t); assert(r.dot, 'no dot for an affordable upgrade');
+    }
+  },
+  {
     name: 'welcome modal, taps earn money',
     async run(t) {
       const g = await t.open({ state: null });

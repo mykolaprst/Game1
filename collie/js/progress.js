@@ -19,13 +19,16 @@ function nearestGoalNow() {
   const c = [], lock = S.biz.findIndex(b => !b.lvl);
   S.biz.forEach((b, i) => { if (b.lvl && !b.mgr) c.push({ i, a: ART.m[i], t: `Найми: ${MANAGERS[i].name}`, s: 'бізнес працюватиме сам', cost: LG(MANAGERS[i].cost), tab: 'biz' }); });
   if (lock >= 0) c.push({ i: lock, a: ART.b[lock], t: `Відкрий: ${BIZ[lock].name}`, s: 'ще одне джерело грошей', cost: BIZ[lock].lc, tab: 'biz' });
-  if (!c.length) {
-    S.biz.forEach((b, i) => { const m = nextMs(b.lvl); if (m) c.push({ i, a: ART.b[i], t: `${BIZ[i].name}: ${m} рівень`, s: m > 2000 ? 'зароблятиме вдвічі більше' : 'працюватиме вдвічі швидше', cost: costFor(i, m - b.lvl), tab: 'biz' }); });
-    const u = openUpg(1)[0];
-    c.push({ e: '⬆️', t: upgName(upgAt(u)), s: 'покращення', cost: upgAt(u).lc, tab: 'upg' });
+  const first = c.sort((a, b) => a.cost - b.cost)[0], near = [];
+  if (first && goalWait(first) <= 120) return first;
+  // Nothing new within two minutes: show the step that pays back fastest instead of a long wait.
+  {
+    S.biz.forEach((b, i) => { const m = nextMs(b.lvl); if (m && b.lvl) near.push({ gain: b.mgr ? revenue(i) - Math.log10(cycleTime(i)) : ZERO, i, a: ART.b[i], t: `${BIZ[i].name}: ${m} рівень`, s: m > 2000 ? 'зароблятиме вдвічі більше' : 'працюватиме вдвічі швидше', cost: costFor(i, m - b.lvl), tab: 'biz' }); });
+    const u = uiUpgItems('main').find(x => x.best);
+    if (u) near.push({ gain: u.gain, e: '⬆️', a: u.src || undefined, t: `Покращення: ${u.name}`, s: u.text, cost: u.cost, tab: 'upg' });
   }
-  if (!c.length) return null;
-  return c.sort((a, b) => a.cost - b.cost)[0];
+  const by = near.filter(x => (!first || x.cost < first.cost) && has(x.gain)).sort((a, b) => (a.cost - a.gain) - (b.cost - b.gain));
+  return by.find(x => goalWait(x) <= 120) || first || by[0] || near.sort((a, b) => a.cost - b.cost)[0] || null;
 }
 // Seconds until the next goal at the current income (Infinity if never).
 const etaL = (cost, have, rate) => has(rate) ? pw(lsub(cost, have) - rate) : Infinity;
